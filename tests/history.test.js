@@ -1,0 +1,70 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { lastTime, prFlags } from '../src/core/history.js';
+
+const bench = { id: 'bench', primaryMuscle: 'Chest', secondaryMuscles: [], isBodyweight: false };
+const set = (reps, weight, extra = {}) => ({ reps, weight, done: true, isWarmup: false, ...extra });
+const session = (id, date, sets, extra = {}) => ({
+  id, date, isDeload: false, inProgress: false, entries: [{ exerciseId: 'bench', sets }], ...extra,
+});
+
+test('last time returns the most recent session sets', () => {
+  const s = [session('a', '2026-11-01', [set(8, 185)]), session('b', '2026-11-08', [set(8, 190)])];
+  assert.deepEqual(lastTime(s, 'bench'), [set(8, 190)]);
+});
+
+test('last time ignores deload sessions', () => {
+  const s = [session('a', '2026-11-01', [set(8, 185)]), session('b', '2026-11-08', [set(8, 150)], { isDeload: true })];
+  assert.deepEqual(lastTime(s, 'bench'), [set(8, 185)]);
+});
+
+test('last time ignores in-progress sessions', () => {
+  const s = [session('a', '2026-11-01', [set(8, 185)]), session('b', '2026-11-08', [set(8, 190)], { inProgress: true })];
+  assert.deepEqual(lastTime(s, 'bench'), [set(8, 185)]);
+});
+
+test('last time skips sessions whose sets were never ticked', () => {
+  const s = [session('a', '2026-11-01', [set(8, 185)]), session('b', '2026-11-08', [set(8, 190, { done: false })])];
+  assert.deepEqual(lastTime(s, 'bench'), [set(8, 185)]);
+});
+
+test('last time leaves out warm-ups', () => {
+  const s = [session('a', '2026-11-01', [set(10, 95, { isWarmup: true }), set(8, 185)])];
+  assert.deepEqual(lastTime(s, 'bench'), [set(8, 185)]);
+});
+
+test('last time honours excludeSessionId', () => {
+  const s = [session('a', '2026-11-01', [set(8, 185)]), session('b', '2026-11-08', [set(8, 190)])];
+  assert.deepEqual(lastTime(s, 'bench', { excludeSessionId: 'b' }), [set(8, 185)]);
+});
+
+test('last time is empty with no history', () => {
+  assert.deepEqual(lastTime([], 'bench'), []);
+});
+
+test('heavier set at same reps is a PR on both measures', () => {
+  assert.deepEqual(prFlags(set(8, 195), bench, [session('a', '2026-11-01', [set(8, 190)])]), { e1rm: true, weight: true });
+});
+
+test('a tie is not a PR', () => {
+  assert.deepEqual(prFlags(set(8, 190), bench, [session('a', '2026-11-01', [set(8, 190)])]), { e1rm: false, weight: false });
+});
+
+test('lighter higher-rep set with lower e1rm is not a PR', () => {
+  assert.deepEqual(prFlags(set(12, 150), bench, [session('a', '2026-11-01', [set(8, 190)])]), { e1rm: false, weight: false });
+});
+
+test('no prior history means no PR', () => {
+  assert.deepEqual(prFlags(set(8, 190), bench, []), { e1rm: false, weight: false });
+});
+
+test('warm-up or unticked sets are never PRs', () => {
+  const prior = [session('a', '2026-11-01', [set(8, 100)])];
+  assert.deepEqual(prFlags(set(8, 200, { isWarmup: true }), bench, prior), { e1rm: false, weight: false });
+  assert.deepEqual(prFlags(set(8, 200, { done: false }), bench, prior), { e1rm: false, weight: false });
+});
+
+test('deload sessions do not count as prior bests', () => {
+  const prior = [session('a', '2026-11-01', [set(8, 185)]), session('b', '2026-11-08', [set(8, 300)], { isDeload: true })];
+  assert.deepEqual(prFlags(set(8, 190), bench, prior), { e1rm: true, weight: true });
+});
