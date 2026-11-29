@@ -1,0 +1,31 @@
+// Bump CACHE on every deploy so phones pick up the new files.
+const CACHE = 'st-v1';
+
+const FILES = [
+  './', 'index.html', 'styles.css', 'manifest.webmanifest',
+  'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
+  'vendor/preact-htm.js', 'vendor/chart.umd.js',
+  'src/app.js',
+  'src/core/ids.js', 'src/core/calc.js', 'src/core/seed.js', 'src/core/warmup.js', 'src/core/program.js',
+  'src/core/history.js', 'src/core/deload.js', 'src/core/stats.js', 'src/core/backup.js', 'src/core/session.js',
+  'src/data/db.js', 'src/data/store.js',
+  'src/ui/components.js', 'src/ui/today.js', 'src/ui/workout.js', 'src/ui/history.js', 'src/ui/progress.js',
+  'src/ui/templates.js', 'src/ui/exercises.js', 'src/ui/settings.js',
+];
+
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', (e) => {
+  e.waitUntil(caches.keys()
+    .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+    .then(() => self.clients.claim()));
+});
+
+// Cache-first for same-origin GETs; the app shell never needs the network after install.
+self.addEventListener('fetch', (e) => {
+  const url = new URL(e.request.url);
+  if (e.request.method !== 'GET' || url.origin !== self.location.origin) return;
+  e.respondWith(caches.match(e.request, { ignoreSearch: true }).then(hit => hit ?? fetch(e.request)));
+});
