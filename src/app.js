@@ -1,23 +1,34 @@
 import { html, render, useState } from '../vendor/preact-htm.js';
-import { DataProvider } from './data/store.js';
+import { DataProvider, useData } from './data/store.js';
+import { createProgram } from './core/program.js';
 import { TabBar, Header } from './ui/components.js';
 import { TemplatesScreen } from './ui/templates.js';
+import { TodayScreen } from './ui/today.js';
 
 const Placeholder = ({ name }) => html`<div class="screen"><${Header} title=${name} /><p class="muted">Coming soon.</p></div>`;
 
-function Screen({ tab }) {
-  if (tab === 'Templates') return html`<${TemplatesScreen} onStartProgram=${() => alert('Program start comes in the next step')} />`;
-  return html`<${Placeholder} name=${tab} />`;
+function Shell() {
+  const { actions } = useData();
+  const [tab, setTab] = useState('Today');
+  const [openTemplateId, setOpenTemplateId] = useState(null);
+  const [workoutId, setWorkoutId] = useState(null);
+
+  const goTab = (t) => { setOpenTemplateId(null); setWorkoutId(null); setTab(t); };
+  const startProgram = async (t) => { await actions.saveProgram(createProgram(t, new Date().toISOString())); goTab('Today'); };
+
+  let screen;
+  if (workoutId) screen = html`<${Placeholder} name="Workout" />`;
+  else if (tab === 'Today') screen = html`<${TodayScreen} onStartWorkout=${setWorkoutId} onGoSettings=${() => goTab('Settings')}
+    onEditTemplate=${(id) => { setOpenTemplateId(id); setTab('Templates'); }} />`;
+  else if (tab === 'Templates') screen = html`<${TemplatesScreen} key=${openTemplateId ?? 'list'} openTemplateId=${openTemplateId} onStartProgram=${startProgram} />`;
+  else screen = html`<${Placeholder} name=${tab} />`;
+
+  return html`<main class="app">
+    <div class="content">${screen}</div>
+    <${TabBar} tab=${workoutId ? null : tab} onTab=${goTab} />
+  </main>`;
 }
 
-function App() {
-  const [tab, setTab] = useState('Today');
-  return html`<${DataProvider}>
-    <main class="app">
-      <div class="content"><${Screen} tab=${tab} /></div>
-      <${TabBar} tab=${tab} onTab=${setTab} />
-    </main>
-  <//>`;
-}
+const App = () => html`<${DataProvider}><${Shell} /><//>`;
 
 render(html`<${App} />`, document.getElementById('root'));
