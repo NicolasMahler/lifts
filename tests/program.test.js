@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createProgram, cycleOrder, nextUp, advance, skip, swap } from '../src/core/program.js';
+import { createProgram, cycleOrder, nextUp, advance, skip, swap, completeSession, endProgram } from '../src/core/program.js';
 
 const NOW = '2026-11-29T10:00:00.000Z';
 const day = (id) => ({ id, name: `Day ${id}`, isRest: false, exercises: [{ exerciseId: 'bench-press', defaultSets: 3 }] });
@@ -113,4 +113,45 @@ test('advancing a finished program changes nothing', () => {
   const p = advanceN(createProgram(makeTemplate(6), NOW), 18);
   const again = advance(p, 'done', '2027-01-01T00:00:00.000Z');
   assert.equal(again, p);
+});
+
+const sess = (cycle, dayId, sets = []) => ({ id: 'w1', cycle, dayId, inProgress: true, entries: [{ exerciseId: 'bench-press', sets }] });
+const ticked = { reps: 8, weight: 185, done: true, isWarmup: false };
+
+test('finishing the next-up workout advances the program', () => {
+  const p = createProgram(makeTemplate(), NOW);
+  const next = completeSession(p, sess(1, 'A'), NOW);
+  assert.equal(nextUp(next).day.id, 'B');
+  assert.equal(next.dayLog[0].sessionId, 'w1');
+});
+
+test('finishing a workout that is not next up leaves the program alone', () => {
+  const p = advance(createProgram(makeTemplate(), NOW), 'done', NOW);
+  assert.equal(completeSession(p, sess(1, 'A'), NOW), p);
+});
+
+test('ending a program keeps an in-progress workout that has ticked sets', () => {
+  const p = createProgram(makeTemplate(), NOW);
+  const { program, keepSession, dropSessionId } = endProgram(p, sess(1, 'A', [ticked]), NOW);
+  assert.equal(program.status, 'finished');
+  assert.equal(program.dayLog[0].sessionId, 'w1');
+  assert.equal(keepSession.inProgress, false);
+  assert.equal(dropSessionId, null);
+});
+
+test('ending a program drops an in-progress workout with nothing ticked', () => {
+  const p = createProgram(makeTemplate(), NOW);
+  const { program, keepSession, dropSessionId } = endProgram(p, sess(1, 'A', [{ ...ticked, done: false }]), NOW);
+  assert.equal(program.status, 'finished');
+  assert.equal(program.dayLog.length, 0);
+  assert.equal(keepSession, null);
+  assert.equal(dropSessionId, 'w1');
+});
+
+test('ending a program with no workout in progress just finishes it', () => {
+  const { program, keepSession, dropSessionId } = endProgram(createProgram(makeTemplate(), NOW), null, NOW);
+  assert.equal(program.status, 'finished');
+  assert.equal(program.finishedAt, NOW);
+  assert.equal(keepSession, null);
+  assert.equal(dropSessionId, null);
 });

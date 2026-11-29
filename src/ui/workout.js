@@ -5,7 +5,7 @@ import { lastTime, prFlags } from '../core/history.js';
 import { deloadTargets } from '../core/deload.js';
 import { warmupAllowed } from '../core/warmup.js';
 import { sessionVolume, isWorking } from '../core/calc.js';
-import { advance } from '../core/program.js';
+import { completeSession } from '../core/program.js';
 import { blankSet } from '../core/session.js';
 import { Button, Header, NumberInput, fmt } from './components.js';
 import { ExercisePicker } from './exercises.js';
@@ -44,13 +44,17 @@ function ExerciseCard({ entry, index, session, ctx, onEntry, onRemove }) {
     if (k !== i) return s;
     if (s.done) return { ...s, done: false };
     const next = { ...s, reps: s.reps ?? ghost?.reps ?? null, weight: s.weight ?? ghost?.weight ?? null, done: true };
-    if (ex?.isBodyweight && settings.bodyweight != null) next.bodyweightAtTime = settings.bodyweight;
+    // Only stamp today's bodyweight on live workouts, never on a past session being edited.
+    if (ex?.isBodyweight && settings.bodyweight != null && mode === 'live' && next.bodyweightAtTime == null) {
+      next.bodyweightAtTime = settings.bodyweight;
+    }
     return next;
   }));
 
   let working = 0;
   const rows = entry.sets.map((s, i) => {
-    const ghost = s.isWarmup ? null : ghosts[working];
+    // Bodyweight exercises default to 0 added lb, so a plain set only needs reps.
+    const ghost = s.isWarmup ? null : (ghosts[working] ?? (ex?.isBodyweight ? { reps: null, weight: 0 } : null));
     const label = s.isWarmup ? 'W' : String(++working);
     const earlierSets = entry.sets.slice(0, i).filter(isWorking);
     const pr = !session.isDeload && s.done && ex && (() => {
@@ -108,7 +112,7 @@ export function SessionEditor({ sessionId, mode, onFinish, onBack }) {
       .filter(e => e.sets.length);
     const now = nowIso();
     await actions.saveSession({ ...session, entries, inProgress: false, date: now });
-    if (program) await actions.saveProgram(advance(program, 'done', now, session.id));
+    if (program) await actions.saveProgram(completeSession(program, { ...session, date: now }, now));
     onFinish();
   };
   const remove = async () => {

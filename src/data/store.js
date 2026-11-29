@@ -1,4 +1,6 @@
-// App-wide data state. Every action writes to IndexedDB first, then updates state.
+// App-wide data state. Actions update state first (so rapid edits build on each other),
+// then write to IndexedDB through one ordered queue. A failed write shows a banner and
+// rejects to the caller; it never unmounts the screen the user is on.
 import { html, createContext, useContext, useEffect, useMemo, useState, useCallback } from '../../vendor/preact-htm.js';
 import * as db from './db.js';
 
@@ -22,17 +24,23 @@ async function loadAll() {
 
 export function DataProvider({ children }) {
   const [data, setData] = useState(null);
-  const [error, setError] = useState(null);
+  const [loadError, setLoadError] = useState(null);
+  const [saveError, setSaveError] = useState(null);
 
-  useEffect(() => { loadAll().then(setData).catch(setError); }, []);
+  useEffect(() => { loadAll().then(setData).catch(setLoadError); }, []);
 
-  // State first (so rapid edits build on each other), then IndexedDB. Writes are queued in order.
+  // Queue a write; the returned promise rejects if it fails, and the banner appears.
+  const write = useCallback((op) => {
+    const p = queue.then(op);
+    queue = p.then(() => setSaveError(null), (e) => setSaveError(e));
+    return p;
+  }, []);
+
   const saveIn = useCallback((store, key) => async (obj) => {
     setData(d => ({ ...d, [key]: upsert(d[key], obj) }));
-    queue = queue.then(() => db.put(store, obj)).catch(e => { setError(e); });
-    await queue;
+    await write(() => db.put(store, obj));
     return obj;
-  }, []);
+  }, [write]);
 
   const actions = useMemo(() => ({
     saveExercise: saveIn('exercises', 'exercises'),
@@ -40,23 +48,24 @@ export function DataProvider({ children }) {
     saveProgram: saveIn('programs', 'programs'),
     saveSession: saveIn('sessions', 'sessions'),
     deleteTemplate: async (id) => {
-      await db.remove('templates', id);
       setData(d => ({ ...d, templates: d.templates.filter(t => t.id !== id) }));
+      await write(() => db.remove('templates', id));
     },
     deleteSession: async (id) => {
-      await db.remove('sessions', id);
       setData(d => ({ ...d, sessions: d.sessions.filter(s => s.id !== id) }));
+      await write(() => db.remove('sessions', id));
     },
     saveSettings: async (s) => {
-      await db.saveSettings(s);
       setData(d => ({ ...d, settings: s }));
+      await write(() => db.saveSettings(s));
       return s;
     },
+    // Not optimistic: state only changes once the whole import has been written.
     replaceAll: async (next) => {
-      await db.replaceAll(next);
+      await write(() => db.replaceAll(next));
       setData(await loadAll());
     },
-  }), [saveIn]);
+  }), [saveIn, write]);
 
   const value = useMemo(() => {
     if (!data) return null;
@@ -69,9 +78,15 @@ export function DataProvider({ children }) {
     };
   }, [data, actions]);
 
-  if (error) return html`<div class="screen"><h1>Couldn't open storage</h1><p class="muted">${String(error.message ?? error)}</p></div>`;
+  if (loadError) return html`<div class="screen"><h1>Couldn't open storage</h1><p class="muted">${String(loadError.message ?? loadError)}</p>
+    <button class="btn primary" onClick=${() => location.reload()}>Reload</button></div>`;
   if (!value) return html`<div class="screen"><p class="muted">Loading…</p></div>`;
-  return html`<${DataContext.Provider} value=${value}>${children}<//>`;
+  return html`<${DataContext.Provider} value=${value}>
+    ${saveError && html`<div class="save-error" role="alert">
+      Couldn't save your last change. <button class="btn link" onClick=${() => location.reload()}>Reload</button>
+    </div>`}
+    ${children}
+  <//>`;
 }
 
 export const useData = () => useContext(DataContext);

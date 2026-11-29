@@ -1,7 +1,7 @@
 // Today screen. Spec §11, §13 (cards: backup reminder → cycle strip → next up).
 import { html, useState } from '../../vendor/preact-htm.js';
 import { useData } from '../data/store.js';
-import { createProgram, nextUp, advance, skip, swap, cycleOrder } from '../core/program.js';
+import { createProgram, nextUp, advance, skip, swap, cycleOrder, endProgram } from '../core/program.js';
 import { buildSession } from '../core/session.js';
 import { Card, Button, Header, Sheet } from './components.js';
 
@@ -107,15 +107,22 @@ export function TodayScreen({ onStartWorkout, onGoSettings, onEditTemplate }) {
   const { programs, activeProgram, templates, actions, inProgressSession } = useData();
   const [choosing, setChoosing] = useState(false);
   const startProgram = (t) => actions.saveProgram(createProgram(t, nowIso())).then(() => setChoosing(false));
-  const endProgram = async () => {
-    if (!confirm(`End "${activeProgram.name}" now? Your logged workouts stay in History.`)) return;
-    if (inProgressSession) await actions.deleteSession(inProgressSession.id);
-    await actions.saveProgram({ ...activeProgram, status: 'finished', finishedAt: nowIso() });
+  const endProgramNow = async () => {
+    const live = inProgressSession?.programId === activeProgram.id ? inProgressSession : null;
+    const ticked = live ? live.entries.reduce((n, e) => n + e.sets.filter(s => s.done).length, 0) : 0;
+    const extra = !live ? '' : ticked
+      ? ` The workout in progress (${ticked} ticked sets) will be finished and saved.`
+      : ' The workout in progress has nothing ticked and will be discarded.';
+    if (!confirm(`End "${activeProgram.name}" now? Your logged workouts stay in History.${extra}`)) return;
+    const res = endProgram(activeProgram, live, nowIso());
+    if (res.keepSession) await actions.saveSession(res.keepSession);
+    if (res.dropSessionId) await actions.deleteSession(res.dropSessionId);
+    await actions.saveProgram(res.program);
   };
 
   let body;
   if (activeProgram) {
-    body = html`<${CycleCard} program=${activeProgram} onEnd=${endProgram} /><${NextUpCard} program=${activeProgram} onStartWorkout=${onStartWorkout} />`;
+    body = html`<${CycleCard} program=${activeProgram} onEnd=${endProgramNow} /><${NextUpCard} program=${activeProgram} onStartWorkout=${onStartWorkout} />`;
   } else {
     const last = [...programs].sort((a, b) => (a.finishedAt ?? '') < (b.finishedAt ?? '') ? 1 : -1)[0];
     const lastTemplate = last && templates.find(t => t.id === last.templateId);

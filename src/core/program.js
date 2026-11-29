@@ -50,6 +50,30 @@ export function advance(program, outcome, now, sessionId) {
 
 export const skip = (program, now) => advance(program, 'skipped', now);
 
+// Advance only if this session is for the position that is actually next up.
+export function completeSession(program, session, now) {
+  const next = nextUp(program);
+  if (!next || next.cycle !== session.cycle || next.day?.id !== session.dayId) return program;
+  return advance(program, 'done', now, session.id);
+}
+
+// Ending early: a workout in progress with ticked sets is finished and logged; an empty one is dropped.
+export function endProgram(program, inProgressSession, now) {
+  let p = program;
+  let keepSession = null;
+  let dropSessionId = null;
+  if (inProgressSession) {
+    const hasTicked = inProgressSession.entries.some(e => e.sets.some(s => s.done));
+    if (hasTicked) {
+      keepSession = { ...inProgressSession, inProgress: false, date: now };
+      p = completeSession(p, keepSession, now);
+    } else {
+      dropSessionId = inProgressSession.id;
+    }
+  }
+  return { program: { ...p, status: 'finished', finishedAt: p.finishedAt ?? now }, keepSession, dropSessionId };
+}
+
 const swapIds = (ids, a, b) => ids.map(id => (id === a ? b : id === b ? a : id));
 
 export function swap(program, template, targetDayId, scope) {
