@@ -1,0 +1,113 @@
+// Settings, export and import. Spec §14.
+import { html, useState } from '../../vendor/preact-htm.js';
+import { useData } from '../data/store.js';
+import { buildExport, parseImport } from '../core/backup.js';
+import { Card, Button, Header } from './components.js';
+
+const FRACTIONS = [{ label: '½', value: 1 / 2 }, { label: '⅔', value: 2 / 3 }, { label: '¾', value: 3 / 4 }];
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
+// Edits locally, saves on blur, so clamping doesn't fight the keyboard mid-typing.
+function CommitNumber({ value, label, step, placeholder, allowEmpty, onCommit }) {
+  const [draft, setDraft] = useState(null);
+  const shown = draft ?? (value ?? '');
+  return html`<input class="num" type="number" inputmode="decimal" step=${step ?? 1} aria-label=${label}
+    placeholder=${placeholder ?? ''} value=${shown}
+    onInput=${e => setDraft(e.currentTarget.value)}
+    onBlur=${() => {
+      if (draft === null) return;
+      const v = draft === '' ? null : Number(draft);
+      setDraft(null);
+      if (v === null ? allowEmpty : Number.isFinite(v)) onCommit(v);
+    }} />`;
+}
+
+async function shareOrDownload(text, filename) {
+  const file = new File([text], filename, { type: 'application/json' });
+  if (navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: filename });
+      return true;
+    } catch (e) {
+      if (e.name === 'AbortError') return false; // user closed the share sheet
+    }
+  }
+  const url = URL.createObjectURL(file);
+  const a = Object.assign(document.createElement('a'), { href: url, download: filename });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+  return true;
+}
+
+export function SettingsScreen() {
+  const { exercises, templates, programs, sessions, settings, actions } = useData();
+  const [msg, setMsg] = useState(null);
+  const [err, setErr] = useState(null);
+  const save = (patch) => actions.saveSettings({ ...settings, ...patch });
+
+  const doExport = async () => {
+    setErr(null); setMsg(null);
+    const now = new Date().toISOString();
+    // The file records its own export time, so restoring it doesn't bring back the backup reminder.
+    const text = JSON.stringify(buildExport({ exercises, templates, programs, sessions, settings: { ...settings, lastBackupAt: now } }, now), null, 1);
+    if (await shareOrDownload(text, `strength-tracker-${now.slice(0, 10)}.json`)) {
+      await save({ lastBackupAt: now });
+      setMsg('Backup exported.');
+    }
+  };
+
+  const doImport = async (e) => {
+    setErr(null); setMsg(null);
+    const input = e.currentTarget;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    let data;
+    try { data = parseImport(await file.text()); } catch (ex) { setErr(ex.message); return; }
+    const summary = `${data.sessions.length} workouts, ${data.templates.length} templates`;
+    if (!confirm(`This replaces all current data with the backup (${summary}). Continue?`)) return;
+    try {
+      await actions.replaceAll(data);
+      setMsg(`Imported ${summary}.`);
+    } catch (ex) {
+      setErr(`Import failed, nothing was changed: ${ex.message ?? ex}`);
+    }
+  };
+
+  return html`<div class="screen">
+    <${Header} title="Settings" />
+    <${Card}>
+      <label class="field"><span>Bodyweight (lb) — used for bodyweight exercises</span>
+        <${CommitNumber} label="Bodyweight" step=${0.5} value=${settings.bodyweight} placeholder="e.g. 180" allowEmpty
+          onCommit=${v => save({ bodyweight: v === null ? null : clamp(v, 0, 1000) })} />
+      </label>
+      <label class="field"><span>Deload weight (% of last cycle, 50–95)</span>
+        <${CommitNumber} label="Deload weight percent" value=${settings.deloadWeightPct}
+          onCommit=${v => save({ deloadWeightPct: clamp(Math.round(v), 50, 95) })} />
+      </label>
+      <div class="field"><span class="muted">Deload sets (fraction of last cycle's sets)</span>
+        <div class="segs" style="margin-top:4px">${FRACTIONS.map(f => html`
+          <button class=${Math.abs(settings.deloadSetFraction - f.value) < 1e-6 ? 'on' : ''} onClick=${() => save({ deloadSetFraction: f.value })}>${f.label}</button>`)}
+        </div>
+      </div>
+      <label class="row">
+        <input type="checkbox" checked=${settings.rpeEnabled} onChange=${e => save({ rpeEnabled: e.currentTarget.checked })} />
+        <span class="grow">Show effort (RPE) box on each set</span>
+      </label>
+    <//>
+
+    <h2>Backup</h2>
+    <${Card}>
+      <div class="muted">Last backup: ${settings.lastBackupAt ? new Date(settings.lastBackupAt).toLocaleString() : 'never'}</div>
+      <p class="muted">Your data lives only on this phone. Export regularly and keep the file somewhere safe (Files, iCloud Drive).</p>
+      <${Button} class="block" onClick=${doExport}>Export backup<//>
+      <label class="btn ghost block" style="margin-top:10px">Import backup…
+        <input type="file" accept="application/json,.json" style="display:none" onChange=${doImport} />
+      </label>
+      ${msg && html`<div class="muted" style="margin-top:8px">${msg}</div>`}
+      ${err && html`<div class="error">${err}</div>`}
+    <//>
+  </div>`;
+}

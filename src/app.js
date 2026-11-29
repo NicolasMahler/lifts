@@ -6,6 +6,7 @@ import { TemplatesScreen } from './ui/templates.js';
 import { TodayScreen } from './ui/today.js';
 import { WorkoutScreen } from './ui/workout.js';
 import { ProgressScreen } from './ui/progress.js';
+import { SettingsScreen } from './ui/settings.js';
 
 const Placeholder = ({ name }) => html`<div class="screen"><${Header} title=${name} /><p class="muted">Coming soon.</p></div>`;
 
@@ -24,6 +25,7 @@ function Shell() {
     onEditTemplate=${(id) => { setOpenTemplateId(id); setTab('Templates'); }} />`;
   else if (tab === 'Templates') screen = html`<${TemplatesScreen} key=${openTemplateId ?? 'list'} openTemplateId=${openTemplateId} onStartProgram=${startProgram} />`;
   else if (tab === 'Progress') screen = html`<${ProgressScreen} />`;
+  else if (tab === 'Settings') screen = html`<${SettingsScreen} />`;
   else screen = html`<${Placeholder} name=${tab} />`;
 
   return html`<main class="app">
