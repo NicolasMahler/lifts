@@ -16,11 +16,14 @@ export function lastTime(sessions, exerciseId, { excludeSessionId } = {}) {
   return best ? best.sets : [];
 }
 
-export function prFlags(set, exercise, priorSessions) {
+// earlierSets: working sets logged earlier in the current workout, so a repeat of the
+// same weight isn't badged twice. With no earlier *sessions* there is never a PR.
+export function prFlags(set, exercise, priorSessions, { earlierSets = [] } = {}) {
   const none = { e1rm: false, weight: false };
   if (!isWorking(set)) return none;
-  const prior = priorSessions.filter(counts).flatMap(s => workingSetsOf(s, exercise.id));
-  if (!prior.length) return none;
+  const fromSessions = priorSessions.filter(counts).flatMap(s => workingSetsOf(s, exercise.id));
+  if (!fromSessions.length) return none;
+  const prior = [...fromSessions, ...earlierSets.filter(isWorking)];
 
   const bestWeight = Math.max(...prior.map(p => effectiveWeight(p, exercise)));
   const bestE1rm = Math.max(...prior.map(p => e1rm(p, exercise) ?? -Infinity));

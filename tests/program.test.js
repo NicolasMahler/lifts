@@ -108,3 +108,9 @@ test('day log records the session id for done days', () => {
   const p = advance(createProgram(makeTemplate(), NOW), 'done', NOW, 's1');
   assert.deepEqual(p.dayLog[0], { cycle: 1, dayIndex: 0, dayId: 'A', outcome: 'done', sessionId: 's1' });
 });
+
+test('advancing a finished program changes nothing', () => {
+  const p = advanceN(createProgram(makeTemplate(6), NOW), 18);
+  const again = advance(p, 'done', '2027-01-01T00:00:00.000Z');
+  assert.equal(again, p);
+});

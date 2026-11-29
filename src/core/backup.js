@@ -1,4 +1,6 @@
 // Backup file format. Spec §14.
+import { DEFAULT_SETTINGS } from './seed.js';
+
 const APP = 'strength-tracker';
 const VERSION = 1;
 const ARRAYS = ['exercises', 'templates', 'programs', 'sessions'];
@@ -11,13 +13,18 @@ export function buildExport(data, now) {
   };
 }
 
+const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
+const isRecord = (x) => isObj(x) && typeof x.id === 'string';
+const isSession = (s) => Array.isArray(s.entries) && s.entries.every(e => isObj(e) && Array.isArray(e.sets) && e.sets.every(isObj));
+
 export function parseImport(text) {
   let file;
   try { file = JSON.parse(text); } catch { throw new Error("This file isn't valid JSON"); }
-  if (!file || typeof file !== 'object' || file.app !== APP) throw new Error("This isn't a Strength Tracker backup");
+  if (!isObj(file) || file.app !== APP) throw new Error("This isn't a Strength Tracker backup");
   if (file.version !== VERSION) throw new Error(`Unsupported backup version: ${file.version}`);
-  const complete = ARRAYS.every(k => Array.isArray(file[k])) && file.settings && typeof file.settings === 'object';
-  if (!complete) throw new Error('This backup is incomplete');
-  const { exercises, templates, programs, sessions, settings } = file;
-  return { exercises, templates, programs, sessions, settings };
+  if (!ARRAYS.every(k => Array.isArray(file[k])) || !isObj(file.settings)) throw new Error('This backup is incomplete');
+  const intact = ARRAYS.every(k => file[k].every(isRecord)) && file.sessions.every(isSession);
+  if (!intact) throw new Error('This backup is damaged');
+  const { exercises, templates, programs, sessions } = file;
+  return { exercises, templates, programs, sessions, settings: { ...DEFAULT_SETTINGS, ...file.settings } };
 }

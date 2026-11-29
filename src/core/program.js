@@ -30,6 +30,7 @@ export function nextUp(program) {
 }
 
 export function advance(program, outcome, now, sessionId) {
+  if (program.status === 'finished') return program;
   const { cycle, dayIndex } = program.position;
   const order = cycleOrder(program, cycle);
   const entry = { cycle, dayIndex, dayId: order[dayIndex], outcome };

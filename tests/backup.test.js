@@ -33,3 +33,25 @@ test('an unknown backup version is rejected', () => {
   const file = { ...buildExport(data, 'x'), version: 2 };
   assert.throws(() => parseImport(JSON.stringify(file)), /version/);
 });
+
+const wrap = (over) => JSON.stringify({ ...buildExport(data, 'x'), ...over });
+
+test('a backup with non-object records is rejected', () => {
+  assert.throws(() => parseImport(wrap({ sessions: [1, null] })), { message: 'This backup is damaged' });
+});
+
+test('a backup with records missing an id is rejected', () => {
+  assert.throws(() => parseImport(wrap({ exercises: [{ name: 'x' }] })), { message: 'This backup is damaged' });
+});
+
+test('a backup with sessions missing entries or sets is rejected', () => {
+  assert.throws(() => parseImport(wrap({ sessions: [{ id: 's1' }] })), { message: 'This backup is damaged' });
+  assert.throws(() => parseImport(wrap({ sessions: [{ id: 's1', entries: [{ exerciseId: 'b' }] }] })), { message: 'This backup is damaged' });
+});
+
+test('imported settings are filled in from defaults', () => {
+  const out = parseImport(wrap({ settings: { bodyweight: 200 } }));
+  assert.equal(out.settings.bodyweight, 200);
+  assert.equal(out.settings.deloadWeightPct, 80);
+  assert.equal(out.settings.deloadSetFraction, 2 / 3);
+});

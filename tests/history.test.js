@@ -68,3 +68,14 @@ test('deload sessions do not count as prior bests', () => {
   const prior = [session('a', '2026-11-01', [set(8, 185)]), session('b', '2026-11-08', [set(8, 300)], { isDeload: true })];
   assert.deepEqual(prFlags(set(8, 190), bench, prior), { e1rm: true, weight: true });
 });
+
+test('earlier sets in the same workout count as prior bests', () => {
+  const prior = [session('a', '2026-11-01', [set(8, 190)])];
+  assert.deepEqual(prFlags(set(8, 195), bench, prior, { earlierSets: [set(8, 195)] }), { e1rm: false, weight: false });
+  assert.deepEqual(prFlags(set(8, 195), bench, prior, { earlierSets: [set(8, 200)] }), { e1rm: false, weight: false });
+  assert.deepEqual(prFlags(set(8, 200), bench, prior, { earlierSets: [set(8, 195)] }), { e1rm: true, weight: true });
+});
+
+test('first ever session never shows PRs, even beating its own earlier sets', () => {
+  assert.deepEqual(prFlags(set(8, 200), bench, [], { earlierSets: [set(8, 195)] }), { e1rm: false, weight: false });
+});
