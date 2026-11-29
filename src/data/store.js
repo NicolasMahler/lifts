@@ -3,6 +3,7 @@ import { html, createContext, useContext, useEffect, useMemo, useState, useCallb
 import * as db from './db.js';
 
 const DataContext = createContext(null);
+let queue = Promise.resolve();
 
 const upsert = (list, obj) => {
   const i = list.findIndex(x => x.id === obj.id);
@@ -25,9 +26,11 @@ export function DataProvider({ children }) {
 
   useEffect(() => { loadAll().then(setData).catch(setError); }, []);
 
+  // State first (so rapid edits build on each other), then IndexedDB. Writes are queued in order.
   const saveIn = useCallback((store, key) => async (obj) => {
-    await db.put(store, obj);
     setData(d => ({ ...d, [key]: upsert(d[key], obj) }));
+    queue = queue.then(() => db.put(store, obj)).catch(e => { setError(e); });
+    await queue;
     return obj;
   }, []);
 

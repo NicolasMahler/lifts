@@ -4,6 +4,7 @@ import { createProgram } from './core/program.js';
 import { TabBar, Header } from './ui/components.js';
 import { TemplatesScreen } from './ui/templates.js';
 import { TodayScreen } from './ui/today.js';
+import { WorkoutScreen } from './ui/workout.js';
 
 const Placeholder = ({ name }) => html`<div class="screen"><${Header} title=${name} /><p class="muted">Coming soon.</p></div>`;
 
@@ -17,7 +18,7 @@ function Shell() {
   const startProgram = async (t) => { await actions.saveProgram(createProgram(t, new Date().toISOString())); goTab('Today'); };
 
   let screen;
-  if (workoutId) screen = html`<${Placeholder} name="Workout" />`;
+  if (workoutId) screen = html`<${WorkoutScreen} sessionId=${workoutId} onFinish=${() => goTab('Today')} onBack=${() => goTab('Today')} />`;
   else if (tab === 'Today') screen = html`<${TodayScreen} onStartWorkout=${setWorkoutId} onGoSettings=${() => goTab('Settings')}
     onEditTemplate=${(id) => { setOpenTemplateId(id); setTab('Templates'); }} />`;
   else if (tab === 'Templates') screen = html`<${TemplatesScreen} key=${openTemplateId ?? 'list'} openTemplateId=${openTemplateId} onStartProgram=${startProgram} />`;
