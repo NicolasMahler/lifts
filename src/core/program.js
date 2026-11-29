@@ -1,0 +1,89 @@
+// Program flow: cycles, positions, skip, swap. Spec §7, §11.
+// All functions are pure: they return new objects and never mutate inputs.
+import { uid } from './ids.js';
+
+export function createProgram(template, now) {
+  return {
+    id: uid(),
+    templateId: template.id,
+    name: template.name,
+    cycleCount: template.cycleCount,
+    days: structuredClone(template.days),
+    status: 'active',
+    startedAt: now,
+    finishedAt: null,
+    position: { cycle: 1, dayIndex: 0 },
+    cycleOrderOverrides: {},
+    dayLog: [],
+  };
+}
+
+export function cycleOrder(program, cycle) {
+  return program.cycleOrderOverrides[cycle] ?? program.days.map(d => d.id);
+}
+
+export function nextUp(program) {
+  if (program.status === 'finished') return null;
+  const { cycle, dayIndex } = program.position;
+  const dayId = cycleOrder(program, cycle)[dayIndex];
+  return { cycle, dayIndex, day: program.days.find(d => d.id === dayId), isDeload: cycle === program.cycleCount };
+}
+
+export function advance(program, outcome, now, sessionId) {
+  const { cycle, dayIndex } = program.position;
+  const order = cycleOrder(program, cycle);
+  const entry = { cycle, dayIndex, dayId: order[dayIndex], outcome };
+  if (sessionId !== undefined) entry.sessionId = sessionId;
+
+  const next = { ...program, dayLog: [...program.dayLog, entry] };
+  if (dayIndex + 1 < order.length) {
+    next.position = { cycle, dayIndex: dayIndex + 1 };
+  } else if (cycle < program.cycleCount) {
+    next.position = { cycle: cycle + 1, dayIndex: 0 };
+  } else {
+    next.status = 'finished';
+    next.finishedAt = now;
+  }
+  return next;
+}
+
+export const skip = (program, now) => advance(program, 'skipped', now);
+
+const swapIds = (ids, a, b) => ids.map(id => (id === a ? b : id === b ? a : id));
+
+export function swap(program, template, targetDayId, scope) {
+  const { cycle, dayIndex } = program.position;
+  const order = cycleOrder(program, cycle);
+  const targetIndex = order.indexOf(targetDayId);
+  if (program.status === 'finished' || targetIndex <= dayIndex) {
+    throw new Error('Can only swap with a later day this cycle');
+  }
+  const currentId = order[dayIndex];
+
+  if (scope === 'cycle') {
+    return {
+      program: { ...program, cycleOrderOverrides: { ...program.cycleOrderOverrides, [cycle]: swapIds(order, currentId, targetDayId) } },
+      template,
+    };
+  }
+
+  const byId = Object.fromEntries(program.days.map(d => [d.id, d]));
+  const overrides = { ...program.cycleOrderOverrides };
+  if (overrides[cycle]) overrides[cycle] = swapIds(overrides[cycle], currentId, targetDayId);
+  const nextProgram = {
+    ...program,
+    days: swapIds(program.days.map(d => d.id), currentId, targetDayId).map(id => byId[id]),
+    cycleOrderOverrides: overrides,
+  };
+
+  if (scope === 'program') return { program: nextProgram, template };
+
+  if (scope === 'template') {
+    const tIds = template.days.map(d => d.id);
+    if (!tIds.includes(currentId) || !tIds.includes(targetDayId)) return { program: nextProgram, template };
+    const tById = Object.fromEntries(template.days.map(d => [d.id, d]));
+    return { program: nextProgram, template: { ...template, days: swapIds(tIds, currentId, targetDayId).map(id => tById[id]) } };
+  }
+
+  throw new Error(`Unknown swap scope: ${scope}`);
+}
