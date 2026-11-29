@@ -5,6 +5,7 @@ import { TabBar, Header } from './ui/components.js';
 import { TemplatesScreen } from './ui/templates.js';
 import { TodayScreen } from './ui/today.js';
 import { WorkoutScreen } from './ui/workout.js';
+import { ProgressScreen } from './ui/progress.js';
 
 const Placeholder = ({ name }) => html`<div class="screen"><${Header} title=${name} /><p class="muted">Coming soon.</p></div>`;
 
@@ -22,6 +23,7 @@ function Shell() {
   else if (tab === 'Today') screen = html`<${TodayScreen} onStartWorkout=${setWorkoutId} onGoSettings=${() => goTab('Settings')}
     onEditTemplate=${(id) => { setOpenTemplateId(id); setTab('Templates'); }} />`;
   else if (tab === 'Templates') screen = html`<${TemplatesScreen} key=${openTemplateId ?? 'list'} openTemplateId=${openTemplateId} onStartProgram=${startProgram} />`;
+  else if (tab === 'Progress') screen = html`<${ProgressScreen} />`;
   else screen = html`<${Placeholder} name=${tab} />`;
 
   return html`<main class="app">
