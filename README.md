@@ -15,6 +15,8 @@ Design: `docs/superpowers/specs/2026-11-29-strength-tracker-design.md`
 2. Tap **Share → Add to Home Screen**.
 3. Open it from the home screen once while online. After that it works offline.
 
+Only log workouts from the **home-screen app**. iOS keeps a Safari tab's data separate from the home-screen app's, so anything logged in a Safari tab won't show up in the app.
+
 ## Run locally
 
 ```powershell

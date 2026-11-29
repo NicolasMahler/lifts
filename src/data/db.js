@@ -38,10 +38,12 @@ export function openDB() {
       db.onclose = forget;
       db.onversionchange = () => { db.close(); forget(); };
       try {
-        if (fresh) {
+        // Seed on first run, and again if a first-run seed failed (exercises store still empty).
+        const empty = fresh || (await req(db.transaction('exercises').objectStore('exercises').count())) === 0;
+        if (empty) {
           const tx = db.transaction(['exercises', SETTINGS_STORE], 'readwrite');
           for (const e of STARTER_EXERCISES) tx.objectStore('exercises').put(e);
-          tx.objectStore(SETTINGS_STORE).put(DEFAULT_SETTINGS, SETTINGS_KEY);
+          if (fresh) tx.objectStore(SETTINGS_STORE).put(DEFAULT_SETTINGS, SETTINGS_KEY);
           await done(tx);
         }
         resolve(db);

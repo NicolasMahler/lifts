@@ -1,6 +1,7 @@
 // Program flow: cycles, positions, skip, swap. Spec §7, §11.
 // All functions are pure: they return new objects and never mutate inputs.
 import { uid } from './ids.js';
+import { cleanEntries } from './session.js';
 
 export function createProgram(template, now) {
   return {
@@ -65,7 +66,7 @@ export function endProgram(program, inProgressSession, now) {
   if (inProgressSession) {
     const hasTicked = inProgressSession.entries.some(e => e.sets.some(s => s.done));
     if (hasTicked) {
-      keepSession = { ...inProgressSession, inProgress: false, date: now };
+      keepSession = { ...inProgressSession, entries: cleanEntries(inProgressSession.entries), inProgress: false, date: now };
       p = completeSession(p, keepSession, now);
     } else {
       dropSessionId = inProgressSession.id;

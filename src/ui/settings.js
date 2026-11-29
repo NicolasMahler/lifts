@@ -7,13 +7,19 @@ import { Card, Button, Header } from './components.js';
 const FRACTIONS = [{ label: '½', value: 1 / 2 }, { label: '⅔', value: 2 / 3 }, { label: '¾', value: 3 / 4 }];
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
-// Edits locally, saves on blur, so clamping doesn't fight the keyboard mid-typing.
-function CommitNumber({ value, label, step, placeholder, allowEmpty, onCommit }) {
+// Saves while typing whenever the value is already in range (iOS may unmount the field
+// without a blur when you tap a tab), and clamps/saves whatever is left on blur.
+function CommitNumber({ value, label, step, placeholder, allowEmpty, min = -Infinity, max = Infinity, onCommit }) {
   const [draft, setDraft] = useState(null);
   const shown = draft ?? (value ?? '');
   return html`<input class="num" type="number" inputmode="decimal" step=${step ?? 1} aria-label=${label}
     placeholder=${placeholder ?? ''} value=${shown}
-    onInput=${e => setDraft(e.currentTarget.value)}
+    onInput=${e => {
+      const raw = e.currentTarget.value;
+      setDraft(raw);
+      const v = Number(raw);
+      if (raw !== '' && Number.isFinite(v) && v >= min && v <= max) onCommit(v);
+    }}
     onBlur=${() => {
       if (draft === null) return;
       const v = draft === '' ? null : Number(draft);
@@ -80,11 +86,11 @@ export function SettingsScreen() {
     <${Header} title="Settings" />
     <${Card}>
       <label class="field"><span>Bodyweight (lb) — used for bodyweight exercises</span>
-        <${CommitNumber} label="Bodyweight" step=${0.5} value=${settings.bodyweight} placeholder="e.g. 180" allowEmpty
+        <${CommitNumber} label="Bodyweight" step=${0.5} value=${settings.bodyweight} placeholder="e.g. 180" allowEmpty min=${1} max=${1000}
           onCommit=${v => save({ bodyweight: v === null ? null : clamp(v, 0, 1000) })} />
       </label>
       <label class="field"><span>Deload weight (% of last cycle, 50–95)</span>
-        <${CommitNumber} label="Deload weight percent" value=${settings.deloadWeightPct}
+        <${CommitNumber} label="Deload weight percent" value=${settings.deloadWeightPct} min=${50} max=${95}
           onCommit=${v => save({ deloadWeightPct: clamp(Math.round(v), 50, 95) })} />
       </label>
       <div class="field"><span class="muted">Deload sets (fraction of last cycle's sets)</span>

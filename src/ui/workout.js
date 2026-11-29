@@ -6,7 +6,7 @@ import { deloadTargets } from '../core/deload.js';
 import { warmupAllowed } from '../core/warmup.js';
 import { sessionVolume, isWorking } from '../core/calc.js';
 import { completeSession } from '../core/program.js';
-import { blankSet } from '../core/session.js';
+import { blankSet, cleanEntries } from '../core/session.js';
 import { Button, Header, NumberInput, fmt } from './components.js';
 import { ExercisePicker } from './exercises.js';
 
@@ -107,9 +107,7 @@ export function SessionEditor({ sessionId, mode, onFinish, onBack }) {
   const ctx = { exercisesById, settings, mode, priorSessions, targets };
 
   const finish = async () => {
-    const entries = session.entries
-      .map(e => ({ ...e, sets: e.sets.filter(s => s.done || hasValue(s.reps) || hasValue(s.weight)) }))
-      .filter(e => e.sets.length);
+    const entries = cleanEntries(session.entries);
     const now = nowIso();
     await actions.saveSession({ ...session, entries, inProgress: false, date: now });
     if (program) await actions.saveProgram(completeSession(program, { ...session, date: now }, now));

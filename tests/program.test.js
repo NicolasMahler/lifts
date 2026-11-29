@@ -155,3 +155,13 @@ test('ending a program with no workout in progress just finishes it', () => {
   assert.equal(keepSession, null);
   assert.equal(dropSessionId, null);
 });
+
+test('ending a program drops empty rows from the kept workout, like Finish does', () => {
+  const blank = { reps: null, weight: null, done: false, isWarmup: false };
+  const s = { id: 'w1', cycle: 1, dayId: 'A', inProgress: true, entries: [
+    { exerciseId: 'bench-press', sets: [ticked, blank] },
+    { exerciseId: 'squat', sets: [blank] },
+  ] };
+  const { keepSession } = endProgram(createProgram(makeTemplate(), NOW), s, NOW);
+  assert.deepEqual(keepSession.entries, [{ exerciseId: 'bench-press', sets: [ticked] }]);
+});
