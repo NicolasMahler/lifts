@@ -14,9 +14,11 @@ Owner builds a personal iPhone strength-tracking PWA ("Lifts"). Live: https://ni
 
 ## Waiting on the owner
 - Test on the iPhone (said they'd do it later): **st-v10** — scroll down a long template day and swipe; the page must stay put. **st-v11/12** — Cycles row and Deload checkbox (should now look like the set ticks); a no-deload program's last cycle shows no "Deload".
+- st-v18: does tapping feel better (dim / ✓ pop)? Then ask whether to do motion step 2 (sheets slide up/down).
 - Current branch `feat/template-day-carousel` == `main` (all published).
 
 ## Published so far (latest first)
+- **st-v18** (2026-11-30) — Motion step 1 of the plan `docs/superpowers/plans/2026-11-30-light-animations.md` (owner chose to start with step 1; steps 2–4 not started): motion tokens, press feedback (dim while held; square controls shrink to 88% and spring back = the ✓ pop), checkbox ✓ draws in, `prefers-reduced-motion` makes everything instant, empty `touchstart` listener in `src/app.js` so iOS applies `:active`. Owner to try on the iPhone.
 - **st-v17** (2026-11-30) — Templates tab: the Templates | Exercises switch *is* the title (`h1.title-switch`), full width, two halves with centred words (owner picked option A on https://claude.ai/artifact/7AvRxnF2n6SeqSPjQmvhrY, "but center the text"). Replaces the changing big title + small `.segs` underneath. Font `clamp(24px, 8vw, 30px)` so both words fit at 320px.
 - **st-v16** (2026-11-30) — Owner wanted a way to edit exercises (editing existed but was buried behind "Exercise library" at the bottom of Templates). Owner picked: a **Templates | Exercises** switch (`.segs`, `aria-pressed`) at the top of the Templates tab — not a 6th bottom tab, not tap-to-edit in cards. Exercises half (`ExerciseLibrary` in `src/ui/exercises.js`) is searchable (name/muscle/equipment/attachment, trimmed); search + Show archived live in `TemplatesScreen` so they survive opening a template. Reviewed with `/code-review`: no bugs, nits fixed.
 - **st-v15** (2026-11-30) — Add exercise sheet keeps a fixed height (`Sheet` `class="tall"` + `.sheet-scroll`): it used to shrink while filtering and pull the search box behind the iPhone keyboard. Title/search stay at the top, Cancel at the bottom, only the list scrolls; "No exercises match" message. Same component in the template editor and workout. Owner confirmed on the iPhone: works now.
