@@ -8,7 +8,7 @@ import { TodayScreen } from './ui/today.js';
 import { WorkoutScreen } from './ui/workout.js';
 import { ProgressScreen } from './ui/progress.js';
 import { SettingsScreen } from './ui/settings.js';
-import { watchLaunchGap } from './ui/viewport.js';
+import { fitScreenHeight } from './ui/viewport.js';
 import { HistoryScreen } from './ui/history.js';
 import { themeById, themeVars } from './core/themes.js';
 import { UpdateBanner, watchForUpdates } from './ui/update.js';
@@ -55,7 +55,7 @@ function Shell() {
 
 const App = () => html`<${DataProvider}><${Shell} /><//>`;
 
-watchLaunchGap();
+fitScreenHeight();
 render(html`<${App} />`, document.getElementById('root'));
 
 requestPersist();

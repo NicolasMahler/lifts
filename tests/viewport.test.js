@@ -1,28 +1,27 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { launchGap } from '../src/ui/viewport.js';
+import { screenHeight } from '../src/ui/viewport.js';
 
-// iPhone 13-ish: screen 390×844 CSS px, status bar ~47px.
-const phone = { standalone: true, screenWidth: 390, screenHeight: 844, innerWidth: 390 };
+// iPhone with Dynamic Island: screen 393×852 CSS px, status bar ~59px.
+const phone = { standalone: true, screenWidth: 393, screenHeight: 852, innerWidth: 393 };
 
-test('home-screen app launched short by the status bar: gap is that amount', () => {
-  assert.equal(launchGap({ ...phone, innerHeight: 797 }), 47);
+test('launched short by the status bar: page should be the full screen height', () => {
+  assert.equal(screenHeight({ ...phone, innerHeight: 793 }), 852);
 });
 
-test('no gap once iOS reports the full screen', () => {
-  assert.equal(launchGap({ ...phone, innerHeight: 844 }), 0);
+test('already full height: same value, so nothing changes', () => {
+  assert.equal(screenHeight({ ...phone, innerHeight: 852 }), 852);
 });
 
 test('never applies in Safari (not standalone)', () => {
-  assert.equal(launchGap({ ...phone, standalone: false, innerHeight: 700 }), 0);
+  assert.equal(screenHeight({ ...phone, standalone: false, innerHeight: 700 }), 0);
 });
 
 test('ignores big differences (e.g. keyboard), which are not this bug', () => {
-  assert.equal(launchGap({ ...phone, innerHeight: 500 }), 0);
+  assert.equal(screenHeight({ ...phone, innerHeight: 500 }), 0);
 });
 
-test('landscape compares against the short side of the screen', () => {
-  // iOS keeps screen.width/height in portrait terms
-  assert.equal(launchGap({ ...phone, innerWidth: 844, innerHeight: 390 }), 0);
-  assert.equal(launchGap({ ...phone, innerWidth: 844, innerHeight: 370 }), 20);
+test('landscape uses the short side of the screen', () => {
+  assert.equal(screenHeight({ ...phone, innerWidth: 852, innerHeight: 393 }), 393);
+  assert.equal(screenHeight({ ...phone, innerWidth: 852, innerHeight: 373 }), 393);
 });
