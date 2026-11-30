@@ -1,8 +1,7 @@
 // Progress charts. Spec §13. Uses global `Chart` from vendor/chart.umd.js.
 import { html, useState, useMemo, useRef, useEffect } from '../../vendor/preact-htm.js';
 import { useData } from '../data/store.js';
-import { exerciseSeries, muscleSeries, workoutSeries } from '../core/stats.js';
-import { MUSCLES } from '../core/seed.js';
+import { exerciseSeries, muscleSeries, workoutSeries, exercisesWithData, musclesWithData } from '../core/stats.js';
 import { Header, fmt } from './components.js';
 import { displayName } from '../core/equipment.js';
 
@@ -63,9 +62,7 @@ const Segs = ({ options, value, onChange }) => html`<div class="segs">
 
 function ExerciseView() {
   const { sessions, exercises, exercisesById } = useData();
-  const withHistory = useMemo(() => exercises
-    .filter(e => exerciseSeries(sessions, e.id, exercisesById).length)
-    .sort((a, b) => displayName(a).localeCompare(displayName(b))), [sessions, exercises, exercisesById]);
+  const withHistory = useMemo(() => exercisesWithData(sessions, exercises), [sessions, exercises]);
   const [id, setId] = useState(null);
   const [metric, setMetric] = useState('Est. 1RM');
   const exId = id && withHistory.some(e => e.id === id) ? id : withHistory[0]?.id;
@@ -98,8 +95,10 @@ function ExerciseView() {
 
 function MuscleView() {
   const { sessions, programs, exercisesById } = useData();
-  const [muscle, setMuscle] = useState(MUSCLES[0]);
-  const series = useMemo(() => muscleSeries(sessions, programs, exercisesById, muscle), [sessions, programs, exercisesById, muscle]);
+  const options = useMemo(() => musclesWithData(sessions, exercisesById), [sessions, exercisesById]);
+  const [picked, setMuscle] = useState(null);
+  const muscle = picked && options.includes(picked) ? picked : options[0];
+  const series = useMemo(() => (muscle ? muscleSeries(sessions, programs, exercisesById, muscle) : []), [sessions, programs, exercisesById, muscle]);
   // Repeated template names: add the program's start date so labels stay distinct.
   const points = useMemo(() => {
     const names = programs.reduce((m, p) => ((m[p.name] = (m[p.name] ?? 0) + 1), m), {});
@@ -110,9 +109,10 @@ function MuscleView() {
       return { label, value: p.volume, isDeload: p.isDeload, isBest: false };
     });
   }, [series, programs]);
+  if (!options.length) return html`<${Empty} />`;
   return html`<div class="card">
     <select value=${muscle} onChange=${e => setMuscle(e.currentTarget.value)}>
-      ${MUSCLES.map(m => html`<option value=${m}>${m}</option>`)}
+      ${options.map(m => html`<option value=${m}>${m}</option>`)}
     </select>
     <div class="muted" style="margin-top:8px">Volume per cycle (primary 100%, secondary 50%)</div>
     ${series.length ? html`<${ChartView} type="bar" points=${points} unit="lb" />` : html`<${Empty} />`}

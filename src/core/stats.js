@@ -1,5 +1,7 @@
 // Series for the Progress charts. Spec §13.
 import { isWorking, effectiveWeight, e1rm, setVolume, sessionVolume, muscleVolume } from './calc.js';
+import { MUSCLES } from './seed.js';
+import { displayName } from './equipment.js';
 
 const completed = (sessions) => sessions.filter(s => !s.inProgress);
 const byDate = (a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
@@ -47,6 +49,20 @@ export function muscleSeries(sessions, programs, exercisesById, muscle) {
   }
   out.sort((a, b) => (a._start < b._start ? -1 : a._start > b._start ? 1 : a.cycle - b.cycle));
   return out.map(({ _start, ...p }) => p);
+}
+
+// Progress dropdowns only offer things that have logged data.
+export function exercisesWithData(sessions, exercises) {
+  const logged = new Set();
+  for (const s of completed(sessions)) {
+    for (const e of s.entries) if (e.sets.some(isWorking)) logged.add(e.exerciseId);
+  }
+  return exercises.filter(e => logged.has(e.id)).sort((a, b) => displayName(a).localeCompare(displayName(b)));
+}
+
+export function musclesWithData(sessions, exercisesById) {
+  const vol = muscleVolume(completed(sessions), exercisesById);
+  return MUSCLES.filter(m => (vol[m] ?? 0) > 0);
 }
 
 export function workoutSeries(sessions, exercisesById) {

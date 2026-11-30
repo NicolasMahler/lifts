@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { exerciseSeries, muscleSeries, workoutSeries } from '../src/core/stats.js';
+import { exerciseSeries, muscleSeries, workoutSeries, exercisesWithData, musclesWithData } from '../src/core/stats.js';
 
 const bench = { id: 'bench', primaryMuscle: 'Chest', secondaryMuscles: ['Triceps'], isBodyweight: false };
 const byId = { bench };
@@ -60,4 +60,31 @@ test('muscle series orders programs by start date', () => {
 test('workout series gives volume per completed session by date', () => {
   const s = [session('b', '2026-11-08', [set(8, 190)]), session('a', '2026-11-01', [set(8, 185)]), session('c', '2026-11-09', [set(1, 1)], { inProgress: true })];
   assert.deepEqual(workoutSeries(s, byId).map(p => [p.sessionId, p.volume]), [['a', 1480], ['b', 1520]]);
+});
+
+const row = { id: 'row', name: 'Row', primaryMuscle: 'Lats/Upper Back', secondaryMuscles: ['Biceps'], isBodyweight: false };
+const curl = { id: 'curl', name: 'Curl', primaryMuscle: 'Biceps', secondaryMuscles: [], isBodyweight: false };
+const all = { bench, row, curl };
+
+test('only exercises with logged working sets are offered, sorted by name', () => {
+  const s = [
+    session('a', '2026-11-01', [set(8, 185)]),
+    { ...session('b', '2026-11-02', []), entries: [{ exerciseId: 'row', sets: [set(10, 95, { isWarmup: true })] }] },
+    { ...session('c', '2026-11-03', []), entries: [{ exerciseId: 'curl', sets: [set(10, 30, { done: false })] }] },
+  ];
+  assert.deepEqual(exercisesWithData(s, Object.values(all)).map(e => e.id), ['bench']);
+});
+
+test('in-progress sessions do not count as data', () => {
+  const s = [session('a', '2026-11-01', [set(8, 185)], { inProgress: true })];
+  assert.deepEqual(exercisesWithData(s, Object.values(all)), []);
+});
+
+test('only muscles with volume are offered, in the standard muscle order', () => {
+  const s = [session('a', '2026-11-01', [set(8, 185)])];
+  assert.deepEqual(musclesWithData(s, all), ['Chest', 'Triceps']);
+});
+
+test('no workouts means no muscles to offer', () => {
+  assert.deepEqual(musclesWithData([], all), []);
 });
