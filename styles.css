@@ -130,7 +130,16 @@ label.field > span { display: block; font-size: 10px; color: var(--muted); margi
 .set-swipe.now { margin: 8px -10px 0; }
 .set-swipe.now > .set.now { margin: 0; }
 .set-del { position: absolute; top: 0; right: 0; bottom: 0; width: 88px; border: 0; background: var(--danger); color: #000;
-  font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; padding: 0; }
+  font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; padding: 0; text-align: center;
+  transition: width 150ms var(--ease-out); }
+/* Swiped past 60%: letting go deletes. The label jumps to the row's edge to say so. */
+.set-del.armed { text-align: left; padding-left: 18px; }
+/* "Set 2 deleted · Undo", just above the tab bar. */
+.undo-bar { position: fixed; left: 12px; right: 12px; bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 10px); z-index: 20;
+  display: flex; align-items: center; justify-content: space-between; padding: 0 6px 0 16px; background: var(--fg); color: var(--bg);
+  font-size: 14px; font-weight: 500; min-height: 48px; animation: undo-in var(--dur-base) var(--ease-out); }
+@keyframes undo-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+.undo-bar .btn.link { color: var(--bg); font-weight: 700; text-transform: uppercase; letter-spacing: .08em; font-size: 13px; padding: 0 10px; }
 .set-wrap .pill.pr { position: absolute; left: 0; top: 2px; padding: 0; margin: 0; vertical-align: 0; }
 .del { background: none; border: 0; color: var(--danger); font-size: 13px; padding: 0; }
 

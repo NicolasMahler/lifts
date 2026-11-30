@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { swipeStep, swipeAxis, holdPage, rowOffset, rowSettle } from '../src/ui/swipe.js';
+import { swipeStep, swipeAxis, holdPage, rowOffset, rowRelease, rowArmed } from '../src/ui/swipe.js';
 
 const W = 375; // phone width
 
@@ -45,23 +45,31 @@ test('the page is held still from the first sideways movement, before the swipe 
   assert.equal(holdPage(40, 5, 'y'), false);   // once scrolling, the page moves freely
 });
 
-// Swipe a set row left to reveal its Delete button (REVEAL px wide).
-const REVEAL = 88;
+// Swipe a set row left: it rests open REVEAL px left (Delete button plus a gap), and a full
+// swipe past FULL_SWIPE of its width deletes it.
+const REVEAL = 100, ROW_W = 335;
 
-test('a set row follows the finger left, stops at its resting point when swiped right, and resists past Delete', () => {
-  assert.equal(rowOffset(-40, false, REVEAL), -40);
-  assert.equal(rowOffset(30, false, REVEAL), 0);          // closed row can't go right
-  assert.equal(rowOffset(-118, false, REVEAL), -98);      // 30px past the button moves only 10
-  assert.equal(rowOffset(40, true, REVEAL), -48);         // open row follows back to the right
-  assert.equal(rowOffset(200, true, REVEAL), 0);
-  assert.equal(rowOffset(0, true, REVEAL), -REVEAL);
+test('a set row follows the finger left up to its full width, never right of closed', () => {
+  assert.equal(rowOffset(-40, false, REVEAL, ROW_W), -40);
+  assert.equal(rowOffset(30, false, REVEAL, ROW_W), 0);
+  assert.equal(rowOffset(-250, false, REVEAL, ROW_W), -250);     // no resistance: a full swipe can travel
+  assert.equal(rowOffset(-500, false, REVEAL, ROW_W), -ROW_W);
+  assert.equal(rowOffset(40, true, REVEAL, ROW_W), -60);
+  assert.equal(rowOffset(200, true, REVEAL, ROW_W), 0);
+  assert.equal(rowOffset(-150, true, REVEAL, ROW_W), -ROW_W + 85);
 });
 
-test('a set row stays open past half the button or after a left flick, and closes otherwise', () => {
-  assert.equal(rowSettle({ dx: -50, dt: 400, open: false, reveal: REVEAL }), true);
-  assert.equal(rowSettle({ dx: -40, dt: 400, open: false, reveal: REVEAL }), false);
-  assert.equal(rowSettle({ dx: -35, dt: 50, open: false, reveal: REVEAL }), true);   // quick flick left
-  assert.equal(rowSettle({ dx: 35, dt: 50, open: true, reveal: REVEAL }), false);    // quick flick right
-  assert.equal(rowSettle({ dx: 30, dt: 400, open: true, reveal: REVEAL }), true);    // small drag back: stays open
-  assert.equal(rowSettle({ dx: 50, dt: 400, open: true, reveal: REVEAL }), false);
+test('on release a set row deletes past 60% of its width, else opens or closes', () => {
+  const rel = (dx, dt, open) => rowRelease({ dx, dt, open, reveal: REVEAL, width: ROW_W });
+  assert.equal(rel(-210, 400, false), 'delete');             // 210 > 201
+  assert.equal(rel(-190, 400, false), 'open');
+  assert.equal(rel(-110, 400, true), 'delete');              // already open: 100 + 110
+  assert.equal(rel(-60, 400, false), 'open');                // past half the button
+  assert.equal(rel(-40, 400, false), 'closed');
+  assert.equal(rel(-35, 50, false), 'open');                 // quick flick left opens, never deletes
+  assert.equal(rel(35, 50, true), 'closed');                 // quick flick right
+  assert.equal(rel(30, 400, true), 'open');                  // small drag back stays open
+  assert.equal(rel(60, 400, true), 'closed');
+  assert.equal(rowArmed(-202, ROW_W), true);
+  assert.equal(rowArmed(-200, ROW_W), false);
 });

@@ -10,21 +10,29 @@ import { blankSet, cleanEntries, carriedWeight, spotlight } from '../core/sessio
 import { Button, Header, NumberInput, fmt } from './components.js';
 import { displayName } from '../core/equipment.js';
 import { ExercisePicker } from './exercises.js';
-import { swipeAxis, holdPage, rowOffset, rowSettle } from './swipe.js';
+import { swipeAxis, holdPage, rowOffset, rowRelease, rowArmed } from './swipe.js';
 
 const nowIso = () => new Date().toISOString();
 const hasValue = (v) => v !== null && v !== undefined && v !== '';
 
-const REVEAL = 88; // width of the Delete button behind a set row
+const DEL_W = 88, GAP = 12;  // Delete button width, and the space between it and the row
+const REVEAL = DEL_W + GAP;   // how far an open row sits left
+const REMOVE_MS = 150;        // a deleted row slides out this long before it goes
+const UNDO_MS = 5000;         // how long Undo stays up after a set is deleted
 
-// Swipe a set row left to show Delete behind it (live workouts and past sessions alike).
-// One open row at a time: touching anywhere else closes it. Keyboard / screen reader: the
-// Delete button is a real button; focusing it slides the row open.
-function useRowSwipe() {
+// Swipe a set row left to show Delete behind it (live workouts and past sessions alike); swipe
+// all the way (past 60%) to delete it straight away. One open row at a time: touching anywhere
+// else closes it. Keyboard / screen reader: the Delete button is a real button; focusing it
+// slides the row open.
+function useRowSwipe(onDelete) {
   const [open, setOpen] = useState(false);
   const [drag, setDrag] = useState(null); // finger dx while swiping, else null
+  const [removing, setRemoving] = useState(false);
   const touch = useRef(null);
   const wrapRef = useRef(null);
+  const deleteRef = useRef(onDelete);
+  deleteRef.current = onDelete; // the timer below must delete from the latest sets, not the ones at swipe time
+  const width = () => wrapRef.current?.clientWidth || 320;
   useEffect(() => {
     if (!open) return;
     const close = (e) => { if (!wrapRef.current?.contains(e.target)) setOpen(false); };
@@ -32,12 +40,19 @@ function useRowSwipe() {
     document.addEventListener('mousedown', close, true);
     return () => { document.removeEventListener('touchstart', close, true); document.removeEventListener('mousedown', close, true); };
   }, [open]);
+  // Slide the row out, then delete it.
+  useEffect(() => {
+    if (!removing) return;
+    const t = setTimeout(() => deleteRef.current(), REMOVE_MS);
+    return () => clearTimeout(t);
+  }, [removing]);
   const onTouchStart = (e) => {
+    if (removing) return;
     if (touch.current || e.touches.length > 1) { touch.current = null; setDrag(null); return; }
     // Moving the caret in a field you're typing in never swipes; neither does pressing Delete.
     if (e.target === document.activeElement && e.target.matches('input') || e.target.closest('.set-del')) return;
     const t = e.touches[0];
-    touch.current = { x: t.clientX, y: t.clientY, t: e.timeStamp, axis: null };
+    touch.current = { x: t.clientX, y: t.clientY, t: e.timeStamp, axis: null, width: width() };
   };
   const onTouchMove = (e) => {
     const s = touch.current;
@@ -53,22 +68,29 @@ function useRowSwipe() {
     setDrag(null);
     if (!s || s.axis !== 'x' || e.type === 'touchcancel') return;
     const dx = (e.changedTouches[0]?.clientX ?? s.x) - s.x;
-    setOpen(rowSettle({ dx, dt: e.timeStamp - s.t, open, reveal: REVEAL }));
+    const action = rowRelease({ dx, dt: e.timeStamp - s.t, open, reveal: REVEAL, width: s.width });
+    if (action === 'delete') setRemoving(true);
+    else setOpen(action === 'open');
   };
-  const x = drag === null ? (open ? -REVEAL : 0) : rowOffset(drag, open, REVEAL);
+  const w = touch.current?.width ?? width();
+  const x = removing ? -w : drag === null ? (open ? -REVEAL : 0) : rowOffset(drag, open, REVEAL, w);
+  const still = drag !== null ? ';transition:none' : '';
   return {
-    open, setOpen, wrapRef,
+    open, setOpen, wrapRef, remove: () => setRemoving(true),
     handlers: { onTouchStart, onTouchMove, onTouchEnd, onTouchCancel: onTouchEnd },
     // While open, a tap on the row just closes it (no accidental tick or focus).
     onClickCapture: (e) => { if (open && !e.target.closest('.set-del')) { e.preventDefault(); e.stopPropagation(); setOpen(false); } },
     // ...and a tap on one of its fields doesn't focus it (focus comes before the click).
     onFocusCapture: (e) => { if (open && e.target.matches('input')) { e.target.blur(); setOpen(false); } },
-    style: x ? `transform:translateX(${x}px)${drag === null ? '' : ';transition:none'}` : (drag === null ? '' : 'transition:none'),
+    style: `${x ? `transform:translateX(${x}px)` : ''}${still}`,
+    // The button fills the space the row leaves (less the gap); past 60% it's "armed".
+    delStyle: `width:${removing ? w : Math.max(DEL_W, -x - GAP)}px${still}`,
+    armed: removing || (drag !== null && rowArmed(x, w)),
   };
 }
 
 function SetRow({ set, label, ghost, pr, rpeEnabled, onChange, onToggle, onDelete, enter, popPr, now, live }) {
-  const sw = useRowSwipe();
+  const sw = useRowSwipe(onDelete);
   const canTick = set.done || ((hasValue(set.reps) || ghost?.reps != null) && (hasValue(set.weight) || ghost?.weight != null));
   // live workout: the next set to log is spotlighted (now); logged sets go quiet (done). Both stay editable.
   const cls = [rpeEnabled && 'rpe', enter && 'enter', now && 'now', live && set.done && 'done'].filter(Boolean).join(' ');
@@ -85,8 +107,8 @@ function SetRow({ set, label, ghost, pr, rpeEnabled, onChange, onToggle, onDelet
     <button class="chk ${set.done ? 'on' : ''}" disabled=${!canTick} onClick=${onToggle} aria-label=${set.done ? 'Untick set' : 'Log set'}>✓</button>
     <button class="del pointer-only" style="grid-column:1/-1;justify-self:end" tabindex="-1" aria-hidden="true" onClick=${onDelete}>Delete set</button>
   </div>
-    <button class="set-del" aria-label=${`Delete ${set.isWarmup ? 'warm-up' : `set ${label}`}`}
-      onFocus=${() => sw.setOpen(true)} onBlur=${() => sw.setOpen(false)} onClick=${onDelete}>Delete</button>
+    <button class="set-del ${sw.armed ? 'armed' : ''}" style=${sw.delStyle} aria-label=${`Delete ${set.isWarmup ? 'warm-up' : `set ${label}`}`}
+      onFocus=${() => sw.setOpen(true)} onBlur=${() => sw.setOpen(false)} onClick=${sw.remove}>Delete</button>
   </div>`;
 }
 
@@ -131,10 +153,11 @@ function ExerciseCard({ entry, index, session, ctx, onEntry, onRemove, enter, no
 
   // Rows below a deleted one move up a slot: give them fresh keys so none inherits the
   // deleted row's open swipe (or anything else held in the row).
-  const remove = (i) => {
+  const remove = (i, name) => {
     for (let k = i; k < entry.sets.length; k++) gen.current[k] = (gen.current[k] ?? 0) + 1;
     setEntered(null); setTicked(null); // their indices now point at other rows
     setSets(entry.sets.filter((_, k) => k !== i));
+    ctx.onSetDeleted?.({ exerciseId: entry.exerciseId, index: i, set: entry.sets[i], name });
   };
   const nowIndex = nowSet;
   let working = 0;
@@ -157,7 +180,7 @@ function ExerciseCard({ entry, index, session, ctx, onEntry, onRemove, enter, no
     })();
     return html`<${SetRow} key=${rowKey(i)} set=${s} label=${label} ghost=${ghost} pr=${pr} rpeEnabled=${settings.rpeEnabled}
       onChange=${p => patchSet(i, p)} onToggle=${() => { if (!s.done) setTicked(i); toggle(i, ghost); }} popPr=${i === ticked}
-      onDelete=${() => remove(i)} enter=${i === entered}
+      onDelete=${() => remove(i, s.isWarmup ? 'Warm-up' : `Set ${label}`)} enter=${i === entered}
       now=${i === nowIndex} live=${mode === 'live'} />`;
   });
 
@@ -192,6 +215,9 @@ export function SessionEditor({ sessionId, mode, onFinish, onBack }) {
   const [picking, setPicking] = useState(false);
   const [enteredId, setEnteredId] = useState(null); // exercise card just added
   useEffect(() => { if (!enteredId) return; const t = setTimeout(() => setEnteredId(null), 300); return () => clearTimeout(t); }, [enteredId]);
+  // The last deleted set, offered back for a few seconds: { exerciseId, index, set, name }.
+  const [undo, setUndo] = useState(null);
+  useEffect(() => { if (!undo) return; const t = setTimeout(() => setUndo(null), UNDO_MS); return () => clearTimeout(t); }, [undo]);
   const program = programs.find(p => p.id === session?.programId);
 
   const priorSessions = useMemo(() => sessions.filter(s =>
@@ -204,7 +230,14 @@ export function SessionEditor({ sessionId, mode, onFinish, onBack }) {
   const save = (patch) => actions.saveSession({ ...session, ...patch });
   const setEntries = (entries) => save({ entries });
   const dayName = program?.days.find(d => d.id === session.dayId)?.name ?? 'Workout';
-  const ctx = { exercisesById, settings, mode, priorSessions, targets };
+  const ctx = { exercisesById, settings, mode, priorSessions, targets, onSetDeleted: (u) => setUndo({ ...u, id: Date.now() }) };
+  // Undo puts the set back where it was (or at the end, if the list got shorter since).
+  const undoEntry = undo && session.entries.find(e => e.exerciseId === undo.exerciseId);
+  const restore = () => {
+    const at = Math.min(undo.index, undoEntry.sets.length);
+    setEntries(session.entries.map(e => (e === undoEntry ? { ...e, sets: [...e.sets.slice(0, at), undo.set, ...e.sets.slice(at)] } : e)));
+    setUndo(null);
+  };
   // Live workout: spotlight the set after the last one ticked (core/session.js spotlight).
   const now = mode === 'live' ? spotlight(session.entries) : null;
 
@@ -241,6 +274,9 @@ export function SessionEditor({ sessionId, mode, onFinish, onBack }) {
       : html`<${Button} kind="danger" class="block" onClick=${remove}>Delete workout<//>`}
     <${ExercisePicker} open=${picking} onClose=${() => setPicking(false)} exclude=${session.entries.map(e => e.exerciseId)}
       onPick=${ex => { setEnteredId(ex.id); setEntries([...session.entries, { exerciseId: ex.id, sets: [blankSet(), blankSet(), blankSet()] }]); setPicking(false); }} />
+    ${undoEntry && html`<div class="undo-bar" role="status" key=${undo.id}>
+      <span>${undo.name} deleted</span><button class="btn link" onClick=${restore}>Undo</button>
+    </div>`}
   </div>`;
 }
 

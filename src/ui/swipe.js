@@ -32,19 +32,23 @@ export function holdPage(dx, dy, axis) {
   return ax >= HOLD_PX && ax > ay * H_BIAS;
 }
 
-// Swipe-to-delete on a workout set row. The row slides left over a Delete button `reveal` px wide.
-// Where the row sits for a finger dx from where it started (open = already showing Delete):
-// never right of closed, and only a third as far once past the button.
-export function rowOffset(dx, open, reveal) {
-  const x = (open ? -reveal : 0) + dx;
-  if (x > 0) return 0;
-  if (x < -reveal) return -reveal + (x + reveal) / 3;
-  return x;
+// Swipe-to-delete on a workout set row. It rests open `reveal` px left (the Delete button
+// plus a gap) and follows the finger, without resistance, up to its full `width`.
+const FULL_SWIPE = 0.6; // fraction of the row's width past which letting go deletes
+
+export function rowOffset(dx, open, reveal, width) {
+  return Math.max(-width, Math.min(0, (open ? -reveal : 0) + dx));
 }
 
-// On lift: whether the row stays open. A flick decides by direction; otherwise past half the button.
-export function rowSettle({ dx, dt, open, reveal }) {
+// Whether letting go here would delete (the Delete button stretches to show it).
+export const rowArmed = (x, width) => x < -width * FULL_SWIPE;
+
+// On lift: 'delete' past FULL_SWIPE (by distance only, so a flick never deletes); otherwise
+// a flick decides by direction, else past half the button stays 'open'.
+export function rowRelease({ dx, dt, open, reveal, width }) {
+  const x = rowOffset(dx, open, reveal, width);
+  if (rowArmed(x, width)) return 'delete';
   const ax = Math.abs(dx);
-  if (ax >= MIN_FLICK_PX && ax / Math.max(dt, 1) >= FLICK_SPEED) return dx < 0;
-  return rowOffset(dx, open, reveal) < -reveal / 2;
+  if (ax >= MIN_FLICK_PX && ax / Math.max(dt, 1) >= FLICK_SPEED) return dx < 0 ? 'open' : 'closed';
+  return x < -reveal / 2 ? 'open' : 'closed';
 }
