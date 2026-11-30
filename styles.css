@@ -47,7 +47,7 @@ h2 { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacin
 .row > .btn.grow { flex: 1; }
 
 /* Tab bar */
-.tabbar { position: fixed; left: 0; right: 0; bottom: 0; display: flex; gap: 4px; padding: 0 16px env(safe-area-inset-bottom);
+.tabbar { position: fixed; left: 0; right: 0; bottom: calc(-1 * var(--launch-gap, 0px)); /* see src/ui/viewport.js */ display: flex; gap: 4px; padding: 0 16px env(safe-area-inset-bottom);
   background: var(--bg); border-top: 1px solid var(--rule); z-index: 10; }
 .tabbar button { flex: 1; height: var(--tabbar-h); background: none; border: 0; color: var(--muted); font-size: 11px; font-weight: 500; text-align: left; padding: 0; }
 .tabbar button.on { color: var(--fg); font-weight: 700; }
