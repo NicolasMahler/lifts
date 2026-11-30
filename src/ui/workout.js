@@ -61,6 +61,8 @@ function useRowSwipe() {
     handlers: { onTouchStart, onTouchMove, onTouchEnd, onTouchCancel: onTouchEnd },
     // While open, a tap on the row just closes it (no accidental tick or focus).
     onClickCapture: (e) => { if (open && !e.target.closest('.set-del')) { e.preventDefault(); e.stopPropagation(); setOpen(false); } },
+    // ...and a tap on one of its fields doesn't focus it (focus comes before the click).
+    onFocusCapture: (e) => { if (open && e.target.matches('input')) { e.target.blur(); setOpen(false); } },
     style: x ? `transform:translateX(${x}px)${drag === null ? '' : ';transition:none'}` : (drag === null ? '' : 'transition:none'),
   };
 }
@@ -70,7 +72,9 @@ function SetRow({ set, label, ghost, pr, rpeEnabled, onChange, onToggle, onDelet
   const canTick = set.done || ((hasValue(set.reps) || ghost?.reps != null) && (hasValue(set.weight) || ghost?.weight != null));
   // live workout: the next set to log is spotlighted (now); logged sets go quiet (done). Both stay editable.
   const cls = [rpeEnabled && 'rpe', enter && 'enter', now && 'now', live && set.done && 'done'].filter(Boolean).join(' ');
-  return html`<div class="set-swipe ${now ? 'now' : ''} ${sw.open ? 'open' : ''}" ref=${sw.wrapRef} ...${sw.handlers} onClickCapture=${sw.onClickCapture}>
+  // Mouse / trackpad can't swipe, so they get a plain "Delete set" link (.pointer-only);
+  // keyboard and screen readers use the .set-del button behind the row.
+  return html`<div class="set-swipe ${now ? 'now' : ''} ${sw.open ? 'open' : ''}" ref=${sw.wrapRef} ...${sw.handlers} onClickCapture=${sw.onClickCapture} onFocusCapture=${sw.onFocusCapture}>
     <div class="set ${cls}" style=${sw.style}>
     ${now && html`<span class="now-label">Now · ${set.isWarmup ? 'Warm-up' : `Set ${label}`}</span>`}
     <span class="label ${set.isWarmup ? 'w' : ''}">${label}</span>
@@ -79,6 +83,7 @@ function SetRow({ set, label, ghost, pr, rpeEnabled, onChange, onToggle, onDelet
       ${pr && html`<span class="pr-tag ${popPr ? 'pop' : ''}">PR</span>`}</div>
     ${rpeEnabled && html`<${NumberInput} label="RPE" step=${0.5} value=${set.rpe} placeholder="RPE" onChange=${v => onChange({ rpe: v })} />`}
     <button class="chk ${set.done ? 'on' : ''}" disabled=${!canTick} onClick=${onToggle} aria-label=${set.done ? 'Untick set' : 'Log set'}>✓</button>
+    <button class="del pointer-only" style="grid-column:1/-1;justify-self:end" tabindex="-1" aria-hidden="true" onClick=${onDelete}>Delete set</button>
   </div>
     <button class="set-del" aria-label=${`Delete ${set.isWarmup ? 'warm-up' : `set ${label}`}`}
       onFocus=${() => sw.setOpen(true)} onBlur=${() => sw.setOpen(false)} onClick=${onDelete}>Delete</button>
@@ -128,6 +133,7 @@ function ExerciseCard({ entry, index, session, ctx, onEntry, onRemove, enter, no
   // deleted row's open swipe (or anything else held in the row).
   const remove = (i) => {
     for (let k = i; k < entry.sets.length; k++) gen.current[k] = (gen.current[k] ?? 0) + 1;
+    setEntered(null); setTicked(null); // their indices now point at other rows
     setSets(entry.sets.filter((_, k) => k !== i));
   };
   const nowIndex = nowSet;

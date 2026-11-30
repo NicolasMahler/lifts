@@ -125,7 +125,7 @@ label.field > span { display: block; font-size: 10px; color: var(--muted); margi
 .chk:disabled { border-style: dashed; border-color: var(--faint); color: transparent; }
 .set-wrap { position: relative; }
 /* Swipe a set row left to show Delete behind it. The row is opaque so the button only shows as it slides. */
-.set-swipe { position: relative; overflow: hidden; touch-action: pan-y; }
+.set-swipe { position: relative; overflow: hidden; touch-action: pan-y pinch-zoom; }
 .set-swipe > .set { position: relative; z-index: 1; background: var(--bg); transition: transform 150ms var(--ease-out); }
 .set-swipe.now { margin: 8px -10px 0; }
 .set-swipe.now > .set.now { margin: 0; }
@@ -246,7 +246,7 @@ div.field > span.muted:first-child { display: block; font-size: 10px; text-trans
 .day-tab.rest { font-style: italic; }
 .day-tab.on { color: var(--fg); font-weight: 700; border-bottom-color: var(--accent); }
 .day-tab.on .n { color: var(--accent); }
-.day-track { overflow: hidden; overflow: clip; margin: 0 -20px; touch-action: pan-y; transition: height .2s ease; }
+.day-track { overflow: hidden; overflow: clip; margin: 0 -20px; touch-action: pan-y pinch-zoom; transition: height .2s ease; }
 .day-rail { display: flex; align-items: flex-start; transition: transform .25s ease; }
 .day-slide { flex: 0 0 100%; min-width: 0; padding: 0 20px; }
 .day-card { padding: 10px 0 4px; }
