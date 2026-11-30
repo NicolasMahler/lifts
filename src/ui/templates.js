@@ -316,27 +316,32 @@ function TemplateEditor({ template, onDone, onStartProgram }) {
 }
 
 // openTemplateId: open straight into that template's editor (used by Today's "Edit template").
+// The tab has two halves, Templates and Exercises, switched by the underlined control at the top.
 export function TemplatesScreen({ onStartProgram, openTemplateId }) {
   const { templates } = useData();
   const [view, setView] = useState(openTemplateId ? { edit: openTemplateId } : 'list');
+  const [half, setHalf] = useState('templates'); // 'templates' | 'exercises'
 
-  if (view === 'library') return html`<${ExerciseLibrary} onBack=${() => setView('list')} />`;
   if (view === 'new' || view.edit) {
     const t = view.edit ? templates.find(x => x.id === view.edit) : null;
     return html`<${TemplateEditor} key=${view.edit ?? 'new'} template=${t} onDone=${() => setView('list')} onStartProgram=${onStartProgram} />`;
   }
 
   return html`<div class="screen">
-    <${Header} title="Templates" />
-    ${templates.length === 0 && html`<p class="muted">No templates yet. A template is your list of days, repeated for 6–12 cycles.</p>`}
-    ${templates.length > 0 && html`<div class="card">
-      ${templates.map(t => html`<div class="list-row tap" onClick=${() => setView({ edit: t.id })}>
-        <div class="grow"><div>${t.name}</div>
-          <div class="muted">${t.cycleCount} cycles${t.deload === false ? ' · no deload' : ''} · ${t.days.map(d => d.name).join(' · ')}</div></div>
-        <span class="muted">›</span>
-      </div>`)}
-    </div>`}
-    <${Button} class="block" onClick=${() => setView('new')}>+ New template<//>
-    <${Button} kind="ghost" class="block" onClick=${() => setView('library')}>Exercise library<//>
+    <${Header} title=${half === 'exercises' ? 'Exercises' : 'Templates'} />
+    <div class="segs" role="tablist">
+      ${[['templates', 'Templates'], ['exercises', 'Exercises']].map(([k, label]) => html`<button role="tab"
+        aria-selected=${half === k} class=${half === k ? 'on' : ''} onClick=${() => setHalf(k)}>${label}</button>`)}
+    </div>
+    ${half === 'exercises' ? html`<${ExerciseLibrary} />` : html`
+      ${templates.length === 0 && html`<p class="muted">No templates yet. A template is your list of days, repeated for 6–12 cycles.</p>`}
+      ${templates.length > 0 && html`<div class="card">
+        ${templates.map(t => html`<div class="list-row tap" onClick=${() => setView({ edit: t.id })}>
+          <div class="grow"><div>${t.name}</div>
+            <div class="muted">${t.cycleCount} cycles${t.deload === false ? ' · no deload' : ''} · ${t.days.map(d => d.name).join(' · ')}</div></div>
+          <span class="muted">›</span>
+        </div>`)}
+      </div>`}
+      <${Button} class="block" onClick=${() => setView('new')}>+ New template<//>`}
   </div>`;
 }

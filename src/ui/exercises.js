@@ -4,7 +4,7 @@ import { useData } from '../data/store.js';
 import { MUSCLES } from '../core/seed.js';
 import { uid } from '../core/ids.js';
 import { EQUIPMENT, ATTACHMENTS, normalizeExercise, displayName, isDuplicate, copyExercise } from '../core/equipment.js';
-import { Sheet, Button, Header, Dropdown } from './components.js';
+import { Sheet, Button, Dropdown } from './components.js';
 
 const byDisplayName = (a, b) => displayName(a).localeCompare(displayName(b));
 const searchText = (e) => {
@@ -114,24 +114,29 @@ export function ExercisePicker({ open, onPick, onClose, exclude = [] }) {
   <//>`;
 }
 
-export function ExerciseLibrary({ onBack }) {
+// The Exercises half of the Templates tab: search, browse, tap to edit, ⧉ to copy.
+export function ExerciseLibrary() {
   const { exercises } = useData();
   const [editing, setEditing] = useState(undefined); // undefined = list, { record, isCopy }
   const [showArchived, setShowArchived] = useState(false);
-  const list = exercises.filter(e => showArchived || !e.archived).sort(byDisplayName);
+  const [q, setQ] = useState('');
+  const list = useMemo(() => exercises
+    .filter(e => showArchived || !e.archived)
+    .filter(e => !q || searchText(e).includes(q.toLowerCase()))
+    .sort(byDisplayName), [exercises, showArchived, q]);
 
-  return html`<div class="screen">
-    <${Header} title="Exercises">
-      <button class="btn link" onClick=${onBack}>‹ Templates</button>
-    <//>
+  return html`<div>
+    <input class="text" aria-label="Search exercises" placeholder="Search name, muscle, equipment, attachment"
+      value=${q} onInput=${e => setQ(e.currentTarget.value)} />
     <${Button} class="block" onClick=${() => setEditing({ record: undefined, isCopy: false })}>+ New exercise<//>
-    <label class="row" style="margin:12px 4px"><input type="checkbox" checked=${showArchived} onChange=${e => setShowArchived(e.currentTarget.checked)} /> <span class="muted">Show archived</span></label>
+    <label class="row" style="margin:12px 0"><input type="checkbox" checked=${showArchived} onChange=${e => setShowArchived(e.currentTarget.checked)} /> <span class="muted">Show archived</span></label>
     <div class="card">
       ${list.map(e => html`<div class="list-row tap" onClick=${() => setEditing({ record: e, isCopy: false })}>
         <div class="grow"><div>${displayName(e)}${e.archived ? html`<span class="pill">archived</span>` : ''}</div>
           <div class="muted">${subtitle(e)}${e.secondaryMuscles.length ? ` · ${e.secondaryMuscles.join(', ')}` : ''}</div></div>
         <${CopyButton} onClick=${() => setEditing({ record: copyExercise(e), isCopy: true })} />
       </div>`)}
+      ${list.length === 0 && html`<p class="muted">${q ? `No exercises match “${q}”.` : 'No exercises.'}</p>`}
     </div>
     <${Sheet} open=${editing !== undefined} onClose=${() => setEditing(undefined)}>
       ${editing !== undefined && html`<${ExerciseEditor} key=${editing.record?.id ?? 'new'} exercise=${editing.record}
