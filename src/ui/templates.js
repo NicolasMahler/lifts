@@ -6,7 +6,7 @@ import { Button, Header, Stepper, Sheet } from './components.js';
 import { displayName } from '../core/equipment.js';
 import { ExercisePicker, ExerciseLibrary } from './exercises.js';
 import { swipeAxis, swipeStep } from './swipe.js';
-import { dragTarget, dragShift, moveItem } from './reorder.js';
+import { dragTarget, dragShift, dropOffset, moveItem } from './reorder.js';
 
 const MIN_CYCLES = 6, MAX_CYCLES = 12;
 
@@ -136,32 +136,49 @@ function DayCarousel({ days, setDays, exercisesById, focusId, onFocused, activeI
 // "Reorder days" sheet: drag a day by its handle. Changes apply on Done; Cancel discards them.
 function ReorderSheet({ open, days, onDone, onClose }) {
   const [order, setOrder] = useState(days);
-  const [drag, setDrag] = useState(null); // { from, dy, rowHeight }
-  useEffect(() => { if (open) { setOrder(days); setDrag(null); } }, [open]);
+  const [drag, setDrag] = useState(null); // { from, startY, dy, rowHeight }
+  // After a drop the list is already in its new order; the dropped row starts where the finger
+  // let go ('place', no transitions anywhere) and then glides into its slot ('settle').
+  const [drop, setDrop] = useState(null); // { id, y, phase }
+  useEffect(() => { if (open) { setOrder(days); setDrag(null); setDrop(null); } }, [open]);
+  useEffect(() => {
+    if (drop?.phase === 'place') {
+      const f = requestAnimationFrame(() => requestAnimationFrame(() => setDrop({ ...drop, y: 0, phase: 'settle' })));
+      return () => cancelAnimationFrame(f);
+    }
+    if (drop?.phase === 'settle') {
+      const t = setTimeout(() => setDrop(null), 200);
+      return () => clearTimeout(t);
+    }
+  }, [drop]);
 
   const to = drag ? dragTarget({ from: drag.from, dy: drag.dy, rowHeight: drag.rowHeight, count: order.length }) : null;
   const start = (i) => (e) => {
     e.preventDefault();
     e.currentTarget.setPointerCapture(e.pointerId);
     const rowHeight = e.currentTarget.closest('.reorder-row').offsetHeight;
+    setDrop(null);
     setDrag({ from: i, startY: e.clientY, dy: 0, rowHeight });
   };
   const moveTo = (e) => { if (drag) setDrag({ ...drag, dy: e.clientY - drag.startY }); };
   const end = () => {
     if (!drag) return;
+    const id = order[drag.from].id;
     setOrder(moveItem(order, drag.from, to));
+    setDrop({ id, y: dropOffset({ from: drag.from, to, dy: drag.dy, rowHeight: drag.rowHeight }), phase: 'place' });
     setDrag(null);
   };
 
   return html`<${Sheet} open=${open} onClose=${onClose}>
     <div class="title">Reorder days</div>
     <div class="muted">Drag by the handle. Changes apply when you tap Done.</div>
-    <div class="reorder-list ${drag ? 'dragging' : ''}">
+    <div class="reorder-list ${drag ? 'dragging' : ''} ${drop?.phase === 'place' ? 'placing' : ''}">
       ${order.map((d, i) => {
-        const lifted = drag && drag.from === i;
-        const y = lifted ? drag.dy : drag ? dragShift(i, drag.from, to, drag.rowHeight) : 0;
-        const n = lifted ? to + 1 : i + 1 + Math.sign(y);
-        return html`<div class="reorder-row ${lifted ? 'lifted' : ''} ${d.isRest ? 'rest' : ''}" key=${d.id}
+        const dropped = drop && drop.id === d.id;
+        const lifted = (drag && drag.from === i) || dropped;
+        const y = drag ? (drag.from === i ? drag.dy : dragShift(i, drag.from, to, drag.rowHeight)) : dropped ? drop.y : 0;
+        const n = drag && drag.from === i ? to + 1 : drag ? i + 1 + Math.sign(y) : i + 1;
+        return html`<div class="reorder-row ${lifted ? 'lifted' : ''} ${dropped && drop.phase === 'settle' ? 'dropping' : ''} ${d.isRest ? 'rest' : ''}" key=${d.id}
           style=${y ? `transform:translateY(${y}px)` : ''}>
           <span class="n">${n}</span>
           <span class="grow">${d.name || (d.isRest ? 'Rest' : 'Untitled')}</span>

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dragTarget, dragShift, moveItem } from '../src/ui/reorder.js';
+import { dragTarget, dragShift, dropOffset, moveItem } from '../src/ui/reorder.js';
 
 const H = 56; // row height
 
@@ -30,4 +30,13 @@ test('moveItem takes an item out and drops it at the new index', () => {
   assert.deepEqual(moveItem(['a', 'b', 'c', 'd'], 0, 2), ['b', 'c', 'a', 'd']);
   assert.deepEqual(moveItem(['a', 'b', 'c', 'd'], 3, 1), ['a', 'd', 'b', 'c']);
   assert.deepEqual(moveItem(['a', 'b'], 1, 1), ['a', 'b']);
+});
+
+test('a dropped row starts where the finger let go, relative to its new slot', () => {
+  // dragged up 170px from slot 3 to slot 0: new slot is 168px up, so it starts 2px above it
+  assert.equal(dropOffset({ from: 3, to: 0, dy: -170, rowHeight: H }), -2);
+  // dragged down 40px, landing one slot lower: starts 16px above the new slot
+  assert.equal(dropOffset({ from: 1, to: 2, dy: 40, rowHeight: H }), -16);
+  // let go without moving a slot: glides back from where it was
+  assert.equal(dropOffset({ from: 2, to: 2, dy: 20, rowHeight: H }), 20);
 });

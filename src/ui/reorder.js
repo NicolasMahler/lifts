@@ -20,3 +20,9 @@ export function moveItem(list, from, to) {
   next.splice(to, 0, item);
   return next;
 }
+
+// Where the dropped row is, relative to its new slot, at the moment the finger lifts.
+// It starts there and glides to 0 so it doesn't jump.
+export function dropOffset({ from, to, dy, rowHeight }) {
+  return dy - (to - from) * rowHeight;
+}
