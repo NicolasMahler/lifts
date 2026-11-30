@@ -50,9 +50,17 @@ h2 { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacin
 .row > .btn.grow { flex: 1; }
 
 /* Tab bar */
-.tabbar { position: fixed; left: 0; right: 0; bottom: 0; display: flex; gap: 4px; padding: 0 16px env(safe-area-inset-bottom);
+/* Words line up with the page edges (20px) with equal gaps between them, and the buttons meet
+   edge to edge so every tap lands on the nearest word. Spare width is shared out: a full share
+   to each middle button (half each side of its word), half a share to the end buttons (inside
+   only). So each gap between words is one share. */
+.tabbar { position: fixed; left: 0; right: 0; bottom: 0; display: flex; padding: 0 0 env(safe-area-inset-bottom);
   background: var(--bg); border-top: 1px solid var(--rule); z-index: 10; }
-.tabbar button { flex: 1; height: var(--tabbar-h); background: none; border: 0; color: var(--muted); font-size: 11px; font-weight: 500; text-align: left; padding: 0; }
+.tabbar button { flex: 1 1 auto; height: var(--tabbar-h); background: none; border: 0; color: var(--muted); font-size: 11px; font-weight: 500;
+  padding: 0; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; }
+.tabbar button:first-child { flex-grow: .5; padding-left: 20px; align-items: flex-start; }
+.tabbar button:last-child { flex-grow: .5; padding-right: 20px; align-items: flex-end; }
+.tabbar button::after { content: attr(data-label); font-weight: 700; height: 0; overflow: hidden; visibility: hidden; }
 .tabbar button.on { color: var(--fg); font-weight: 700; }
 
 /* Sheets */

@@ -66,7 +66,7 @@ export const TABS = ['Today', 'History', 'Progress', 'Templates', 'Settings'];
 
 export function TabBar({ tab, onTab }) {
   return html`<nav class="tabbar">
-    ${TABS.map(t => html`<button class=${t === tab ? 'on' : ''} onClick=${() => onTab(t)}>${t}</button>`)}
+    ${TABS.map(t => html`<button class=${t === tab ? 'on' : ''} data-label=${t} onClick=${() => onTab(t)}>${t}</button>`)}
   </nav>`;
 }
 
