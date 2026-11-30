@@ -20,31 +20,21 @@ function BackupReminder({ onGoSettings }) {
   const last = settings.lastBackupAt ? new Date(settings.lastBackupAt) : null;
   const days = last ? Math.floor((Date.now() - last) / DAY_MS) : null;
   if (days !== null && days <= 14) return null;
-  return html`<${Card}><div class="row">
-    <span class="grow muted">💾 ${days === null ? 'No backup yet' : `Last backup ${days} days ago`}</span>
-    <button class="btn link" onClick=${onGoSettings}>Export now</button>
-  </div><//>`;
+  return html`<div class="today-backup">
+    <span>${days === null ? 'No backup yet' : `Last backup ${days} days ago`}</span>
+    <button class="btn link" onClick=${onGoSettings}>Export</button>
+  </div>`;
 }
 
-function CycleCard({ program, onEnd }) {
-  const { cycle, dayIndex } = program.position;
-  const order = cycleOrder(program, cycle);
-  const byId = Object.fromEntries(program.days.map(d => [d.id, d]));
-  const log = program.dayLog.filter(l => l.cycle === cycle);
-  const isDeload = cycle === program.cycleCount;
-  return html`<${Card}>
-    <div class="row"><span class="grow muted">${program.name} · Cycle ${cycle} of ${program.cycleCount}${isDeload ? html` <span class="pill deload">Deload</span>` : ''}</span>
-      <button class="btn link" onClick=${onEnd}>End</button></div>
-    <div class="dots">${order.map((id, i) => {
-      const entry = log.find(l => l.dayIndex === i);
-      const cls = entry ? (entry.outcome === 'skipped' ? 'skipped' : 'done') : i === dayIndex ? 'next' : '';
-      return html`<span class=${cls}></span>`;
-    })}</div>
-    <div class="muted" style="margin-top:6px">${order.map((id, i) => html`${i ? ' · ' : ''}${i === dayIndex ? html`<b style="color:var(--text)">${byId[id]?.name}</b>` : byId[id]?.name}`)}</div>
-  <//>`;
+// Days since this day was last finished in this program, or null.
+function daysSinceDay(program, sessions, dayId) {
+  const last = sessions
+    .filter(s => s.programId === program.id && s.dayId === dayId && !s.inProgress)
+    .reduce((a, s) => (!a || s.date > a ? s.date : a), null);
+  return last ? Math.floor((Date.now() - new Date(last)) / DAY_MS) : null;
 }
 
-function NextUpCard({ program, onStartWorkout }) {
+function ProgramToday({ program, onStartWorkout, onEnd }) {
   const { actions, templates, sessions, settings, inProgressSession } = useData();
   const [swapOpen, setSwapOpen] = useState(false);
   const [target, setTarget] = useState(null);
@@ -53,6 +43,10 @@ function NextUpCard({ program, onStartWorkout }) {
   const byId = Object.fromEntries(program.days.map(d => [d.id, d]));
   const later = order.slice(next.dayIndex + 1).map(id => byId[id]);
   const resumable = inProgressSession?.programId === program.id ? inProgressSession : null;
+  const log = program.dayLog.filter(l => l.cycle === next.cycle);
+  const totalPositions = program.cycleCount * program.days.length;
+  const pct = Math.round((program.dayLog.length / totalPositions) * 100);
+  const since = next.day.isRest ? null : daysSinceDay(program, sessions, next.day.id);
 
   const start = async () => {
     if (resumable) return onStartWorkout(resumable.id);
@@ -67,17 +61,29 @@ function NextUpCard({ program, onStartWorkout }) {
     setTarget(null); setSwapOpen(false);
   };
 
-  return html`<${Card}>
-    <div class="muted">Next up</div>
-    <h3 style="font-size:24px">${next.day.name}${next.isDeload ? html`<span class="pill deload">Deload</span>` : ''}</h3>
+  return html`<div class="today">
+    <div class="today-head">
+      <span class="label-sm">${program.name} — Cycle ${next.cycle} / ${program.cycleCount}${next.isDeload ? ' · Deload' : ''}</span>
+      <button class="btn link" onClick=${onEnd}>End</button>
+    </div>
+    <div class="label-sm" style="margin-top:14px">${resumable ? 'In progress' : 'Next'}</div>
+    <div class="today-day">${next.day.name}<span class="acc">.</span></div>
+    ${!next.day.isRest && html`<div class="today-stats">
+      <div><span class="label-sm">Lifts</span><b>${next.day.exercises.length}</b></div>
+      <div><span class="label-sm">Last</span><b>${since === null ? '—' : `${since}d`}</b></div>
+      <div><span class="label-sm">Program</span><b>${pct}%</b></div>
+    </div>`}
+    <ol class="today-seq">${order.map((id, i) => {
+      const entry = log.find(l => l.dayIndex === i);
+      const cls = entry ? (entry.outcome === 'skipped' ? 'skipped' : 'done') : i === next.dayIndex ? 'now' : '';
+      return html`<li class=${cls}><span>${String(i + 1).padStart(2, '0')}</span> ${byId[id]?.name}${i === next.dayIndex ? ' ←' : ''}</li>`;
+    })}</ol>
     ${next.day.isRest
-      ? html`<div class="muted">Rest day</div>
-          <${Button} class="block" onClick=${() => actions.saveProgram(advance(program, 'rest', nowIso()))}>Done<//>`
-      : html`<div class="muted">${next.day.exercises.length} exercises</div>
-          <${Button} class="block" onClick=${start}>${resumable ? 'Resume workout' : 'Start workout'}<//>`}
-    <div class="row" style="margin-top:8px">
-      <${Button} kind="ghost" class="grow" disabled=${!!resumable} onClick=${() => actions.saveProgram(skip(program, nowIso()))}>Skip<//>
-      <${Button} kind="ghost" class="grow" disabled=${!!resumable || !later.length} onClick=${() => setSwapOpen(true)}>Swap<//>
+      ? html`<${Button} class="block" onClick=${() => actions.saveProgram(advance(program, 'rest', nowIso()))}>Rest day done<//>`
+      : html`<${Button} class="block" onClick=${start}>${resumable ? 'Resume workout' : 'Start workout'}<//>`}
+    <div class="today-minor">
+      <button class="btn link" disabled=${!!resumable} onClick=${() => actions.saveProgram(skip(program, nowIso()))}>Skip</button>
+      <button class="btn link" disabled=${!!resumable || !later.length} onClick=${() => setSwapOpen(true)}>Swap</button>
     </div>
     <${Sheet} open=${swapOpen} onClose=${() => { setSwapOpen(false); setTarget(null); }}>
       ${!target
@@ -88,7 +94,7 @@ function NextUpCard({ program, onStartWorkout }) {
             ${SWAP_SCOPES.map(o => html`<button class="opt" onClick=${() => doSwap(o.scope)}><b>${o.label}</b><span class="muted">${o.sub}</span></button>`)}`}
       <${Button} kind="ghost" class="block" onClick=${() => { setSwapOpen(false); setTarget(null); }}>Cancel<//>
     <//>
-  <//>`;
+  </div>`;
 }
 
 function StartList({ title, onStart }) {
@@ -122,13 +128,13 @@ export function TodayScreen({ onStartWorkout, onGoSettings, onEditTemplate }) {
 
   let body;
   if (activeProgram) {
-    body = html`<${CycleCard} program=${activeProgram} onEnd=${endProgramNow} /><${NextUpCard} program=${activeProgram} onStartWorkout=${onStartWorkout} />`;
+    body = html`<${ProgramToday} program=${activeProgram} onStartWorkout=${onStartWorkout} onEnd=${endProgramNow} />`;
   } else {
     const last = [...programs].sort((a, b) => (a.finishedAt ?? '') < (b.finishedAt ?? '') ? 1 : -1)[0];
     const lastTemplate = last && templates.find(t => t.id === last.templateId);
     body = last && !choosing
       ? html`<${Card}>
-          <div class="muted">${last.name}</div><h3 style="font-size:24px">Program complete</h3>
+          <div class="label-sm">${last.name}</div><div class="today-day" style="font-size:40px">Complete<span class="acc">.</span></div>
           ${lastTemplate && html`<${Button} class="block" onClick=${() => startProgram(lastTemplate)}>Repeat this template<//>`}
           <${Button} kind="ghost" class="block" onClick=${() => setChoosing(true)}>Start a different template<//>
           ${lastTemplate && html`<${Button} kind="ghost" class="block" onClick=${() => onEditTemplate(lastTemplate.id)}>Edit template<//>`}
@@ -137,8 +143,8 @@ export function TodayScreen({ onStartWorkout, onGoSettings, onEditTemplate }) {
   }
 
   return html`<div class="screen">
-    <${Header} title="Today" />
     <${BackupReminder} onGoSettings=${onGoSettings} />
+    ${!activeProgram && html`<${Header} title="Today" />`}
     ${body}
   </div>`;
 }

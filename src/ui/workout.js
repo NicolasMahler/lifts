@@ -19,8 +19,8 @@ function SetRow({ set, label, ghost, pr, rpeEnabled, onChange, onToggle, onDelet
   return html`<div class="set ${rpeEnabled ? 'rpe' : ''}">
     <span class="label ${set.isWarmup ? 'w' : ''}">${label}</span>
     <${NumberInput} label="Reps" value=${set.reps} placeholder=${ghost?.reps} onChange=${v => onChange({ reps: v })} />
-    <div class="set-wrap"><${NumberInput} label="Weight lb" step=${2.5} value=${set.weight} placeholder=${ghost?.weight} onChange=${v => onChange({ weight: v })} />
-      ${pr && html`<span class="pill pr" style="position:absolute;right:4px;top:-6px">PR</span>`}</div>
+    <div class="set-wrap ${pr ? 'is-pr' : ''}"><${NumberInput} label="Weight lb" step=${2.5} value=${set.weight} placeholder=${ghost?.weight} onChange=${v => onChange({ weight: v })} />
+      ${pr && html`<span class="pr-tag">PR</span>`}</div>
     ${rpeEnabled && html`<${NumberInput} label="RPE" step=${0.5} value=${set.rpe} placeholder="RPE" onChange=${v => onChange({ rpe: v })} />`}
     <button class="chk ${set.done ? 'on' : ''}" disabled=${!canTick} onClick=${onToggle} aria-label=${set.done ? 'Untick set' : 'Log set'}>✓</button>
     ${onDelete && html`<button class="del" style="grid-column:1/-1;justify-self:end" onClick=${onDelete}>Delete set</button>`}
@@ -68,8 +68,8 @@ function ExerciseCard({ entry, index, session, ctx, onEntry, onRemove }) {
   });
 
   return html`<div class="card">
-    <div class="row"><h3 class="grow">${ex ? displayName(ex) : 'Unknown exercise'} <span class="muted" style="font-weight:400">${ex?.primaryMuscle ?? ''}</span></h3>
-      <button class="del" onClick=${onRemove}>Remove</button></div>
+    <div class="ex-head"><h3>${ex ? displayName(ex) : 'Unknown exercise'}</h3>
+      <span class="label-sm">${ex?.primaryMuscle ?? ''}</span></div>
     ${ex?.isBodyweight && html`<div class="muted">Weight = added lb${settings.bodyweight == null ? '' : ` · bodyweight ${settings.bodyweight} lb`}</div>`}
     ${ex?.isBodyweight && settings.bodyweight == null && html`<div class="warn">Set your bodyweight in Settings</div>`}
     ${!canWarm && index > 0 && html`<div class="muted">No warm-ups: ${ex?.primaryMuscle} already warmed up earlier</div>`}
@@ -83,6 +83,8 @@ function ExerciseCard({ entry, index, session, ctx, onEntry, onRemove }) {
         sets.splice(warmCount, 0, { ...blankSet(), isWarmup: true });
         setSets(sets);
       }}>+ Warm-up</button>`}
+      <span class="spacer"></span>
+      <button class="btn link ex-remove" onClick=${onRemove}>Remove</button>
     </div>
   </div>`;
 }
@@ -124,9 +126,10 @@ export function SessionEditor({ sessionId, mode, onFinish, onBack }) {
   };
 
   return html`<div class="screen">
-    <${Header} eyebrow=${`${dayName} · Cycle ${session.cycle} of ${program?.cycleCount ?? '?'}`} title=${mode === 'live' ? 'Workout' : new Date(session.date).toLocaleDateString()}>
+    <${Header} eyebrow=${`${dayName} — Cycle ${session.cycle} / ${program?.cycleCount ?? '?'}${session.isDeload ? ' · Deload' : ''}${mode === 'live' ? '' : ` — ${new Date(session.date).toLocaleDateString()}`}`}
+      title=${html`${fmt(sessionVolume(session, exercisesById))}<small class="vol-unit"> lb</small>`}>
       <div class="row">
-        <span class="grow muted">Volume ${fmt(sessionVolume(session, exercisesById))} lb ${session.isDeload ? html`<span class="pill deload">Deload</span>` : ''}</span>
+        <span class="grow label-sm">Volume</span>
         <button class="btn link" onClick=${onBack}>${mode === 'live' ? 'Leave' : '‹ History'}</button>
       </div>
     <//>

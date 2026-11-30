@@ -147,3 +147,33 @@ label.field > span { display: block; font-size: 10px; color: var(--muted); margi
 .dd-opt span:first-child { flex: 1; }
 .dd-opt.on { color: var(--accent); font-weight: 700; }
 .dd-check { color: var(--accent); font-weight: 700; }
+
+/* Today (Swiss) */
+.today { padding-top: 22px; }
+.today-backup { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: calc(10px + env(safe-area-inset-top)) 0 8px;
+  border-bottom: 1px solid var(--accent); font-size: 13px; color: var(--muted); }
+.today-backup + .today { padding-top: 14px; }
+.today-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--rule); padding-bottom: 2px; }
+.today-day { font-size: 64px; font-weight: 700; letter-spacing: -.05em; line-height: .95; margin: 6px 0 4px; overflow-wrap: anywhere; }
+.today-stats { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 20px; }
+.today-stats div { border-top: 1px solid var(--fg); padding-top: 6px; }
+.today-stats b { display: block; font-size: 28px; font-weight: 500; letter-spacing: -.03em; }
+.today-seq { list-style: none; margin: 24px 0 8px; padding: 0; columns: 2; column-gap: 14px; font-size: 14px; line-height: 2.1; }
+.today-seq li span { color: var(--muted); margin-right: 4px; }
+.today-seq li.done, .today-seq li.skipped { color: var(--dim); }
+.today-seq li.done span, .today-seq li.skipped span { color: var(--dim); }
+.today-seq li.skipped { text-decoration: line-through; }
+.today-seq li.now { color: var(--accent); font-weight: 700; }
+.today-seq li.now span { color: var(--accent); }
+.today-minor { display: flex; gap: 24px; margin-top: 6px; }
+.today-minor .btn.link { color: var(--muted); }
+
+/* Workout (Swiss) */
+.top h1 .vol-unit { font-size: 14px; font-weight: 400; color: var(--muted); letter-spacing: 0; }
+.ex-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; border-bottom: 1px solid var(--fg); padding-bottom: 4px; }
+.ex-head h3 { margin: 0; font-size: 17px; }
+.screen > .card:has(.ex-head) { border-top: 0; padding-top: 22px; }
+.set-wrap.is-pr input.num { color: var(--accent); }
+.pr-tag { position: absolute; top: 9px; left: var(--pr-left, 44px); font-size: 9px; font-weight: 700; letter-spacing: .1em; color: var(--accent); pointer-events: none; }
+.btn.link.ex-remove { color: var(--muted); text-decoration-color: var(--faint); }
+.row .btn.link { font-size: 13px; }
