@@ -34,8 +34,10 @@ test('axis waits for real movement, then locks to the stronger direction', () =>
 });
 
 test('the page is held still from the first sideways movement, before the swipe is decided', () => {
-  assert.equal(holdPage(3, 1, null), true);    // early, clearly sideways: no page nudge
-  assert.equal(holdPage(-4, 2, null), true);
+  assert.equal(holdPage(5, 1, null), true);    // early, clearly sideways: no page nudge
+  assert.equal(holdPage(-6, 2, null), true);
+  assert.equal(holdPage(2, 1, null), false);   // first-move jitter: too small to judge, so a
+  assert.equal(holdPage(3, 0, null), false);   // vertical scroll that starts with it still works
   assert.equal(holdPage(1, 3, null), false);   // early, mostly up/down: let the page scroll
   assert.equal(holdPage(3, 3, null), false);   // diagonal: let the page scroll
   assert.equal(holdPage(0, 0, null), false);
