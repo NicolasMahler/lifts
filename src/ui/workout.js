@@ -1,5 +1,5 @@
 // Workout logging (live) and session editing (History). Spec §10–13, mockup layout B.
-import { html, useState, useMemo } from '../../vendor/preact-htm.js';
+import { html, useState, useMemo, useRef, useEffect } from '../../vendor/preact-htm.js';
 import { useData } from '../data/store.js';
 import { lastTime, prFlags } from '../core/history.js';
 import { deloadTargets } from '../core/deload.js';
@@ -14,20 +14,25 @@ import { ExercisePicker } from './exercises.js';
 const nowIso = () => new Date().toISOString();
 const hasValue = (v) => v !== null && v !== undefined && v !== '';
 
-function SetRow({ set, label, ghost, pr, rpeEnabled, onChange, onToggle, onDelete }) {
+function SetRow({ set, label, ghost, pr, rpeEnabled, onChange, onToggle, onDelete, enter }) {
+  // PR tag pops in only when it appears while you're here, not for PRs already there on open.
+  const prAtMount = useRef(pr).current;
   const canTick = set.done || ((hasValue(set.reps) || ghost?.reps != null) && (hasValue(set.weight) || ghost?.weight != null));
-  return html`<div class="set ${rpeEnabled ? 'rpe' : ''}">
+  return html`<div class="set ${rpeEnabled ? 'rpe' : ''} ${enter ? 'enter' : ''}">
     <span class="label ${set.isWarmup ? 'w' : ''}">${label}</span>
     <${NumberInput} label="Reps" value=${set.reps} placeholder=${ghost?.reps} onChange=${v => onChange({ reps: v })} />
     <div class="set-wrap ${pr ? 'is-pr' : ''}"><${NumberInput} label="Weight lb" step=${2.5} value=${set.weight} placeholder=${ghost?.weight} onChange=${v => onChange({ weight: v })} />
-      ${pr && html`<span class="pr-tag">PR</span>`}</div>
+      ${pr && html`<span class="pr-tag ${prAtMount ? '' : 'pop'}">PR</span>`}</div>
     ${rpeEnabled && html`<${NumberInput} label="RPE" step=${0.5} value=${set.rpe} placeholder="RPE" onChange=${v => onChange({ rpe: v })} />`}
     <button class="chk ${set.done ? 'on' : ''}" disabled=${!canTick} onClick=${onToggle} aria-label=${set.done ? 'Untick set' : 'Log set'}>✓</button>
     ${onDelete && html`<button class="del" style="grid-column:1/-1;justify-self:end" onClick=${onDelete}>Delete set</button>`}
   </div>`;
 }
 
-function ExerciseCard({ entry, index, session, ctx, onEntry, onRemove }) {
+function ExerciseCard({ entry, index, session, ctx, onEntry, onRemove, enter }) {
+  // Index of a set row just added (+ Set / + Warm-up), so only that row animates in.
+  const [entered, setEntered] = useState(null);
+  useEffect(() => { if (entered === null) return; const t = setTimeout(() => setEntered(null), 300); return () => clearTimeout(t); }, [entered]);
   const { exercisesById, settings, mode } = ctx;
   const ex = exercisesById[entry.exerciseId];
   const canWarm = warmupAllowed(session.entries, index, exercisesById);
@@ -64,10 +69,10 @@ function ExerciseCard({ entry, index, session, ctx, onEntry, onRemove }) {
     })();
     return html`<${SetRow} key=${i} set=${s} label=${label} ghost=${ghost} pr=${pr} rpeEnabled=${settings.rpeEnabled}
       onChange=${p => patchSet(i, p)} onToggle=${() => toggle(i, ghost)}
-      onDelete=${mode === 'edit' ? () => setSets(entry.sets.filter((_, k) => k !== i)) : null} />`;
+      onDelete=${mode === 'edit' ? () => setSets(entry.sets.filter((_, k) => k !== i)) : null} enter=${i === entered} />`;
   });
 
-  return html`<div class="card">
+  return html`<div class="card ${enter ? 'enter' : ''}">
     <div class="ex-head"><h3>${ex ? displayName(ex) : 'Unknown exercise'}</h3>
       <span class="label-sm">${ex?.primaryMuscle ?? ''}</span></div>
     ${ex?.isBodyweight && html`<div class="muted">Weight = added lb${settings.bodyweight == null ? '' : ` · bodyweight ${settings.bodyweight} lb`}</div>`}
@@ -76,11 +81,12 @@ function ExerciseCard({ entry, index, session, ctx, onEntry, onRemove }) {
     <div class="set hdr ${settings.rpeEnabled ? 'rpe' : ''}"><span>Set</span><span>Reps</span><span>lb</span>${settings.rpeEnabled && html`<span>RPE</span>`}<span></span></div>
     ${rows}
     <div class="row" style="margin-top:4px">
-      <button class="btn link" onClick=${() => setSets([...entry.sets, blankSet()])}>+ Set</button>
+      <button class="btn link" onClick=${() => { setEntered(entry.sets.length); setSets([...entry.sets, blankSet()]); }}>+ Set</button>
       ${mode === 'live' && entry.sets.length > 0 && html`<button class="btn link" onClick=${() => setSets(entry.sets.slice(0, -1))}>− Set</button>`}
       ${canWarm && html`<button class="btn link" onClick=${() => {
         const sets = entry.sets.slice();
         sets.splice(warmCount, 0, { ...blankSet(), isWarmup: true });
+        setEntered(warmCount);
         setSets(sets);
       }}>+ Warm-up</button>`}
       <span class="spacer"></span>
@@ -95,6 +101,8 @@ export function SessionEditor({ sessionId, mode, onFinish, onBack }) {
   const { sessions, programs, exercisesById, settings, actions } = data;
   const session = sessions.find(s => s.id === sessionId);
   const [picking, setPicking] = useState(false);
+  const [enteredId, setEnteredId] = useState(null); // exercise card just added
+  useEffect(() => { if (!enteredId) return; const t = setTimeout(() => setEnteredId(null), 300); return () => clearTimeout(t); }, [enteredId]);
   const program = programs.find(p => p.id === session?.programId);
 
   const priorSessions = useMemo(() => sessions.filter(s =>
@@ -133,7 +141,7 @@ export function SessionEditor({ sessionId, mode, onFinish, onBack }) {
         <button class="btn link" onClick=${onBack}>${mode === 'live' ? 'Leave' : '‹ History'}</button>
       </div>
     <//>
-    ${session.entries.map((entry, i) => html`<${ExerciseCard} key=${entry.exerciseId} entry=${entry} index=${i} session=${session} ctx=${ctx}
+    ${session.entries.map((entry, i) => html`<${ExerciseCard} key=${entry.exerciseId} entry=${entry} index=${i} session=${session} ctx=${ctx} enter=${entry.exerciseId === enteredId}
       onEntry=${ne => setEntries(session.entries.map((e, k) => (k === i ? ne : e)))}
       onRemove=${() => confirm(`Remove ${exercisesById[entry.exerciseId] ? displayName(exercisesById[entry.exerciseId]) : 'this exercise'} from this workout?`) && setEntries(session.entries.filter((_, k) => k !== i))} />`)}
     <${Button} kind="ghost" class="block" onClick=${() => setPicking(true)}>+ Exercise<//>
@@ -141,7 +149,7 @@ export function SessionEditor({ sessionId, mode, onFinish, onBack }) {
       ? html`<${Button} class="block" onClick=${finish}>Finish workout<//>`
       : html`<${Button} kind="danger" class="block" onClick=${remove}>Delete workout<//>`}
     <${ExercisePicker} open=${picking} onClose=${() => setPicking(false)} exclude=${session.entries.map(e => e.exerciseId)}
-      onPick=${ex => { setEntries([...session.entries, { exerciseId: ex.id, sets: [blankSet(), blankSet(), blankSet()] }]); setPicking(false); }} />
+      onPick=${ex => { setEnteredId(ex.id); setEntries([...session.entries, { exerciseId: ex.id, sets: [blankSet(), blankSet(), blankSet()] }]); setPicking(false); }} />
   </div>`;
 }
 

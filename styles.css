@@ -287,6 +287,14 @@ label.setting-row { cursor: pointer; }
 @keyframes sheet-in { from { transform: translateY(100%); } to { transform: none; } }
 @keyframes sheet-out { from { transform: none; } to { transform: translateY(100%); } }
 
+/* ---- Motion, step 3: workout ---------------------------------------------------------
+   Only things that change while you're in the workout move (≤150ms); nothing on open.
+   No fill-mode: once done, no transform lingers on rows or cards. */
+.set.enter, .card.enter { animation: item-in 140ms var(--ease-out); }
+.pr-tag.pop { animation: pr-in 140ms var(--ease-pop); }
+@keyframes item-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@keyframes pr-in { from { opacity: 0; transform: scale(.5); } to { opacity: 1; transform: none; } }
+
 /* iOS "Reduce Motion": everything instant. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
