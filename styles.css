@@ -187,3 +187,24 @@ label.field > span { display: block; font-size: 10px; color: var(--muted); margi
 .swatch-name { margin: 12px 0 4px; font-size: 14px; color: var(--muted); }
 .swatch-name::before { content: "Palette — "; color: var(--dim); }
 div.field > span.muted:first-child { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: .14em; margin-bottom: 4px; }
+
+/* Template editor: days carousel */
+.day-add { position: sticky; top: env(safe-area-inset-top); z-index: 5; background: var(--bg); }
+.day-strip { display: flex; gap: 16px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--rule); margin-top: 4px; }
+.day-strip::-webkit-scrollbar { display: none; }
+.day-tab { flex: none; border: 0; background: none; color: var(--muted); padding: 12px 0 10px; min-height: 44px; font-size: 14px; font-weight: 500;
+  margin-bottom: -1px; border-bottom: 2px solid transparent; white-space: nowrap; cursor: pointer; }
+.day-tab .n { font-size: 10px; color: var(--dim); margin-right: 5px; }
+.day-tab.rest { font-style: italic; }
+.day-tab.on { color: var(--fg); font-weight: 700; border-bottom-color: var(--accent); }
+.day-tab.on .n { color: var(--accent); }
+.day-track { display: flex; align-items: flex-start; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain; scrollbar-width: none; margin: 0 -20px; transition: height .2s ease; }
+.day-track::-webkit-scrollbar { display: none; }
+.day-slide { flex: 0 0 100%; scroll-snap-align: start; scroll-snap-stop: always; padding: 0 20px; }
+.day-card { padding: 10px 0 4px; }
+.day-card-head { display: flex; align-items: center; gap: 8px; }
+.day-name { font-size: 22px; font-weight: 700; letter-spacing: -.02em; }
+.day-dots { display: flex; justify-content: center; gap: 6px; padding: 6px 0 2px; }
+.day-dots span { width: 5px; height: 5px; border-radius: 50%; background: var(--dim); }
+.day-dots span.on { background: var(--accent); }

@@ -1,5 +1,5 @@
 // Template list and editor. Spec §7, §13.
-import { html, useState } from '../../vendor/preact-htm.js';
+import { html, useState, useRef, useEffect, useLayoutEffect } from '../../vendor/preact-htm.js';
 import { useData } from '../data/store.js';
 import { uid } from '../core/ids.js';
 import { Button, Header, Stepper, Card } from './components.js';
@@ -18,18 +18,21 @@ const move = (list, i, d) => {
   return next;
 };
 
-function DayEditor({ day, onChange, onMove, onDelete, exercisesById, first, last }) {
+function DayEditor({ day, index, onChange, onMove, onDelete, exercisesById, first, last }) {
   const [picking, setPicking] = useState(false);
   const setEx = (exercises) => onChange({ ...day, exercises });
-  return html`<${Card}>
-    <div class="row">
-      <input class="text grow" value=${day.name} onInput=${e => onChange({ ...day, name: e.currentTarget.value })} aria-label="Day name" />
-      <button class="btn ghost sm" disabled=${first} onClick=${() => onMove(-1)} aria-label="Move day up">↑</button>
-      <button class="btn ghost sm" disabled=${last} onClick=${() => onMove(1)} aria-label="Move day down">↓</button>
+  return html`<div class="day-card">
+    <div class="day-card-head">
+      <span class="label-sm">Day ${index + 1}${day.isRest ? ' · Rest' : ''}</span>
+      <span class="spacer"></span>
+      <button class="btn ghost sm" disabled=${first} onClick=${() => onMove(-1)} aria-label="Move day earlier">←</button>
+      <button class="btn ghost sm" disabled=${last} onClick=${() => onMove(1)} aria-label="Move day later">→</button>
     </div>
+    <input class="text day-name" value=${day.name} onInput=${e => onChange({ ...day, name: e.currentTarget.value })} aria-label="Day name" />
     ${day.isRest
-      ? html`<div class="muted" style="margin-top:8px">Rest day</div>`
+      ? html`<div class="muted" style="margin-top:12px">Rest day — nothing to log.</div>`
       : html`<div style="margin-top:6px">
+          ${day.exercises.length === 0 && html`<div class="muted" style="padding:12px 0">No exercises yet.</div>`}
           ${day.exercises.map((x, i) => html`<div class="list-row">
             <div class="grow">${(exercisesById[x.exerciseId] ? displayName(exercisesById[x.exerciseId]) : 'Unknown exercise')}
               <div class="muted">${x.defaultSets} sets to start</div></div>
@@ -40,11 +43,74 @@ function DayEditor({ day, onChange, onMove, onDelete, exercisesById, first, last
           </div>`)}
           <button class="btn link" onClick=${() => setPicking(true)}>+ Exercise</button>
         </div>`}
-    <button class="btn link" style="color:var(--danger)" onClick=${onDelete}>Delete day</button>
+    <div><button class="btn link" style="color:var(--danger)" onClick=${onDelete}>Delete day</button></div>
     <${ExercisePicker} open=${picking} onClose=${() => setPicking(false)}
       exclude=${day.exercises.map(x => x.exerciseId)}
       onPick=${ex => { setEx([...day.exercises, { exerciseId: ex.id, defaultSets: 3 }]); setPicking(false); }} />
-  <//>`;
+  </div>`;
+}
+
+// Days as a horizontal carousel: swipe left/right between days, or tap a day in the strip.
+// The track's height follows the visible day so short days don't leave a gap.
+function DayCarousel({ days, setDays, exercisesById, focusId, onFocused }) {
+  const trackRef = useRef(null);
+  const stripRef = useRef(null);
+  const [active, setActive] = useState(0);
+  const [height, setHeight] = useState(null);
+  const idx = Math.min(active, Math.max(0, days.length - 1));
+
+  const goTo = (i, smooth = true) => {
+    const el = trackRef.current;
+    if (!el) return;
+    el.scrollTo({ left: i * el.clientWidth, behavior: smooth ? 'smooth' : 'auto' });
+    setActive(i);
+  };
+  const onScroll = () => {
+    const el = trackRef.current;
+    if (el && el.clientWidth) setActive(Math.round(el.scrollLeft / el.clientWidth));
+  };
+
+  // Jump to a newly added or moved day.
+  useEffect(() => {
+    if (!focusId) return;
+    const i = days.findIndex(d => d.id === focusId);
+    if (i >= 0) goTo(i);
+    onFocused();
+  }, [focusId]);
+
+  // Size the track to the visible slide, and keep its tab in view.
+  useLayoutEffect(() => {
+    const slide = trackRef.current?.children[idx];
+    if (!slide) { setHeight(null); return; }
+    const measure = () => setHeight(slide.offsetHeight);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(slide);
+    stripRef.current?.children[idx]?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    return () => ro.disconnect();
+  }, [idx, days.length]);
+
+  if (days.length === 0) return html`<p class="muted">No days yet. Add training and rest days above, in the order you'll do them.</p>`;
+
+  const update = (nd) => setDays(days.map(x => (x.id === nd.id ? nd : x)));
+  return html`<div class="day-carousel">
+    <div class="day-strip" ref=${stripRef} role="tablist">
+      ${days.map((d, i) => html`<button role="tab" aria-selected=${i === idx}
+        class="day-tab ${i === idx ? 'on' : ''} ${d.isRest ? 'rest' : ''}" onClick=${() => goTo(i)}>
+        <span class="n">${i + 1}</span>${d.name || (d.isRest ? 'Rest' : 'Untitled')}
+      </button>`)}
+    </div>
+    <div class="day-track" ref=${trackRef} onScroll=${onScroll} style=${height ? `height:${height}px` : ''}>
+      ${days.map((d, i) => html`<div class="day-slide" key=${d.id}>
+        <${DayEditor} day=${d} index=${i} exercisesById=${exercisesById}
+          first=${i === 0} last=${i === days.length - 1}
+          onChange=${update}
+          onMove=${dir => { setDays(move(days, i, dir)); goTo(Math.max(0, Math.min(days.length - 1, i + dir))); }}
+          onDelete=${() => { setDays(days.filter(x => x.id !== d.id)); if (i > 0 && i >= days.length - 1) goTo(i - 1, false); }} />
+      </div>`)}
+    </div>
+    <div class="day-dots" aria-hidden="true">${days.map((_, i) => html`<span class=${i === idx ? 'on' : ''}></span>`)}</div>
+  </div>`;
 }
 
 function TemplateEditor({ template, onDone, onStartProgram }) {
@@ -55,6 +121,12 @@ function TemplateEditor({ template, onDone, onStartProgram }) {
   const setDays = (days) => set({ days });
   const trainingCount = draft.days.filter(d => !d.isRest).length;
   const valid = draft.name.trim() && trainingCount > 0;
+  const [focusId, setFocusId] = useState(null);
+  const addDay = (isRest) => {
+    const d = newDay(isRest, trainingCount + 1);
+    setDays([...draft.days, d]);
+    setFocusId(d.id);
+  };
 
   const save = async () => {
     const t = { ...draft, name: draft.name.trim() };
@@ -81,15 +153,12 @@ function TemplateEditor({ template, onDone, onStartProgram }) {
       <${Stepper} label="Cycles" value=${draft.cycleCount} min=${MIN_CYCLES} max=${MAX_CYCLES} onChange=${v => set({ cycleCount: v })} />
     </div>
     <h2>Days in order</h2>
-    ${draft.days.map((d, i) => html`<${DayEditor} key=${d.id} day=${d} exercisesById=${exercisesById}
-      first=${i === 0} last=${i === draft.days.length - 1}
-      onChange=${nd => setDays(draft.days.map(x => (x.id === nd.id ? nd : x)))}
-      onMove=${dir => setDays(move(draft.days, i, dir))}
-      onDelete=${() => setDays(draft.days.filter(x => x.id !== d.id))} />`)}
-    <div class="row">
-      <${Button} kind="ghost" class="grow" onClick=${() => setDays([...draft.days, newDay(false, trainingCount + 1)])}>+ Training day<//>
-      <${Button} kind="ghost" class="grow" onClick=${() => setDays([...draft.days, newDay(true)])}>+ Rest day<//>
+    <div class="row day-add">
+      <${Button} kind="ghost" class="grow" onClick=${() => addDay(false)}>+ Training day<//>
+      <${Button} kind="ghost" class="grow" onClick=${() => addDay(true)}>+ Rest day<//>
     </div>
+    <${DayCarousel} days=${draft.days} setDays=${setDays} exercisesById=${exercisesById}
+      focusId=${focusId} onFocused=${() => setFocusId(null)} />
     <${Button} class="block" disabled=${!valid || saved} onClick=${save}>${saved ? 'Saved' : 'Save template'}<//>
     <${Button} kind="ghost" class="block" disabled=${!valid || !!activeProgram}
       onClick=${async () => onStartProgram(await save())}>Start program<//>
