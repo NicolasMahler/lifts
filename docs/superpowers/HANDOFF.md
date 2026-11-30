@@ -9,18 +9,16 @@ Owner builds a personal iPhone strength-tracking PWA ("Lifts"). Live: https://ni
 - Publishing = fast-forward `main`, push; owner must OK merges/pushes. Bump `CACHE` in `sw.js` on every deploy.
 - Owner preferences: dark only; concise plain-language updates; mockups before big visual changes.
 
-## Current work — Swiss Night theme (branch `feat/swiss-night-theme`)
-Spec: `docs/superpowers/specs/2026-11-29-swiss-night-theme-design.md` · Plan: `docs/superpowers/plans/2026-11-29-swiss-night-theme.md`
-Mockups (not in git): `.superpowers/designs/alt-designs.html`, `.superpowers/designs/alt-colours.html` (Swiss variants 1,2,3,5,6 = the five palettes).
+- Cloud (claude.ai/code) sessions get an auto-named branch like `claude/busy-pascal-k4rhqq`. Owner prefers descriptive names (`feat/...`): move the work to one before merging. Cloud sessions can't delete remote branches; the owner does that on GitHub.
 
-Progress (update after each task):
-- [x] Task 1 Themes core
-- [x] Task 2 Stylesheet + theme switching
-- [x] Task 3 Today + Workout markup
-- [x] Task 4 Colour swap in Settings
-- [x] Task 5 Full screen pass + review (final fresh review: 0 critical, 2 important, 6 minor — all fixed)
+## Published so far (latest first)
+- **st-v5** (2026-11-30) — Template editor: "+ Training day" / "+ Rest day" now sit above the days (pinned while scrolling); days are a swipeable carousel, one day per card, with a tappable day-name strip, dots, and ← → to reorder. Code: `DayCarousel` in `src/ui/templates.js`, `.day-*` styles at the end of `styles.css`. Branch `feat/template-day-carousel`. Checked in Playwright at 375×812; not yet tried with a real finger swipe on the iPhone — ask the owner how it feels.
+- **st-v4** — "New version ready" banner; a new version waits for a tap on Reload (`src/ui/update.js`).
+- **st-v3** — Swiss Night theme (branch `feat/swiss-night-theme`). Spec: `docs/superpowers/specs/2026-11-29-swiss-night-theme-design.md` · Plan: `docs/superpowers/plans/2026-11-29-swiss-night-theme.md`. Mockups (not in git): `.superpowers/designs/alt-designs.html`, `.superpowers/designs/alt-colours.html`.
 
-## Decisions made overnight for owner review (2026-11-29)
+On the phone after a publish: open the app and tap Reload on the banner (or close it fully and reopen).
+
+## Swiss Night decisions made for owner review (2026-11-29)
 1. Skip / Swap on Today are half-width 48px rows again (review: they had shrunk to small text links — too easy to miss-tap mid-workout). All text links now have a 44px tap height.
 2. A ticked set is a solid block (foreground fill, ✓ in background colour); unticked = outlined box; not-yet-tickable = faint dashed box. The plain ✓ glyph was too hard to read at a glance.
 3. The third stat on Today shows **Program %** (share of the whole program done), not Cycle % as in the mockup — more useful and matches the old progress. Easy to switch.
@@ -30,6 +28,3 @@ Progress (update after each task):
 7. The backup line on Today no longer double-pads for the iPhone notch.
 8. Swatch numbers take their colour from each palette; unused cycle-strip CSS removed.
 
-Merged to main and published as st-v3 (see git log). On the phone: open the app, close it fully, open again.
-
-Not yet merged to `main` or published.
