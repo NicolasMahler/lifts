@@ -70,9 +70,9 @@ Hosting: GitHub Pages chosen over Netlify by owner.
 
 ```
 Exercise   { id, name, primaryMuscle, secondaryMuscles[], isBodyweight, archived }
-Template   { id, name, cycleCount (6..12), days: Day[] }
+Template   { id, name, cycleCount (6..12), deload (bool, default true; missing = true), days: Day[] }
 Day        { id, name, isRest, exercises: [{ exerciseId, defaultSets }] }
-Program    { id, templateId, name, cycleCount, days: Day[] (copy), status: active|finished,
+Program    { id, templateId, name, cycleCount, deload (copied from template), days: Day[] (copy), status: active|finished,
              startedAt, finishedAt, position: { cycle, dayIndex },
              cycleOrderOverrides: { [cycle]: dayId[] },   // from "This cycle only" swaps
              dayLog: [{ cycle, dayIndex, dayId, outcome: done|skipped|rest, sessionId? }] }

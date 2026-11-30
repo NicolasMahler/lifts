@@ -332,7 +332,7 @@ export function TemplatesScreen({ onStartProgram, openTemplateId }) {
     ${templates.length > 0 && html`<div class="card">
       ${templates.map(t => html`<div class="list-row tap" onClick=${() => setView({ edit: t.id })}>
         <div class="grow"><div>${t.name}</div>
-          <div class="muted">${t.cycleCount} cycles · ${t.days.map(d => d.name).join(' · ')}</div></div>
+          <div class="muted">${t.cycleCount} cycles${t.deload === false ? ' · no deload' : ''} · ${t.days.map(d => d.name).join(' · ')}</div></div>
         <span class="muted">›</span>
       </div>`)}
     </div>`}

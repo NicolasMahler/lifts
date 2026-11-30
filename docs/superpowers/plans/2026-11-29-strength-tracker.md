@@ -15,7 +15,7 @@
 - No build step. Everything the browser loads is a file in the repo. No CDN at runtime; libraries live in `vendor/`.
 - No npm dependencies. `package.json` exists only for `"type": "module"` and `"test": "node --test tests/"`.
 - Units: lb only. Weight inputs accept 2.5 lb steps. Deload weights round to the nearest 5 lb.
-- Template cycle count: integer 6–12 inclusive. The final cycle (`cycle === cycleCount`) is the deload cycle.
+- Template cycle count: integer 6–12 inclusive. The final cycle (`cycle === cycleCount`) is the deload cycle — unless the template's `deload` is false (added 2026-11-30; use `isDeloadCycle(program, cycle)` from `src/core/program.js`).
 - Muscle credit: primary 100%, each secondary 50%. Warm-up sets count 0 toward volume, PRs and last time.
 - Deload defaults: `deloadWeightPct = 80`, `deloadSetFraction = 2/3`; both editable in Settings.
 - Skip is always one-time: no prompt, never changes program days or template.
@@ -158,7 +158,7 @@ Settings { bodyweight: number|null, deloadWeightPct: 80, deloadSetFraction: 2/3,
 - Produces (all pure; return new objects, never mutate inputs):
   - `createProgram(template, now: string): Program` — deep-copies `days` (`structuredClone`), `position {cycle:1, dayIndex:0}`, `status:'active'`, `cycleOrderOverrides:{}`, `dayLog:[]`, `finishedAt:null`.
   - `cycleOrder(program, cycle): string[]` — `cycleOrderOverrides[cycle] ?? program.days.map(d => d.id)`
-  - `nextUp(program): { cycle, dayIndex, day, isDeload } | null` — `null` when finished; `isDeload = cycle === cycleCount`
+  - `nextUp(program): { cycle, dayIndex, day, isDeload } | null` — `null` when finished; `isDeload = isDeloadCycle(program, cycle)` (was `cycle === cycleCount` before deload became optional)
   - `advance(program, outcome: 'done'|'skipped'|'rest', now: string, sessionId?): Program` — appends to `dayLog`, moves to the next index, wraps to `cycle+1, 0`, and sets `status:'finished'`, `finishedAt: now` after the last position of the last cycle.
   - `skip(program, now): Program` — `advance(program, 'skipped', now)`
   - `swap(program, template, targetDayId, scope: 'cycle'|'program'|'template'): { program, template }` — exchanges the next-up day with `targetDayId`, which must sit later in the current cycle's order (otherwise `throw new Error('Can only swap with a later day this cycle')`).
@@ -242,7 +242,7 @@ Settings { bodyweight: number|null, deloadWeightPct: 80, deloadSetFraction: 2/3,
 - Consumes: `isWorking`, `effectiveWeight`, `e1rm`, `setVolume`, `sessionVolume`, `muscleVolume` (Task 1)
 - Produces:
   - `exerciseSeries(sessions, exerciseId, exercisesById): Array<{ sessionId, date, isDeload, e1rm, topWeight, volume }>` — completed sessions containing ≥1 working set of the exercise, sorted by date ascending; `e1rm` = best e1RM of the session (null if none qualify); `topWeight` = max effective weight.
-  - `muscleSeries(sessions, programs, exercisesById, muscle): Array<{ programId, cycle, label, isDeload, volume }>` — one point per (program, cycle) with completed sessions, ordered by program `startedAt` then cycle; `label = \`${program.name} C${cycle}\``; `isDeload = cycle === program.cycleCount`.
+  - `muscleSeries(sessions, programs, exercisesById, muscle): Array<{ programId, cycle, label, isDeload, volume }>` — one point per (program, cycle) with completed sessions, ordered by program `startedAt` then cycle; `label = \`${program.name} C${cycle}\``; `isDeload = isDeloadCycle(program, cycle)` (was `cycle === program.cycleCount` before deload became optional).
   - `workoutSeries(sessions, exercisesById): Array<{ sessionId, date, isDeload, volume }>` — completed sessions by date.
   - `buildExport(data: {exercises, templates, programs, sessions, settings}, now: string): object` — `{ app:'strength-tracker', version:1, exportedAt: now, ...data }`
   - `parseImport(text: string): {exercises, templates, programs, sessions, settings}` — throws `Error` with a readable message on: invalid JSON ("This file isn't valid JSON"), `app !== 'strength-tracker'` ("This isn't a Strength Tracker backup"), `version !== 1`, any of the four arrays missing or not arrays, or `settings` not an object ("This backup is incomplete").

@@ -103,7 +103,7 @@ function StartList({ title, onStart }) {
     <h3>${title}</h3>
     ${templates.length === 0 && html`<p class="muted">Create a template in the Templates tab first.</p>`}
     ${templates.map(t => html`<div class="list-row">
-      <div class="grow">${t.name}<div class="muted">${t.cycleCount} cycles · ${t.days.length} days</div></div>
+      <div class="grow">${t.name}<div class="muted">${t.cycleCount} cycles${t.deload === false ? ' · no deload' : ''} · ${t.days.length} days</div></div>
       <${Button} class="sm" onClick=${() => onStart(t)}>Start<//>
     </div>`)}
   <//>`;
