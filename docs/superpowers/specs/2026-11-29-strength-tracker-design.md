@@ -64,7 +64,7 @@ Hosting: GitHub Pages chosen over Netlify by owner.
 - **Cycle** — one full pass through the template's day list. A 6-day list (Upper, Lower, Rest, Upper 2, Lower 2, Rest) run for 8 cycles = 48 positions.
 - **Program** — one run of a template. Starting a program copies the template's days into the program, so one-off changes to the program don't touch the template.
 - **Session** — one logged training day within a program.
-- **Deload cycle** — the final cycle of a program, generated lighter from the previous cycle. **(call)** It is part of the cycle count: an 8-cycle program = 7 normal cycles + 1 deload.
+- **Deload cycle** — the final cycle of a program, generated lighter from the previous cycle. **(call)** It is part of the cycle count: an 8-cycle program = 7 normal cycles + 1 deload. **(2026-11-30, owner)** Optional per template ("Deload" checkbox, on by default); with it off, all cycles are normal. Stored as `deload` on the template and copied to the program; a missing field means on.
 
 ## 8. Data model
 

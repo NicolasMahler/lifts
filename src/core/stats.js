@@ -2,6 +2,7 @@
 import { isWorking, effectiveWeight, e1rm, setVolume, sessionVolume, muscleVolume } from './calc.js';
 import { MUSCLES } from './seed.js';
 import { displayName } from './equipment.js';
+import { isDeloadCycle } from './program.js';
 
 const completed = (sessions) => sessions.filter(s => !s.inProgress);
 const byDate = (a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
@@ -42,7 +43,7 @@ export function muscleSeries(sessions, programs, exercisesById, muscle) {
     out.push({
       programId, cycle,
       label: `${program.name} C${cycle}`,
-      isDeload: cycle === program.cycleCount,
+      isDeload: isDeloadCycle(program, cycle),
       volume: muscleVolume(group, exercisesById)[muscle] ?? 0,
       _start: program.startedAt,
     });

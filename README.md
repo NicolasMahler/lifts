@@ -2,7 +2,7 @@
 
 A personal strength-training log for iPhone. It runs as a home-screen web app, works offline and keeps all data on the phone.
 
-- Routines are **templates**: a list of days (training or rest) repeated for 6–12 **cycles**. The last cycle is an automatic **deload**.
+- Routines are **templates**: a list of days (training or rest) repeated for 6–12 **cycles**. By default the last cycle is a lighter **deload**; each template can turn that off.
 - Each set shows last time's reps and weight in grey. Tap ✓ to log them as they are, or type over them.
 - Tracks set, workout and body-part volume (primary muscle 100%, secondary 50%), estimated 1RM and PRs.
 - **Back up regularly:** Settings → Export backup. iOS can clear web app storage.

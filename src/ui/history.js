@@ -5,6 +5,7 @@ import { sessionVolume } from '../core/calc.js';
 import { Header, fmt } from './components.js';
 import { displayName } from '../core/equipment.js';
 import { SessionEditor } from './workout.js';
+import { isDeloadCycle } from '../core/program.js';
 
 const byDateDesc = (a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0);
 const fmtDate = (iso) => new Date(iso).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
@@ -33,7 +34,7 @@ export function HistoryScreen() {
       return html`<div>
         <h2>${program?.name ?? 'Deleted program'} <span class="muted" style="font-weight:400">· started ${program ? fmtDate(program.startedAt) : ''}</span></h2>
         ${cycles.map(c => html`<div class="card">
-          <div class="muted">Cycle ${c}${program && c === program.cycleCount ? html` <span class="pill deload">Deload</span>` : ''}</div>
+          <div class="muted">Cycle ${c}${program && isDeloadCycle(program, c) ? html` <span class="pill deload">Deload</span>` : ''}</div>
           ${list.filter(s => s.cycle === c).map(s => html`<div class="list-row tap" onClick=${() => setOpenId(s.id)}>
             <div class="grow"><div>${dayName(s)}${s.isDeload ? html`<span class="pill deload">Deload</span>` : ''}</div>
               <div class="muted">${fmtDate(s.date)} · ${s.entries.map(e => (exercisesById[e.exerciseId] ? displayName(exercisesById[e.exerciseId]) : 'Unknown')).join(', ') || 'nothing logged'}</div></div>

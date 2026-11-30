@@ -48,6 +48,12 @@ test('muscle series has one point per program cycle, deload flagged', () => {
   assert.equal(muscleSeries(s, programs, byId, 'Triceps')[0].volume, 1480);
 });
 
+test('muscle series: a program without deload has no deload point', () => {
+  const programs = [{ id: 'p1', name: 'UL', cycleCount: 6, deload: false, startedAt: '2026-10-01' }];
+  const s = [session('c', '2026-12-01', [set(8, 185)], { cycle: 6 })];
+  assert.equal(muscleSeries(s, programs, byId, 'Chest')[0].isDeload, false);
+});
+
 test('muscle series orders programs by start date', () => {
   const programs = [
     { id: 'p2', name: 'B', cycleCount: 6, startedAt: '2026-12-01' },

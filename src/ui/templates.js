@@ -10,7 +10,7 @@ import { dragTarget, dragShift, dropOffset, moveItem } from './reorder.js';
 
 const MIN_CYCLES = 6, MAX_CYCLES = 12;
 
-const newTemplate = () => ({ id: uid(), name: '', cycleCount: 8, days: [] });
+const newTemplate = () => ({ id: uid(), name: '', cycleCount: 8, deload: true, days: [] });
 const dayLabel = (d) => d.name || (d.isRest ? 'Rest' : 'Untitled');
 const newDay = (isRest, n) => ({ id: uid(), name: isRest ? 'Rest' : `Day ${n}`, isRest, exercises: [] });
 const move = (list, i, d) => {
@@ -284,10 +284,14 @@ function TemplateEditor({ template, onDone, onStartProgram }) {
     <label class="field"><span>Name</span>
       <input class="text" value=${draft.name} placeholder="e.g. Upper/Lower" onInput=${e => set({ name: e.currentTarget.value })} />
     </label>
-    <div class="row field">
-      <span class="grow">Cycles <span class="muted">(last one is the deload)</span></span>
+    <div class="row setting-row">
+      <span class="grow">Cycles</span>
       <${Stepper} label="Cycles" value=${draft.cycleCount} min=${MIN_CYCLES} max=${MAX_CYCLES} onChange=${v => set({ cycleCount: v })} />
     </div>
+    <label class="row setting-row">
+      <span class="grow">Deload</span>
+      <input type="checkbox" checked=${draft.deload !== false} onChange=${e => set({ deload: e.currentTarget.checked })} />
+    </label>
     <div class="days-head">
       <h2>Days in order</h2>
       ${draft.days.length > 1 && html`<button class="btn link" onClick=${() => setReordering(true)}>Reorder</button>`}

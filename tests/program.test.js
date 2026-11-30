@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createProgram, cycleOrder, nextUp, advance, skip, swap, completeSession, endProgram } from '../src/core/program.js';
+import { createProgram, cycleOrder, nextUp, advance, skip, swap, completeSession, endProgram, isDeloadCycle } from '../src/core/program.js';
 
 const NOW = '2026-11-29T10:00:00.000Z';
 const day = (id) => ({ id, name: `Day ${id}`, isRest: false, exercises: [{ exerciseId: 'bench-press', defaultSets: 3 }] });
@@ -39,6 +39,22 @@ test('final cycle is the deload', () => {
   const p = advanceN(createProgram(makeTemplate(6), NOW), 15);
   assert.equal(nextUp(p).cycle, 6);
   assert.equal(nextUp(p).isDeload, true);
+});
+
+test('deload can be turned off: every cycle is a normal one', () => {
+  const p = advanceN(createProgram({ ...makeTemplate(6), deload: false }, NOW), 15);
+  assert.equal(p.deload, false);
+  assert.equal(nextUp(p).cycle, 6);
+  assert.equal(nextUp(p).isDeload, false);
+});
+
+test('templates and programs saved before the deload option still end with a deload', () => {
+  const p = createProgram(makeTemplate(6), NOW); // template has no deload field
+  assert.equal(p.deload, true);
+  const old = { cycleCount: 6 }; // program saved before the field existed
+  assert.equal(isDeloadCycle(old, 6), true);
+  assert.equal(isDeloadCycle(old, 5), false);
+  assert.equal(isDeloadCycle({ cycleCount: 6, deload: false }, 6), false);
 });
 
 test('program finishes after the last day of the last cycle', () => {

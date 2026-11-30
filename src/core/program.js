@@ -9,6 +9,7 @@ export function createProgram(template, now) {
     templateId: template.id,
     name: template.name,
     cycleCount: template.cycleCount,
+    deload: template.deload !== false,
     days: structuredClone(template.days),
     status: 'active',
     startedAt: now,
@@ -19,6 +20,10 @@ export function createProgram(template, now) {
   };
 }
 
+// The last cycle is a lighter deload unless the template turned it off.
+// Templates and programs saved before the option existed have no field: they keep the deload.
+export const isDeloadCycle = (program, cycle) => program.deload !== false && cycle === program.cycleCount;
+
 export function cycleOrder(program, cycle) {
   return program.cycleOrderOverrides[cycle] ?? program.days.map(d => d.id);
 }
@@ -27,7 +32,7 @@ export function nextUp(program) {
   if (program.status === 'finished') return null;
   const { cycle, dayIndex } = program.position;
   const dayId = cycleOrder(program, cycle)[dayIndex];
-  return { cycle, dayIndex, day: program.days.find(d => d.id === dayId), isDeload: cycle === program.cycleCount };
+  return { cycle, dayIndex, day: program.days.find(d => d.id === dayId), isDeload: isDeloadCycle(program, cycle) };
 }
 
 export function advance(program, outcome, now, sessionId) {
