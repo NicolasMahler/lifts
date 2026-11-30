@@ -3,6 +3,7 @@ import { html, useState } from '../../vendor/preact-htm.js';
 import { useData } from '../data/store.js';
 import { sessionVolume } from '../core/calc.js';
 import { Header, fmt } from './components.js';
+import { displayName } from '../core/equipment.js';
 import { SessionEditor } from './workout.js';
 
 const byDateDesc = (a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0);
@@ -35,7 +36,7 @@ export function HistoryScreen() {
           <div class="muted">Cycle ${c}${program && c === program.cycleCount ? html` <span class="pill deload">Deload</span>` : ''}</div>
           ${list.filter(s => s.cycle === c).map(s => html`<div class="list-row tap" onClick=${() => setOpenId(s.id)}>
             <div class="grow"><div>${dayName(s)}${s.isDeload ? html`<span class="pill deload">Deload</span>` : ''}</div>
-              <div class="muted">${fmtDate(s.date)} · ${s.entries.map(e => exercisesById[e.exerciseId]?.name ?? 'Unknown').join(', ') || 'nothing logged'}</div></div>
+              <div class="muted">${fmtDate(s.date)} · ${s.entries.map(e => (exercisesById[e.exerciseId] ? displayName(exercisesById[e.exerciseId]) : 'Unknown')).join(', ') || 'nothing logged'}</div></div>
             <span class="muted">${fmt(sessionVolume(s, exercisesById))} lb ›</span>
           </div>`)}
         </div>`)}

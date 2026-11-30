@@ -8,6 +8,7 @@ import { sessionVolume, isWorking } from '../core/calc.js';
 import { completeSession } from '../core/program.js';
 import { blankSet, cleanEntries } from '../core/session.js';
 import { Button, Header, NumberInput, fmt } from './components.js';
+import { displayName } from '../core/equipment.js';
 import { ExercisePicker } from './exercises.js';
 
 const nowIso = () => new Date().toISOString();
@@ -67,7 +68,7 @@ function ExerciseCard({ entry, index, session, ctx, onEntry, onRemove }) {
   });
 
   return html`<div class="card">
-    <div class="row"><h3 class="grow">${ex?.name ?? 'Unknown exercise'} <span class="muted" style="font-weight:400">${ex?.primaryMuscle ?? ''}</span></h3>
+    <div class="row"><h3 class="grow">${ex ? displayName(ex) : 'Unknown exercise'} <span class="muted" style="font-weight:400">${ex?.primaryMuscle ?? ''}</span></h3>
       <button class="del" onClick=${onRemove}>Remove</button></div>
     ${ex?.isBodyweight && html`<div class="muted">Weight = added lb${settings.bodyweight == null ? '' : ` · bodyweight ${settings.bodyweight} lb`}</div>`}
     ${ex?.isBodyweight && settings.bodyweight == null && html`<div class="warn">Set your bodyweight in Settings</div>`}
@@ -131,7 +132,7 @@ export function SessionEditor({ sessionId, mode, onFinish, onBack }) {
     <//>
     ${session.entries.map((entry, i) => html`<${ExerciseCard} key=${entry.exerciseId} entry=${entry} index=${i} session=${session} ctx=${ctx}
       onEntry=${ne => setEntries(session.entries.map((e, k) => (k === i ? ne : e)))}
-      onRemove=${() => confirm(`Remove ${exercisesById[entry.exerciseId]?.name ?? 'this exercise'} from this workout?`) && setEntries(session.entries.filter((_, k) => k !== i))} />`)}
+      onRemove=${() => confirm(`Remove ${exercisesById[entry.exerciseId] ? displayName(exercisesById[entry.exerciseId]) : 'this exercise'} from this workout?`) && setEntries(session.entries.filter((_, k) => k !== i))} />`)}
     <${Button} kind="ghost" class="block" onClick=${() => setPicking(true)}>+ Exercise<//>
     ${mode === 'live'
       ? html`<${Button} class="block" onClick=${finish}>Finish workout<//>`

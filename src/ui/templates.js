@@ -3,6 +3,7 @@ import { html, useState } from '../../vendor/preact-htm.js';
 import { useData } from '../data/store.js';
 import { uid } from '../core/ids.js';
 import { Button, Header, Stepper, Card } from './components.js';
+import { displayName } from '../core/equipment.js';
 import { ExercisePicker, ExerciseLibrary } from './exercises.js';
 
 const MIN_CYCLES = 6, MAX_CYCLES = 12;
@@ -30,7 +31,7 @@ function DayEditor({ day, onChange, onMove, onDelete, exercisesById, first, last
       ? html`<div class="muted" style="margin-top:8px">Rest day</div>`
       : html`<div style="margin-top:6px">
           ${day.exercises.map((x, i) => html`<div class="list-row">
-            <div class="grow">${exercisesById[x.exerciseId]?.name ?? 'Unknown exercise'}
+            <div class="grow">${(exercisesById[x.exerciseId] ? displayName(exercisesById[x.exerciseId]) : 'Unknown exercise')}
               <div class="muted">${x.defaultSets} sets to start</div></div>
             <${Stepper} label="Default sets" value=${x.defaultSets} min=${1} max=${10}
               onChange=${v => setEx(day.exercises.map((y, k) => (k === i ? { ...y, defaultSets: v } : y)))} />

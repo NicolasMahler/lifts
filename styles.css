@@ -100,3 +100,8 @@ label.field > span { display: block; font-size: 13px; color: var(--muted); margi
 .error { color: var(--danger); font-size: 14px; margin-top: 6px; }
 
 .save-error { position: sticky; top: 0; z-index: 30; background: #4a1f1c; color: #ffd7d4; padding: calc(8px + env(safe-area-inset-top)) 14px 8px; font-size: 14px; display: flex; align-items: center; justify-content: space-between; }
+
+.opt-row { display: flex; align-items: stretch; gap: 8px; margin-top: 8px; }
+.opt-row .opt { margin-top: 0; flex: 1; }
+.copy-btn { flex: none; width: 48px; min-height: 44px; border: 0; border-radius: 12px; background: #2a3039; color: var(--accent-text); font-size: 20px; cursor: pointer; }
+.list-row .copy-btn { background: var(--card2); }

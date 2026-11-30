@@ -4,6 +4,7 @@ import { useData } from '../data/store.js';
 import { exerciseSeries, muscleSeries, workoutSeries } from '../core/stats.js';
 import { MUSCLES } from '../core/seed.js';
 import { Header, fmt } from './components.js';
+import { displayName } from '../core/equipment.js';
 
 const C = { line: '#5aa9ff', deload: '#7cc8ff', best: '#ffc94d', grid: '#2a2f37', text: '#8a919c' };
 const shortDate = (iso) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
@@ -64,7 +65,7 @@ function ExerciseView() {
   const { sessions, exercises, exercisesById } = useData();
   const withHistory = useMemo(() => exercises
     .filter(e => exerciseSeries(sessions, e.id, exercisesById).length)
-    .sort((a, b) => a.name.localeCompare(b.name)), [sessions, exercises, exercisesById]);
+    .sort((a, b) => displayName(a).localeCompare(displayName(b))), [sessions, exercises, exercisesById]);
   const [id, setId] = useState(null);
   const [metric, setMetric] = useState('Est. 1RM');
   const exId = id && withHistory.some(e => e.id === id) ? id : withHistory[0]?.id;
@@ -85,7 +86,7 @@ function ExerciseView() {
 
   return html`<div class="card">
     <select value=${exId} onChange=${e => setId(e.currentTarget.value)}>
-      ${withHistory.map(e => html`<option value=${e.id}>${e.name}</option>`)}
+      ${withHistory.map(e => html`<option value=${e.id}>${displayName(e)}</option>`)}
     </select>
     ${latest && html`<div class="muted" style="margin-top:8px">Est. 1RM · <b style="color:var(--text)">${fmt(latest.e1rm)} lb</b>
       ${latest.e1rm === bestE1rm && series.filter(p => !p.isDeload && p.e1rm != null).length > 1 ? html`<span class="pill pr">Best</span>` : ''}</div>`}
