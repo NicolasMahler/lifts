@@ -106,3 +106,25 @@ label.field > span { display: block; font-size: 13px; color: var(--muted); margi
 .copy-btn { flex: none; width: 48px; min-height: 44px; border: 0; border-radius: 12px; background: #2a3039; color: var(--accent-text); font-size: 20px; cursor: pointer; }
 .list-row .copy-btn { background: var(--card2); }
 .opt:disabled { opacity: .55; cursor: default; }
+
+/* Custom dropdown: field + floating card */
+.dd { position: relative; width: 100%; }
+.dd-field { display: flex; align-items: center; width: 100%; height: 44px; padding: 0 12px; border: 0; border-radius: 10px;
+  background: var(--card2); text-align: left; cursor: pointer; }
+.dd-field.open { outline: 2px solid var(--accent); }
+.dd-value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dd-chev { color: var(--muted); flex: none; margin-left: 8px; transition: transform .15s; }
+.dd-field.open .dd-chev { transform: rotate(180deg); color: var(--accent-text); }
+.dd-backdrop { position: fixed; inset: 0; z-index: 39; }
+.dd-card { position: fixed; z-index: 40; overflow-y: auto; overscroll-behavior: contain; padding: 6px;
+  background: #262c35; border: 1px solid #343b46; border-radius: 14px; box-shadow: 0 12px 32px rgba(0, 0, 0, .55); }
+.dd-card.below { animation: dd-in-below .14s ease-out; }
+.dd-card.above { animation: dd-in-above .14s ease-out; }
+@keyframes dd-in-below { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@keyframes dd-in-above { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.dd-opt { display: flex; align-items: center; width: 100%; min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px;
+  background: none; text-align: left; cursor: pointer; }
+.dd-opt span:first-child { flex: 1; }
+.dd-opt:active { background: #2f3640; }
+.dd-opt.on { background: rgba(47, 128, 237, .18); color: var(--accent-text); font-weight: 600; }
+.dd-check { color: var(--accent-text); font-weight: 700; }

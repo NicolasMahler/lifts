@@ -4,7 +4,7 @@ import { useData } from '../data/store.js';
 import { MUSCLES } from '../core/seed.js';
 import { uid } from '../core/ids.js';
 import { EQUIPMENT, ATTACHMENTS, normalizeExercise, displayName, isDuplicate, copyExercise } from '../core/equipment.js';
-import { Sheet, Button, Header } from './components.js';
+import { Sheet, Button, Header, Dropdown } from './components.js';
 
 const byDisplayName = (a, b) => displayName(a).localeCompare(displayName(b));
 const searchText = (e) => {
@@ -46,26 +46,20 @@ export function ExerciseEditor({ exercise, isCopy = false, onDone }) {
       <input class="text" value=${draft.name} onInput=${e => set({ name: e.currentTarget.value })} placeholder="e.g. Landmine Press" />
     </label>
     <div class="row field">
-      <label class="grow"><span class="muted" style="display:block;font-size:13px;margin-bottom:4px">Equipment</span>
-        <select value=${draft.equipment} onChange=${e => set({ equipment: e.currentTarget.value })}>
-          ${EQUIPMENT.map(x => html`<option value=${x}>${x}</option>`)}
-        </select>
-      </label>
-      ${draft.equipment === 'Cable' && html`<label class="grow"><span class="muted" style="display:block;font-size:13px;margin-bottom:4px">Attachment</span>
-        <select value=${draft.attachment} onChange=${e => set({ attachment: e.currentTarget.value })}>
-          ${ATTACHMENTS.map(x => html`<option value=${x}>${x}</option>`)}
-        </select>
-      </label>`}
+      <div class="grow"><span class="muted" style="display:block;font-size:13px;margin-bottom:4px">Equipment</span>
+        <${Dropdown} label="Equipment" value=${draft.equipment} options=${EQUIPMENT} onChange=${v => set({ equipment: v })} />
+      </div>
+      ${draft.equipment === 'Cable' && html`<div class="grow"><span class="muted" style="display:block;font-size:13px;margin-bottom:4px">Attachment</span>
+        <${Dropdown} label="Attachment" value=${draft.attachment} options=${ATTACHMENTS} onChange=${v => set({ attachment: v })} />
+      </div>`}
     </div>
     ${draft.equipment === 'Bodyweight' && html`<div class="muted">Weight you log = added lb on top of your bodyweight.</div>`}
-    <label class="field" style="margin-top:10px"><span>Primary muscle (100% credit)</span>
-      <select value=${draft.primaryMuscle} onChange=${e => set({
-        primaryMuscle: e.currentTarget.value,
-        secondaryMuscles: draft.secondaryMuscles.filter(m => m !== e.currentTarget.value),
-      })}>
-        ${MUSCLES.map(m => html`<option value=${m}>${m}</option>`)}
-      </select>
-    </label>
+    <div class="field" style="margin-top:10px"><span class="muted" style="display:block;font-size:13px;margin-bottom:4px">Primary muscle (100% credit)</span>
+      <${Dropdown} label="Primary muscle" value=${draft.primaryMuscle} options=${MUSCLES} onChange=${v => set({
+        primaryMuscle: v,
+        secondaryMuscles: draft.secondaryMuscles.filter(m => m !== v),
+      })} />
+    </div>
     <div class="field"><span class="muted">Secondary muscles (50% credit)</span>
       <div>${MUSCLES.filter(m => m !== draft.primaryMuscle).map(m => html`
         <button class="chip ${draft.secondaryMuscles.includes(m) ? 'on' : ''}" onClick=${() => toggleSecondary(m)}>${m}</button>`)}

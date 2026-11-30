@@ -2,7 +2,7 @@
 import { html, useState, useMemo, useRef, useEffect } from '../../vendor/preact-htm.js';
 import { useData } from '../data/store.js';
 import { exerciseSeries, muscleSeries, workoutSeries, exercisesWithData, musclesWithData, exerciseMetrics } from '../core/stats.js';
-import { Header, fmt } from './components.js';
+import { Header, fmt, Dropdown } from './components.js';
 import { displayName } from '../core/equipment.js';
 
 const C = { line: '#5aa9ff', deload: '#7cc8ff', best: '#ffc94d', grid: '#2a2f37', text: '#8a919c' };
@@ -86,9 +86,7 @@ function ExerciseView() {
   const bestE1rm = Math.max(...series.filter(p => !p.isDeload && p.e1rm != null).map(p => p.e1rm), 0);
 
   return html`<div class="card">
-    <select value=${exId} onChange=${e => setId(e.currentTarget.value)}>
-      ${withHistory.map(e => html`<option value=${e.id}>${displayName(e)}</option>`)}
-    </select>
+    <${Dropdown} label="Exercise" value=${exId} options=${withHistory.map(e => ({ value: e.id, label: displayName(e) }))} onChange=${setId} />
     ${latest && html`<div class="muted" style="margin-top:8px">Est. 1RM · <b style="color:var(--text)">${fmt(latest.e1rm)} lb</b>
       ${latest.e1rm === bestE1rm && series.filter(p => !p.isDeload && p.e1rm != null).length > 1 ? html`<span class="pill pr">Best</span>` : ''}</div>`}
     ${!available.includes('Est. 1RM') && html`<div class="muted" style="margin-top:8px">Est. 1RM needs sets of 12 reps or fewer, so it isn't shown for this exercise.</div>`}
@@ -116,9 +114,7 @@ function MuscleView() {
   }, [series, programs]);
   if (!options.length) return html`<${Empty} />`;
   return html`<div class="card">
-    <select value=${muscle} onChange=${e => setMuscle(e.currentTarget.value)}>
-      ${options.map(m => html`<option value=${m}>${m}</option>`)}
-    </select>
+    <${Dropdown} label="Muscle" value=${muscle} options=${options} onChange=${setMuscle} />
     <div class="muted" style="margin-top:8px">Volume per cycle (primary 100%, secondary 50%)</div>
     ${series.length ? html`<${ChartView} type="bar" points=${points} unit="lb" />` : html`<${Empty} />`}
   </div>`;

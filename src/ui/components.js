@@ -1,5 +1,66 @@
 // Shared UI building blocks.
-import { html } from '../../vendor/preact-htm.js';
+import { html, useState, useRef, useLayoutEffect, useEffect } from '../../vendor/preact-htm.js';
+import { dropdownPlacement } from './placement.js';
+
+// Custom dropdown: tapping the field opens a card just below it (or above, near the
+// bottom of the screen). options: strings or { value, label }.
+export function Dropdown({ value, options, onChange, label, class: cls = '' }) {
+  const [open, setOpen] = useState(false);
+  const [pos, setPos] = useState(null);
+  const fieldRef = useRef(null);
+  const listRef = useRef(null);
+  const items = options.map(o => (typeof o === 'string' ? { value: o, label: o } : o));
+  const current = items.find(o => o.value === value);
+
+  // Measure once the list exists, then place it and scroll the current choice into view.
+  useLayoutEffect(() => {
+    if (!open || !fieldRef.current || !listRef.current) return;
+    const r = fieldRef.current.getBoundingClientRect();
+    const tabbar = document.querySelector('.tabbar')?.getBoundingClientRect().height ?? 0;
+    const p = dropdownPlacement({ top: r.top, bottom: r.bottom }, listRef.current.scrollHeight,
+      { viewportHeight: window.innerHeight, bottomInset: tabbar });
+    setPos({ ...p, left: r.left, width: r.width });
+  }, [open]);
+  useLayoutEffect(() => {
+    if (open && pos) listRef.current?.querySelector('.dd-opt.on')?.scrollIntoView({ block: 'nearest' });
+  }, [open, pos]);
+
+  // Close on Escape, and on scroll/resize (the card is pinned to where the field was).
+  useEffect(() => {
+    if (!open) return;
+    const close = () => setOpen(false);
+    const onKey = (e) => { if (e.key === 'Escape') close(); };
+    // Scrolling the card's own list is fine; scrolling the page behind it closes it.
+    const onScroll = (e) => { if (!listRef.current?.contains(e.target)) close(); };
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('resize', close);
+    document.addEventListener('scroll', onScroll, true);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('resize', close);
+      document.removeEventListener('scroll', onScroll, true);
+    };
+  }, [open]);
+
+  const pick = (v) => { setOpen(false); setPos(null); if (v !== value) onChange(v); };
+  const style = pos
+    ? `top:${pos.top}px;left:${pos.left}px;width:${pos.width}px;max-height:${pos.maxHeight}px`
+    : 'visibility:hidden;top:0;left:0';
+
+  return html`<div class="dd ${cls}">
+    <button type="button" class="dd-field ${open ? 'open' : ''}" ref=${fieldRef} aria-label=${label}
+      aria-haspopup="listbox" aria-expanded=${open} onClick=${() => { setPos(null); setOpen(o => !o); }}>
+      <span class="dd-value">${current?.label ?? ''}</span><svg class="dd-chev" aria-hidden="true" viewBox="0 0 12 8" width="12" height="8"><path d="M1 1.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    ${open && html`<div class="dd-backdrop" onClick=${() => setOpen(false)}></div>
+      <div class="dd-card ${pos?.side ?? ''}" role="listbox" aria-label=${label} ref=${listRef} style=${style}>
+        ${items.map(o => html`<button type="button" role="option" aria-selected=${o.value === value}
+          class="dd-opt ${o.value === value ? 'on' : ''}" onClick=${() => pick(o.value)}>
+          <span>${o.label}</span>${o.value === value && html`<span class="dd-check">✓</span>`}
+        </button>`)}
+      </div>`}
+  </div>`;
+}
 
 export const TABS = ['Today', 'History', 'Progress', 'Templates', 'Settings'];
 
