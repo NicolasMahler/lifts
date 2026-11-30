@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MUSCLES, STARTER_EXERCISES, DEFAULT_SETTINGS } from '../src/core/seed.js';
+import { MUSCLES, STARTER_EXERCISES, DEFAULT_SETTINGS, backfillStarters } from '../src/core/seed.js';
+import { EQUIPMENT, ATTACHMENTS } from '../src/core/equipment.js';
 
 test('there are exactly the 16 muscles from the spec', () => {
   assert.deepEqual(MUSCLES, ['Chest', 'Front Delts', 'Side Delts', 'Rear Delts', 'Lats/Upper Back', 'Traps', 'Lower Back',
@@ -29,4 +30,34 @@ test('starter bodyweight exercises are flagged', () => {
 
 test('default settings match the spec', () => {
   assert.deepEqual(DEFAULT_SETTINGS, { bodyweight: null, deloadWeightPct: 80, deloadSetFraction: 2 / 3, rpeEnabled: false, lastBackupAt: null });
+});
+
+test('every starter has consistent equipment and attachment', () => {
+  for (const ex of STARTER_EXERCISES) {
+    assert.ok(EQUIPMENT.includes(ex.equipment), `${ex.id} equipment`);
+    if (ex.equipment === 'Cable') assert.ok(ATTACHMENTS.includes(ex.attachment), `${ex.id} attachment`);
+    else assert.equal(ex.attachment, null, `${ex.id} attachment`);
+    assert.equal(ex.isBodyweight, ex.equipment === 'Bodyweight', `${ex.id} bodyweight`);
+  }
+});
+
+test('face pull starts as a rope cable exercise', () => {
+  const fp = STARTER_EXERCISES.find(e => e.id === 'face-pull');
+  assert.equal(fp.equipment, 'Cable');
+  assert.equal(fp.attachment, 'Rope');
+});
+
+test('backfill fills missing equipment but keeps the owner edits', () => {
+  const edited = { id: 'face-pull', name: 'Face Pull (high)', primaryMuscle: 'Rear Delts', secondaryMuscles: [], isBodyweight: false, archived: false };
+  const out = backfillStarters([edited], STARTER_EXERCISES);
+  assert.equal(out.length, 1);
+  assert.equal(out[0].name, 'Face Pull (high)');
+  assert.equal(out[0].equipment, 'Cable');
+  assert.equal(out[0].attachment, 'Rope');
+});
+
+test('backfill skips exercises that already have equipment, and custom ones', () => {
+  const done = { id: 'face-pull', name: 'Face Pull', equipment: 'Machine', attachment: null, isBodyweight: false };
+  const custom = { id: 'my-thing', name: 'Landmine Press', isBodyweight: false };
+  assert.deepEqual(backfillStarters([done, custom], STARTER_EXERCISES), []);
 });

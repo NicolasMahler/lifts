@@ -8,7 +8,27 @@ export const MUSCLES = [
 const ex = (id, name, primaryMuscle, secondaryMuscles = [], isBodyweight = false) =>
   ({ id, name, primaryMuscle, secondaryMuscles, isBodyweight, archived: false });
 
-export const STARTER_EXERCISES = [
+// Equipment per starter id; cable entries carry their default attachment.
+const BARBELL = ['bench-press', 'incline-bench-press', 'overhead-press', 'barbell-row', 'deadlift', 'barbell-curl',
+  'skull-crusher', 'close-grip-bench', 'back-squat', 'front-squat', 'romanian-deadlift', 'hip-thrust', 'shrug'];
+const DUMBBELL = ['db-bench-press', 'incline-db-press', 'db-shoulder-press', 'lateral-raise', 'rear-delt-fly', 'db-row',
+  'db-curl', 'hammer-curl', 'bulgarian-split-squat'];
+const MACHINE = ['machine-chest-press', 'chest-supported-row', 'leg-press', 'leg-extension', 'lying-leg-curl',
+  'seated-leg-curl', 'adductor-machine', 'standing-calf-raise', 'seated-calf-raise', 'back-extension'];
+const CABLE = {
+  'triceps-pushdown': 'Straight bar', 'overhead-triceps-extension': 'Rope', 'face-pull': 'Rope', 'cable-crunch': 'Rope',
+  'seated-cable-row': 'V-handle', 'lat-pulldown': 'Lat bar', 'cable-fly': 'Single handle', 'cable-lateral-raise': 'Single handle',
+};
+
+function equipmentFor(e) {
+  if (e.id in CABLE) return { equipment: 'Cable', attachment: CABLE[e.id] };
+  if (BARBELL.includes(e.id)) return { equipment: 'Barbell', attachment: null };
+  if (DUMBBELL.includes(e.id)) return { equipment: 'Dumbbell', attachment: null };
+  if (MACHINE.includes(e.id)) return { equipment: 'Machine', attachment: null };
+  return { equipment: e.isBodyweight ? 'Bodyweight' : 'Other', attachment: null };
+}
+
+const BASE_EXERCISES = [
   // Chest
   ex('bench-press', 'Bench Press', 'Chest', ['Triceps', 'Front Delts']),
   ex('incline-bench-press', 'Incline Bench Press', 'Chest', ['Front Delts', 'Triceps']),
@@ -61,6 +81,17 @@ export const STARTER_EXERCISES = [
   ex('hanging-leg-raise', 'Hanging Leg Raise', 'Abs', [], true),
   ex('cable-crunch', 'Cable Crunch', 'Abs'),
 ];
+
+export const STARTER_EXERCISES = BASE_EXERCISES.map(e => ({ ...e, ...equipmentFor(e) }));
+
+// Starters seeded before equipment existed: add equipment/attachment where missing.
+// Returns only the records that need saving; never touches any other field.
+export function backfillStarters(existing, starters) {
+  const byId = Object.fromEntries(starters.map(s => [s.id, s]));
+  return existing
+    .filter(e => byId[e.id] && !('equipment' in e))
+    .map(e => ({ ...e, equipment: byId[e.id].equipment, attachment: byId[e.id].attachment }));
+}
 
 export const DEFAULT_SETTINGS = {
   bodyweight: null,

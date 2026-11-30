@@ -3,6 +3,7 @@
 // rejects to the caller; it never unmounts the screen the user is on.
 import { html, createContext, useContext, useEffect, useMemo, useState, useCallback } from '../../vendor/preact-htm.js';
 import * as db from './db.js';
+import { STARTER_EXERCISES, backfillStarters } from '../core/seed.js';
 
 const DataContext = createContext(null);
 let queue = Promise.resolve();
@@ -16,9 +17,14 @@ const upsert = (list, obj) => {
 };
 
 async function loadAll() {
-  const [exercises, templates, programs, sessions, settings] = await Promise.all([
+  const [loaded, templates, programs, sessions, settings] = await Promise.all([
     db.getAll('exercises'), db.getAll('templates'), db.getAll('programs'), db.getAll('sessions'), db.getSettings(),
   ]);
+  // One-time fill of equipment on starters seeded before equipment existed.
+  const filled = backfillStarters(loaded, STARTER_EXERCISES);
+  for (const e of filled) await db.put('exercises', e);
+  const byId = Object.fromEntries(filled.map(e => [e.id, e]));
+  const exercises = loaded.map(e => byId[e.id] ?? e);
   return { exercises, templates, programs, sessions, settings };
 }
 
