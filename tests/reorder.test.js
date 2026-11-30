@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dragTarget, dragShift, dropOffset, moveItem } from '../src/ui/reorder.js';
+import { dragTarget, dragShift, dropOffset, moveItem, slotFor, shiftFor, dropOffsetFor } from '../src/ui/reorder.js';
 
 const H = 56; // row height
 
@@ -39,4 +39,37 @@ test('a dropped row starts where the finger let go, relative to its new slot', (
   assert.equal(dropOffset({ from: 1, to: 2, dy: 40, rowHeight: H }), -16);
   // let go without moving a slot: glides back from where it was
   assert.equal(dropOffset({ from: 2, to: 2, dy: 20, rowHeight: H }), 20);
+});
+
+// --- rows of different heights (a long exercise name wraps) ---
+
+test('slotFor: equal rows behave like before (half a row moves one slot)', () => {
+  const hs = [56, 56, 56, 56, 56];
+  assert.equal(slotFor({ heights: hs, from: 2, dy: 20 }), 2);
+  assert.equal(slotFor({ heights: hs, from: 2, dy: 30 }), 3);
+  assert.equal(slotFor({ heights: hs, from: 2, dy: -30 }), 1);
+  assert.equal(slotFor({ heights: hs, from: 1, dy: 500 }), 4);
+  assert.equal(slotFor({ heights: hs, from: 1, dy: -500 }), 0);
+});
+
+test('slotFor: tall rows take more dragging to pass', () => {
+  // 60px row dragged down over two 85px rows: needs to pass each one's middle
+  const hs = [60, 85, 85];
+  assert.equal(slotFor({ heights: hs, from: 0, dy: 40 }), 0);  // bottom edge at 100 < 102.5
+  assert.equal(slotFor({ heights: hs, from: 0, dy: 45 }), 1);  // 105 > 102.5
+  assert.equal(slotFor({ heights: hs, from: 0, dy: 120 }), 1); // 180 < 187.5
+  assert.equal(slotFor({ heights: hs, from: 0, dy: 130 }), 2);
+});
+
+test('shiftFor: rows in between move by the dragged row\'s height', () => {
+  assert.deepEqual([0, 1, 2].map(i => shiftFor(i, 0, 2, 60)), [0, -60, -60]);
+  assert.deepEqual([0, 1, 2].map(i => shiftFor(i, 2, 0, 85)), [85, 85, 0]);
+});
+
+test('dropOffsetFor: measures the real distance to the new slot', () => {
+  const hs = [60, 85, 85];
+  // moved down past both 85px rows by 175px: new slot is 170px lower → starts 5px below it
+  assert.equal(dropOffsetFor({ heights: hs, from: 0, to: 2, dy: 175 }), 5);
+  // moved up from slot 2 to 0 by -150: new slot is 145px higher → starts 5px above it
+  assert.equal(dropOffsetFor({ heights: hs, from: 2, to: 0, dy: -150 }), -5);
 });

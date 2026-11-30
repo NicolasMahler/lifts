@@ -26,3 +26,28 @@ export function moveItem(list, from, to) {
 export function dropOffset({ from, to, dy, rowHeight }) {
   return dy - (to - from) * rowHeight;
 }
+
+// ---- Rows of different heights (heights[k] = row k's height, rows stacked with no gaps) ----
+
+// Slot the dragged row lands in: it passes a neighbour once its leading edge crosses the
+// neighbour's middle (for equal rows: half a row, as dragTarget).
+export function slotFor({ heights, from, dy }) {
+  const tops = [];
+  heights.reduce((y, h, k) => { tops[k] = y; return y + h; }, 0);
+  const top = tops[from] + dy, bottom = top + heights[from];
+  let to = from;
+  for (let k = from + 1; k < heights.length && bottom > tops[k] + heights[k] / 2; k++) to = k;
+  for (let k = from - 1; k >= 0 && top < tops[k] + heights[k] / 2; k--) to = k;
+  return to;
+}
+
+// How far row i slides to make room while row `from` (draggedHeight tall) hovers over `to`.
+export const shiftFor = (i, from, to, draggedHeight) => dragShift(i, from, to, draggedHeight);
+
+// Dropped row's offset from its new slot when the finger lifts (glides from there to 0).
+export function dropOffsetFor({ heights, from, to, dy }) {
+  let moved = 0;
+  for (let k = from + 1; k <= to; k++) moved += heights[k];
+  for (let k = to; k < from; k++) moved -= heights[k];
+  return dy - moved;
+}

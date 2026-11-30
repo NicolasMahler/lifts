@@ -26,7 +26,10 @@ const move = (list, i, d) => {
 function DayEditor({ day, index, onChange, onMove, onDelete, onAddExercise, exercisesById, first, last }) {
   const setEx = (exercises) => onChange({ ...day, exercises });
   // Exercises reorder by dragging their handle, like the Reorder days sheet (dragList.js).
-  const dl = useDragReorder({ ids: day.exercises.map(x => x.exerciseId), rowSelector: '.ex-drag-row',
+  // Row ids: the exercise id, made unique if a day somehow lists one twice (old backups).
+  const seen = {};
+  const exIds = day.exercises.map(x => { seen[x.exerciseId] = (seen[x.exerciseId] ?? 0) + 1; return seen[x.exerciseId] > 1 ? `${x.exerciseId}#${seen[x.exerciseId]}` : x.exerciseId; });
+  const dl = useDragReorder({ ids: exIds, rowSelector: '.ex-drag-row',
     onMove: (from, to) => setEx(moveItem(day.exercises, from, to)) });
   return html`<div class="day-card">
     <div class="day-card-head">
@@ -44,7 +47,7 @@ function DayEditor({ day, index, onChange, onMove, onDelete, onAddExercise, exer
           ${day.exercises.map((x, i) => {
             const r = dl.row(i);
             const name = exercisesById[x.exerciseId] ? displayName(exercisesById[x.exerciseId]) : 'Unknown exercise';
-            return html`<div class="list-row ex-drag-row ${r.cls}" key=${x.exerciseId} data-id=${x.exerciseId} style=${r.style}>
+            return html`<div class="list-row ex-drag-row ${r.cls}" key=${exIds[i]} data-id=${exIds[i]} style=${r.style}>
             <div class="grow">${name}
               <div class="muted">${x.defaultSets} sets to start</div></div>
             <${Stepper} label="Default sets" value=${x.defaultSets} min=${1} max=${10}

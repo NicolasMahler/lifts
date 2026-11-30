@@ -282,6 +282,7 @@ label.setting-row { cursor: pointer; }
 .ex-drag-list { user-select: none; -webkit-user-select: none; }
 .ex-drag-row { position: relative; background: var(--bg); transition: transform .18s ease; }
 .ex-drag-row .handle { width: 36px; }
+.ex-drag-row:last-child { border-bottom: 1px solid var(--faint); } /* keep the divider above + Exercise */
 .ex-drag-row.lifted { z-index: 2; transition: none; outline: 1px solid var(--fg); outline-offset: 6px; box-shadow: 0 14px 30px rgba(0, 0, 0, .75); }
 .ex-drag-row.lifted .handle { color: var(--fg); cursor: grabbing; }
 .ex-drag-row.dropping { transition: transform .18s ease, box-shadow .18s ease; box-shadow: none; }
