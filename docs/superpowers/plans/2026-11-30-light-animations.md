@@ -38,7 +38,7 @@ Deliberately **not** animated: Progress charts (instant is better for reading nu
 ## Phases (each published and checked on the iPhone before the next)
 1. **Foundation + press feedback** — motion tokens (`--dur-fast/-base`, `--ease-out`, `--ease-pop`) in `styles.css`, the reduced-motion rule, #1, #9, and the ✓ pop from #3 (done via the press/release spring, so already-ticked sets don't pop when a workout opens). **Built 2026-11-30.** The PR-tag fade from #3 stays in phase 3.
 2. **Sheets** — #2. **Built 2026-11-30 (st-v19).** Change `Sheet` (`src/ui/components.js`) to keep rendering for the exit animation, then unmount. Check: ExercisePicker, ReorderSheet (mounted only while open — make sure Done/Cancel still apply immediately), Swap/Skip on Today, exercise editor.
-3. **Workout feel** — #3, #7 for set rows and exercise cards. Must not shift rows under the finger.
+3. **Workout feel** — #3, #7 for set rows and exercise cards. Must not shift rows under the finger. **Built 2026-11-30 (st-v20).**
 4. **Navigation** — #5, #6, #4, #8. A small `ScreenTransition` wrapper keyed by tab/screen in `src/app.js`; direction from "deeper" vs "back".
 
 ## How each phase gets checked
