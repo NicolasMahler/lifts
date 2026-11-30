@@ -20,8 +20,7 @@ const move = (list, i, d) => {
   return next;
 };
 
-function DayEditor({ day, index, onChange, onDelete, exercisesById }) {
-  const [picking, setPicking] = useState(false);
+function DayEditor({ day, index, onChange, onDelete, onAddExercise, exercisesById }) {
   const setEx = (exercises) => onChange({ ...day, exercises });
   return html`<div class="day-card">
     <div class="day-card-head">
@@ -40,12 +39,9 @@ function DayEditor({ day, index, onChange, onDelete, exercisesById }) {
             <button class="btn ghost sm" disabled=${i === 0} onClick=${() => setEx(move(day.exercises, i, -1))} aria-label="Move exercise up">↑</button>
             <button class="del" onClick=${() => setEx(day.exercises.filter((_, k) => k !== i))} aria-label="Remove exercise">✕</button>
           </div>`)}
-          <button class="btn link" onClick=${() => setPicking(true)}>+ Exercise</button>
+          <button class="btn link" onClick=${onAddExercise}>+ Exercise</button>
         </div>`}
     <div><button class="btn link" style="color:var(--danger)" onClick=${onDelete}>Delete day</button></div>
-    <${ExercisePicker} open=${picking} onClose=${() => setPicking(false)}
-      exclude=${day.exercises.map(x => x.exerciseId)}
-      onPick=${ex => { setEx([...day.exercises, { exerciseId: ex.id, defaultSets: 3 }]); setPicking(false); }} />
   </div>`;
 }
 
@@ -60,6 +56,9 @@ function DayCarousel({ days, setDays, exercisesById, focusId, onFocused, activeI
   const [active, setActive] = useState(0);
   const [drag, setDrag] = useState(0);
   const [height, setHeight] = useState(null);
+  // The exercise picker lives outside the moving rail: a CSS transform on an ancestor would
+  // trap its full-screen sheet inside the day card.
+  const [pickingFor, setPickingFor] = useState(null);
   const last = Math.max(0, days.length - 1);
   const idx = Math.min(active, last);
   const goTo = (i) => setActive(Math.max(0, Math.min(last, i)));
@@ -111,6 +110,7 @@ function DayCarousel({ days, setDays, exercisesById, focusId, onFocused, activeI
   if (days.length === 0) return html`<p class="muted">No days yet. Add training and rest days above, in the order you'll do them.</p>`;
 
   const update = (nd) => setDays(days.map(x => (x.id === nd.id ? nd : x)));
+  const picking = days.find(d => d.id === pickingFor);
   const railStyle = `transform:translateX(calc(${-idx * 100}% + ${drag}px));${drag ? 'transition:none' : ''}`;
   return html`<div class="day-carousel">
     <div class="day-strip" ref=${stripRef} role="tablist">
@@ -124,12 +124,15 @@ function DayCarousel({ days, setDays, exercisesById, focusId, onFocused, activeI
       <div class="day-rail" ref=${railRef} style=${railStyle}>
         ${days.map((d, i) => html`<div class="day-slide" key=${d.id} aria-hidden=${i !== idx} inert=${i !== idx}>
           <${DayEditor} day=${d} index=${i} exercisesById=${exercisesById}
-            onChange=${update}
+            onChange=${update} onAddExercise=${() => setPickingFor(d.id)}
             onDelete=${() => { setDays(days.filter(x => x.id !== d.id)); if (i > 0 && i === last) goTo(i - 1); }} />
         </div>`)}
       </div>
     </div>
     <div class="day-dots" aria-hidden="true">${days.map((_, i) => html`<span class=${i === idx ? 'on' : ''}></span>`)}</div>
+    <${ExercisePicker} open=${!!picking} onClose=${() => setPickingFor(null)}
+      exclude=${picking ? picking.exercises.map(x => x.exerciseId) : []}
+      onPick=${ex => { update({ ...picking, exercises: [...picking.exercises, { exerciseId: ex.id, defaultSets: 3 }] }); setPickingFor(null); }} />
   </div>`;
 }
 

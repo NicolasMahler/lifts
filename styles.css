@@ -41,6 +41,7 @@ h2 { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacin
 .btn.danger { color: var(--danger); font-weight: 500; }
 .btn.link { color: var(--fg); min-height: 44px; padding: 0 2px; font-weight: 500; font-size: 14px; text-decoration: underline; text-decoration-color: var(--dim); text-underline-offset: 3px; }
 .btn.sm { min-height: 40px; min-width: 40px; justify-content: center; border: 1px solid var(--rule); font-weight: 500; }
+.btn.primary.sm { padding: 0 14px; } /* e.g. Start on Today; the arrow needs room from the text and edges */
 .btn.block { width: 100%; margin-top: 12px; }
 .btn:disabled { opacity: .35; cursor: default; }
 .row > .btn.grow { flex: 1; }
