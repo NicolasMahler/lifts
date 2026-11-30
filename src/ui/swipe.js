@@ -1,0 +1,22 @@
+// Swipe rules for the template days carousel. Pure, so they can be tested.
+
+const LOCK_PX = 10;        // movement before we decide horizontal vs vertical
+const H_BIAS = 1.5;        // horizontal must clearly beat vertical to count as a swipe
+const MIN_FLICK_PX = 30;   // a flick must still travel this far
+const FLICK_SPEED = 0.5;   // px per ms
+
+// 'x' (carousel swipe), 'y' (page scroll) or null (not decided yet).
+export function swipeAxis(dx, dy) {
+  const ax = Math.abs(dx), ay = Math.abs(dy);
+  if (Math.max(ax, ay) < LOCK_PX) return null;
+  return ax > ay * H_BIAS ? 'x' : 'y';
+}
+
+// How many days to move when the finger lifts: -1, 0 or 1. Never more than one.
+export function swipeStep({ dx, dt, width }) {
+  const ax = Math.abs(dx);
+  const far = ax >= Math.max(60, width * 0.25);
+  const flick = ax >= MIN_FLICK_PX && ax / Math.max(dt, 1) >= FLICK_SPEED;
+  if (!far && !flick) return 0;
+  return dx < 0 ? 1 : -1;
+}

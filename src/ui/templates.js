@@ -5,6 +5,7 @@ import { uid } from '../core/ids.js';
 import { Button, Header, Stepper, Card } from './components.js';
 import { displayName } from '../core/equipment.js';
 import { ExercisePicker, ExerciseLibrary } from './exercises.js';
+import { swipeAxis, swipeStep } from './swipe.js';
 
 const MIN_CYCLES = 6, MAX_CYCLES = 12;
 
@@ -51,23 +52,41 @@ function DayEditor({ day, index, onChange, onMove, onDelete, exercisesById, firs
 }
 
 // Days as a horizontal carousel: swipe left/right between days, or tap a day in the strip.
+// Swipes are handled here (not native scroll-snap) so one swipe moves exactly one day,
+// and only a clearly horizontal drag counts; anything else scrolls the page.
 // The track's height follows the visible day so short days don't leave a gap.
 function DayCarousel({ days, setDays, exercisesById, focusId, onFocused }) {
-  const trackRef = useRef(null);
+  const railRef = useRef(null);
   const stripRef = useRef(null);
+  const touch = useRef(null);
   const [active, setActive] = useState(0);
+  const [drag, setDrag] = useState(0);
   const [height, setHeight] = useState(null);
-  const idx = Math.min(active, Math.max(0, days.length - 1));
+  const last = Math.max(0, days.length - 1);
+  const idx = Math.min(active, last);
+  const goTo = (i) => setActive(Math.max(0, Math.min(last, i)));
 
-  const goTo = (i, smooth = true) => {
-    const el = trackRef.current;
-    if (!el) return;
-    el.scrollTo({ left: i * el.clientWidth, behavior: smooth ? 'smooth' : 'auto' });
-    setActive(i);
+  const onTouchStart = (e) => {
+    const t = e.touches[0];
+    touch.current = { x: t.clientX, y: t.clientY, t: e.timeStamp, axis: null, width: e.currentTarget.clientWidth };
   };
-  const onScroll = () => {
-    const el = trackRef.current;
-    if (el && el.clientWidth) setActive(Math.round(el.scrollLeft / el.clientWidth));
+  const onTouchMove = (e) => {
+    const s = touch.current;
+    if (!s || e.touches.length > 1) return;
+    const dx = e.touches[0].clientX - s.x, dy = e.touches[0].clientY - s.y;
+    if (!s.axis) s.axis = swipeAxis(dx, dy);
+    if (s.axis !== 'x') return;
+    // Resist at the first and last day.
+    const edge = (idx === 0 && dx > 0) || (idx === last && dx < 0);
+    setDrag(edge ? dx / 3 : dx);
+  };
+  const onTouchEnd = (e) => {
+    const s = touch.current;
+    touch.current = null;
+    if (!s || s.axis !== 'x') return;
+    const dx = (e.changedTouches[0]?.clientX ?? s.x) - s.x;
+    goTo(idx + swipeStep({ dx, dt: e.timeStamp - s.t, width: s.width }));
+    setDrag(0);
   };
 
   // Jump to a newly added or moved day.
@@ -80,7 +99,7 @@ function DayCarousel({ days, setDays, exercisesById, focusId, onFocused }) {
 
   // Size the track to the visible slide, and keep its tab in view.
   useLayoutEffect(() => {
-    const slide = trackRef.current?.children[idx];
+    const slide = railRef.current?.children[idx];
     if (!slide) { setHeight(null); return; }
     const measure = () => setHeight(slide.offsetHeight);
     measure();
@@ -93,6 +112,7 @@ function DayCarousel({ days, setDays, exercisesById, focusId, onFocused }) {
   if (days.length === 0) return html`<p class="muted">No days yet. Add training and rest days above, in the order you'll do them.</p>`;
 
   const update = (nd) => setDays(days.map(x => (x.id === nd.id ? nd : x)));
+  const railStyle = `transform:translateX(calc(${-idx * 100}% + ${drag}px));${drag ? 'transition:none' : ''}`;
   return html`<div class="day-carousel">
     <div class="day-strip" ref=${stripRef} role="tablist">
       ${days.map((d, i) => html`<button role="tab" aria-selected=${i === idx}
@@ -100,14 +120,17 @@ function DayCarousel({ days, setDays, exercisesById, focusId, onFocused }) {
         <span class="n">${i + 1}</span>${d.name || (d.isRest ? 'Rest' : 'Untitled')}
       </button>`)}
     </div>
-    <div class="day-track" ref=${trackRef} onScroll=${onScroll} style=${height ? `height:${height}px` : ''}>
-      ${days.map((d, i) => html`<div class="day-slide" key=${d.id}>
-        <${DayEditor} day=${d} index=${i} exercisesById=${exercisesById}
-          first=${i === 0} last=${i === days.length - 1}
-          onChange=${update}
-          onMove=${dir => { setDays(move(days, i, dir)); goTo(Math.max(0, Math.min(days.length - 1, i + dir))); }}
-          onDelete=${() => { setDays(days.filter(x => x.id !== d.id)); if (i > 0 && i >= days.length - 1) goTo(i - 1, false); }} />
-      </div>`)}
+    <div class="day-track" style=${height ? `height:${height}px` : ''}
+      onTouchStart=${onTouchStart} onTouchMove=${onTouchMove} onTouchEnd=${onTouchEnd} onTouchCancel=${onTouchEnd}>
+      <div class="day-rail" ref=${railRef} style=${railStyle}>
+        ${days.map((d, i) => html`<div class="day-slide" key=${d.id} aria-hidden=${i !== idx} inert=${i !== idx}>
+          <${DayEditor} day=${d} index=${i} exercisesById=${exercisesById}
+            first=${i === 0} last=${i === last}
+            onChange=${update}
+            onMove=${dir => { setDays(move(days, i, dir)); goTo(i + dir); }}
+            onDelete=${() => { setDays(days.filter(x => x.id !== d.id)); if (i > 0 && i === last) goTo(i - 1); }} />
+        </div>`)}
+      </div>
     </div>
     <div class="day-dots" aria-hidden="true">${days.map((_, i) => html`<span class=${i === idx ? 'on' : ''}></span>`)}</div>
   </div>`;

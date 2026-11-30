@@ -198,10 +198,9 @@ div.field > span.muted:first-child { display: block; font-size: 10px; text-trans
 .day-tab.rest { font-style: italic; }
 .day-tab.on { color: var(--fg); font-weight: 700; border-bottom-color: var(--accent); }
 .day-tab.on .n { color: var(--accent); }
-.day-track { display: flex; align-items: flex-start; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory;
-  overscroll-behavior-x: contain; scrollbar-width: none; margin: 0 -20px; transition: height .2s ease; }
-.day-track::-webkit-scrollbar { display: none; }
-.day-slide { flex: 0 0 100%; scroll-snap-align: start; scroll-snap-stop: always; padding: 0 20px; }
+.day-track { overflow: hidden; overflow: clip; margin: 0 -20px; touch-action: pan-y; transition: height .2s ease; }
+.day-rail { display: flex; align-items: flex-start; transition: transform .25s ease; }
+.day-slide { flex: 0 0 100%; min-width: 0; padding: 0 20px; }
 .day-card { padding: 10px 0 4px; }
 .day-card-head { display: flex; align-items: center; gap: 8px; }
 .day-name { font-size: 22px; font-weight: 700; letter-spacing: -.02em; }
