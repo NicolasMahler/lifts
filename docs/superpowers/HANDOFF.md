@@ -15,7 +15,7 @@ Mockups (not in git): `.superpowers/designs/alt-designs.html`, `.superpowers/des
 
 Progress (update after each task):
 - [x] Task 1 Themes core
-- [ ] Task 2 Stylesheet + theme switching
+- [x] Task 2 Stylesheet + theme switching
 - [ ] Task 3 Today + Workout markup
 - [ ] Task 4 Colour swap in Settings
 - [ ] Task 5 Full screen pass + review
