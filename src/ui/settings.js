@@ -2,6 +2,7 @@
 import { html, useState } from '../../vendor/preact-htm.js';
 import { useData } from '../data/store.js';
 import { buildExport, parseImport } from '../core/backup.js';
+import { THEMES, themeById } from '../core/themes.js';
 import { Card, Button, Header } from './components.js';
 
 const FRACTIONS = [{ label: '½', value: 1 / 2 }, { label: '⅔', value: 2 / 3 }, { label: '¾', value: 3 / 4 }];
@@ -52,6 +53,7 @@ export function SettingsScreen() {
   const [msg, setMsg] = useState(null);
   const [err, setErr] = useState(null);
   const save = (patch) => actions.saveSettings({ ...settings, ...patch });
+  const current = themeById(settings.theme);
 
   const doExport = async () => {
     setErr(null); setMsg(null);
@@ -84,6 +86,14 @@ export function SettingsScreen() {
 
   return html`<div class="screen">
     <${Header} title="Settings" />
+    <h2>Colour</h2>
+    <div class="swatches" role="radiogroup" aria-label="Colour">
+      ${THEMES.map((t, i) => html`<button type="button" role="radio" aria-checked=${current.id === t.id} aria-label=${t.name}
+        class="swatch ${current.id === t.id ? 'on' : ''}" style=${`--sw-bg:${t.bg};--sw-accent:${t.accent}`}
+        onClick=${() => save({ theme: t.id })}><span>${i + 1}</span></button>`)}
+    </div>
+    <div class="swatch-name">${current.name}</div>
+    <h2>Training</h2>
     <${Card}>
       <label class="field"><span>Bodyweight (lb) — used for bodyweight exercises</span>
         <${CommitNumber} label="Bodyweight" step=${0.5} value=${settings.bodyweight} placeholder="e.g. 180" allowEmpty min=${1} max=${1000}
