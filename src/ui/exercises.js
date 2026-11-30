@@ -90,22 +90,27 @@ export function ExercisePicker({ open, onPick, onClose, exclude = [] }) {
     .sort(byDisplayName), [exercises, q, excludeKey]);
   const close = () => { setQ(''); setEditing(null); onClose(); };
 
-  return html`<${Sheet} open=${open} onClose=${close}>
+  // Fixed-height sheet: title and search stay put at the top while the list below filters,
+  // so typing never shrinks the sheet down behind the keyboard.
+  return html`<${Sheet} open=${open} onClose=${close} class="tall">
     ${editing
-      ? html`<${ExerciseEditor} key=${editing.record?.id ?? 'new'} exercise=${editing.record} isCopy=${editing.isCopy}
-          onDone=${(ex) => { setEditing(null); if (ex) { setQ(''); onPick(ex); } }} />`
-      : html`<div>
-          <div class="title">Add exercise</div>
+      ? html`<div class="sheet-scroll">
+          <${ExerciseEditor} key=${editing.record?.id ?? 'new'} exercise=${editing.record} isCopy=${editing.isCopy}
+            onDone=${(ex) => { setEditing(null); if (ex) { setQ(''); onPick(ex); } }} />
+        </div>`
+      : html`<div class="title">Add exercise</div>
           <input class="text" style="margin:10px 0" placeholder="Search name, muscle, equipment, attachment" value=${q} onInput=${e => setQ(e.currentTarget.value)} />
-          <button class="opt" onClick=${() => setEditing({ record: undefined, isCopy: false })}><b>+ New exercise</b></button>
-          ${list.map(e => html`<div class="opt-row">
-            <button class="opt" disabled=${exclude.includes(e.id)} onClick=${() => { setQ(''); onPick(e); }}>
-              <b>${displayName(e)}</b><span class="muted">${subtitle(e)}${exclude.includes(e.id) ? ' · already added' : ''}</span>
-            </button>
-            <${CopyButton} onClick=${() => setEditing({ record: copyExercise(e), isCopy: true })} />
-          </div>`)}
-          <${Button} kind="ghost" class="block" onClick=${close}>Cancel<//>
-        </div>`}
+          <div class="sheet-scroll">
+            <button class="opt" onClick=${() => setEditing({ record: undefined, isCopy: false })}><b>+ New exercise</b></button>
+            ${list.map(e => html`<div class="opt-row">
+              <button class="opt" disabled=${exclude.includes(e.id)} onClick=${() => { setQ(''); onPick(e); }}>
+                <b>${displayName(e)}</b><span class="muted">${subtitle(e)}${exclude.includes(e.id) ? ' · already added' : ''}</span>
+              </button>
+              <${CopyButton} onClick=${() => setEditing({ record: copyExercise(e), isCopy: true })} />
+            </div>`)}
+            ${q && list.length === 0 && html`<p class="muted">No exercises match “${q}”. Use + New exercise to add it.</p>`}
+          </div>
+          <${Button} kind="ghost" class="block" onClick=${close}>Cancel<//>`}
   <//>`;
 }
 

@@ -70,11 +70,12 @@ export function TabBar({ tab, onTab }) {
   </nav>`;
 }
 
-export function Sheet({ open, onClose, children }) {
+// class "tall": fixed height (doesn't shrink as content changes); put a .sheet-scroll inside.
+export function Sheet({ open, onClose, children, class: cls = '' }) {
   if (!open) return null;
   return html`<div class="sheet-wrap">
     <div class="dim" onClick=${onClose}></div>
-    <div class="sheet" role="dialog">${children}</div>
+    <div class="sheet ${cls}" role="dialog">${children}</div>
   </div>`;
 }
 
