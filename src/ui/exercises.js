@@ -11,6 +11,8 @@ const searchText = (e) => {
   const n = normalizeExercise(e);
   return `${n.name} ${n.primaryMuscle} ${n.equipment} ${n.attachment ?? ''}`.toLowerCase();
 };
+// Search ignores surrounding spaces (phone keyboards add one after autocorrect).
+const matches = (e, q) => !q.trim() || searchText(e).includes(q.trim().toLowerCase());
 const subtitle = (e) => {
   const n = normalizeExercise(e);
   return `${n.primaryMuscle} · ${n.equipment}`;
@@ -86,7 +88,7 @@ export function ExercisePicker({ open, onPick, onClose, exclude = [] }) {
   const excludeKey = exclude.join('|');
   const list = useMemo(() => exercises
     .filter(e => !e.archived)
-    .filter(e => !q || searchText(e).includes(q.toLowerCase()))
+    .filter(e => matches(e, q))
     .sort(byDisplayName), [exercises, q, excludeKey]);
   const close = () => { setQ(''); setEditing(null); onClose(); };
 
@@ -108,22 +110,25 @@ export function ExercisePicker({ open, onPick, onClose, exclude = [] }) {
               </button>
               <${CopyButton} onClick=${() => setEditing({ record: copyExercise(e), isCopy: true })} />
             </div>`)}
-            ${q && list.length === 0 && html`<p class="muted">No exercises match “${q}”. Use + New exercise to add it.</p>`}
+            ${q.trim() && list.length === 0 && html`<p class="muted">No exercises match “${q.trim()}”. Use + New exercise to add it.</p>`}
           </div>
           <${Button} kind="ghost" class="block" onClick=${close}>Cancel<//>`}
   <//>`;
 }
 
 // The Exercises half of the Templates tab: search, browse, tap to edit, ⧉ to copy.
-export function ExerciseLibrary() {
+// search: { q, showArchived }, held by the parent so it survives leaving the tab half.
+export function ExerciseLibrary({ search, onSearch }) {
   const { exercises } = useData();
   const [editing, setEditing] = useState(undefined); // undefined = list, { record, isCopy }
-  const [showArchived, setShowArchived] = useState(false);
-  const [q, setQ] = useState('');
+  const { q, showArchived } = search;
+  const setQ = (v) => onSearch({ ...search, q: v });
+  const setShowArchived = (v) => onSearch({ ...search, showArchived: v });
   const list = useMemo(() => exercises
     .filter(e => showArchived || !e.archived)
-    .filter(e => !q || searchText(e).includes(q.toLowerCase()))
+    .filter(e => matches(e, q))
     .sort(byDisplayName), [exercises, showArchived, q]);
+  const hiddenArchived = !showArchived && exercises.some(e => e.archived);
 
   return html`<div>
     <input class="text" aria-label="Search exercises" placeholder="Search name, muscle, equipment, attachment"
@@ -136,7 +141,7 @@ export function ExerciseLibrary() {
           <div class="muted">${subtitle(e)}${e.secondaryMuscles.length ? ` · ${e.secondaryMuscles.join(', ')}` : ''}</div></div>
         <${CopyButton} onClick=${() => setEditing({ record: copyExercise(e), isCopy: true })} />
       </div>`)}
-      ${list.length === 0 && html`<p class="muted">${q ? `No exercises match “${q}”.` : 'No exercises.'}</p>`}
+      ${list.length === 0 && html`<p class="muted">${q.trim() ? `No exercises match “${q.trim()}”.` : 'No exercises.'}${hiddenArchived ? ' Archived ones are hidden — tick Show archived.' : ''}</p>`}
     </div>
     <${Sheet} open=${editing !== undefined} onClose=${() => setEditing(undefined)}>
       ${editing !== undefined && html`<${ExerciseEditor} key=${editing.record?.id ?? 'new'} exercise=${editing.record}

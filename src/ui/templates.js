@@ -321,6 +321,8 @@ export function TemplatesScreen({ onStartProgram, openTemplateId }) {
   const { templates } = useData();
   const [view, setView] = useState(openTemplateId ? { edit: openTemplateId } : 'list');
   const [half, setHalf] = useState('templates'); // 'templates' | 'exercises'
+  // Kept here (not in the list) so the search survives opening a template and coming back.
+  const [exSearch, setExSearch] = useState({ q: '', showArchived: false });
 
   if (view === 'new' || view.edit) {
     const t = view.edit ? templates.find(x => x.id === view.edit) : null;
@@ -329,11 +331,11 @@ export function TemplatesScreen({ onStartProgram, openTemplateId }) {
 
   return html`<div class="screen">
     <${Header} title=${half === 'exercises' ? 'Exercises' : 'Templates'} />
-    <div class="segs" role="tablist">
-      ${[['templates', 'Templates'], ['exercises', 'Exercises']].map(([k, label]) => html`<button role="tab"
-        aria-selected=${half === k} class=${half === k ? 'on' : ''} onClick=${() => setHalf(k)}>${label}</button>`)}
+    <div class="segs">
+      ${[['templates', 'Templates'], ['exercises', 'Exercises']].map(([k, label]) => html`<button
+        aria-pressed=${half === k} class=${half === k ? 'on' : ''} onClick=${() => setHalf(k)}>${label}</button>`)}
     </div>
-    ${half === 'exercises' ? html`<${ExerciseLibrary} />` : html`
+    ${half === 'exercises' ? html`<${ExerciseLibrary} search=${exSearch} onSearch=${setExSearch} />` : html`
       ${templates.length === 0 && html`<p class="muted">No templates yet. A template is your list of days, repeated for 6–12 cycles.</p>`}
       ${templates.length > 0 && html`<div class="card">
         ${templates.map(t => html`<div class="list-row tap" onClick=${() => setView({ edit: t.id })}>
