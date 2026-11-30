@@ -7,7 +7,7 @@ const data = {
   templates: [{ id: 't1', name: 'UL', cycleCount: 6, days: [] }],
   programs: [],
   sessions: [{ id: 's1', entries: [] }],
-  settings: { bodyweight: 180, deloadWeightPct: 80, deloadSetFraction: 2 / 3, rpeEnabled: false, lastBackupAt: null },
+  settings: { bodyweight: 180, deloadWeightPct: 80, deloadSetFraction: 2 / 3, rpeEnabled: false, lastBackupAt: null, theme: 'cobalt' },
 };
 
 test('export then import round-trips the data', () => {

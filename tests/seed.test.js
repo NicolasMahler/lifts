@@ -29,7 +29,7 @@ test('starter bodyweight exercises are flagged', () => {
 });
 
 test('default settings match the spec', () => {
-  assert.deepEqual(DEFAULT_SETTINGS, { bodyweight: null, deloadWeightPct: 80, deloadSetFraction: 2 / 3, rpeEnabled: false, lastBackupAt: null });
+  assert.deepEqual(DEFAULT_SETTINGS, { bodyweight: null, deloadWeightPct: 80, deloadSetFraction: 2 / 3, rpeEnabled: false, lastBackupAt: null, theme: 'signal-red' });
 });
 
 test('every starter has consistent equipment and attachment', () => {

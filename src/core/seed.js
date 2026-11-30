@@ -106,4 +106,5 @@ export const DEFAULT_SETTINGS = {
   deloadSetFraction: 2 / 3,
   rpeEnabled: false,
   lastBackupAt: null,
+  theme: 'signal-red',
 };
