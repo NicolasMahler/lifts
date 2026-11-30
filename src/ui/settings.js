@@ -89,7 +89,7 @@ export function SettingsScreen() {
     <h2>Colour</h2>
     <div class="swatches" role="radiogroup" aria-label="Colour">
       ${THEMES.map((t, i) => html`<button type="button" role="radio" aria-checked=${current.id === t.id} aria-label=${t.name}
-        class="swatch ${current.id === t.id ? 'on' : ''}" style=${`--sw-bg:${t.bg};--sw-accent:${t.accent}`}
+        class="swatch ${current.id === t.id ? 'on' : ''}" style=${`--sw-bg:${t.bg};--sw-accent:${t.accent};--sw-on:${t.onAccent}`}
         onClick=${() => save({ theme: t.id })}><span>${i + 1}</span></button>`)}
     </div>
     <div class="swatch-name">${current.name}</div>

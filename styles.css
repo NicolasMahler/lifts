@@ -39,7 +39,7 @@ h2 { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacin
 .btn.primary::after { content: "→"; color: var(--accent); font-size: 22px; font-weight: 400; margin-left: 12px; }
 .btn.ghost { border-top: 1px solid var(--rule); color: var(--fg); font-weight: 500; }
 .btn.danger { color: var(--danger); font-weight: 500; }
-.btn.link { color: var(--fg); min-height: 32px; font-weight: 500; font-size: 14px; text-decoration: underline; text-decoration-color: var(--dim); text-underline-offset: 3px; }
+.btn.link { color: var(--fg); min-height: 44px; padding: 0 2px; font-weight: 500; font-size: 14px; text-decoration: underline; text-decoration-color: var(--dim); text-underline-offset: 3px; }
 .btn.sm { min-height: 40px; min-width: 40px; justify-content: center; border: 1px solid var(--rule); font-weight: 500; }
 .btn.block { width: 100%; margin-top: 12px; }
 .btn:disabled { opacity: .35; cursor: default; }
@@ -86,12 +86,6 @@ label.field > span { display: block; font-size: 10px; color: var(--muted); margi
 .segs button { border: 0; background: none; color: var(--muted); padding: 10px 0; font-size: 14px; font-weight: 500; margin-bottom: -1px; border-bottom: 2px solid transparent; }
 .segs button.on { color: var(--fg); font-weight: 700; border-bottom-color: var(--accent); }
 
-/* Cycle strip */
-.dots { display: flex; gap: 4px; margin-top: 10px; }
-.dots span { flex: 1; height: 3px; background: var(--faint); }
-.dots .done { background: var(--fg); }
-.dots .skipped { background: var(--dim); }
-.dots .next { background: var(--accent); }
 
 /* Workout rows */
 .set { display: grid; grid-template-columns: 28px 1fr 1fr 44px; gap: 10px; align-items: center; padding: 2px 0; border-bottom: 1px solid var(--faint); }
@@ -100,9 +94,9 @@ label.field > span { display: block; font-size: 10px; color: var(--muted); margi
 .set .label { font-size: 11px; color: var(--muted); }
 .set .label.w { color: var(--accent); font-weight: 700; }
 .set input.num { border-bottom: 0; height: 46px; }
-.chk { width: 44px; height: 44px; border: 0; background: none; color: var(--dim); font-size: 18px; cursor: pointer; text-align: right; }
-.chk.on { color: var(--fg); }
-.chk:disabled { opacity: .3; }
+.chk { width: 44px; height: 40px; border: 1px solid var(--rule); border-radius: 0; background: none; color: var(--dim); font-size: 17px; cursor: pointer; text-align: center; padding: 0; }
+.chk.on { background: var(--fg); border-color: var(--fg); color: var(--bg); font-weight: 700; }
+.chk:disabled { border-style: dashed; border-color: var(--faint); color: transparent; }
 .set-wrap { position: relative; }
 .set-wrap .pill.pr { position: absolute; left: 0; top: 2px; padding: 0; margin: 0; vertical-align: 0; }
 .del { background: none; border: 0; color: var(--danger); font-size: 13px; padding: 0; }
@@ -115,7 +109,7 @@ label.field > span { display: block; font-size: 10px; color: var(--muted); margi
 
 .chart-box { position: relative; height: 220px; margin-top: 6px; }
 .empty { padding: 40px 0; color: var(--muted); }
-.warn { color: var(--accent); font-size: 13px; margin-top: 4px; }
+.warn { color: var(--fg); font-weight: 600; font-size: 13px; margin-top: 4px; }
 .error { color: var(--danger); font-size: 14px; margin-top: 6px; }
 
 .save-error { position: sticky; top: 0; z-index: 30; background: var(--bg); border-bottom: 2px solid var(--danger); color: var(--fg);
@@ -150,7 +144,7 @@ label.field > span { display: block; font-size: 10px; color: var(--muted); margi
 
 /* Today (Swiss) */
 .today { padding-top: 22px; }
-.today-backup { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: calc(10px + env(safe-area-inset-top)) 0 8px;
+.today-backup { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0 8px;
   border-bottom: 1px solid var(--accent); font-size: 13px; color: var(--muted); }
 .today-backup + .today { padding-top: 14px; }
 .today-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--rule); padding-bottom: 2px; }
@@ -165,8 +159,9 @@ label.field > span { display: block; font-size: 10px; color: var(--muted); margi
 .today-seq li.skipped { text-decoration: line-through; }
 .today-seq li.now { color: var(--accent); font-weight: 700; }
 .today-seq li.now span { color: var(--accent); }
-.today-minor { display: flex; gap: 24px; margin-top: 6px; }
-.today-minor .btn.link { color: var(--muted); }
+.today-minor { display: flex; gap: 12px; margin-top: 4px; }
+.today-minor .btn.link { flex: 1; min-height: 48px; justify-content: flex-start; border-top: 1px solid var(--rule); text-decoration: none; color: var(--fg); font-size: 15px; }
+.today-minor .btn.link:disabled { color: var(--dim); }
 
 /* Workout (Swiss) */
 .top h1 .vol-unit { font-size: 14px; font-weight: 400; color: var(--muted); letter-spacing: 0; }
@@ -174,7 +169,7 @@ label.field > span { display: block; font-size: 10px; color: var(--muted); margi
 .ex-head h3 { margin: 0; font-size: 17px; }
 .screen > .card:has(.ex-head) { border-top: 0; padding-top: 22px; }
 .set-wrap.is-pr input.num { color: var(--accent); }
-.pr-tag { position: absolute; top: 9px; left: var(--pr-left, 44px); font-size: 9px; font-weight: 700; letter-spacing: .1em; color: var(--accent); pointer-events: none; }
+.pr-tag { position: absolute; top: 6px; right: 2px; font-size: 9px; font-weight: 700; letter-spacing: .1em; color: var(--accent); pointer-events: none; }
 .btn.link.ex-remove { color: var(--muted); text-decoration-color: var(--faint); }
 .row .btn.link { font-size: 13px; }
 
@@ -182,7 +177,7 @@ label.field > span { display: block; font-size: 10px; color: var(--muted); margi
 .swatches { display: flex; gap: 12px; margin-top: 14px; }
 .swatch { width: 48px; height: 48px; border-radius: 50%; border: 0; padding: 0; cursor: pointer; position: relative;
   background: var(--sw-accent); box-shadow: 0 0 0 4px var(--sw-bg), 0 0 0 5px var(--rule); }
-.swatch span { font-size: 15px; font-weight: 700; color: #000; }
+.swatch span { font-size: 15px; font-weight: 700; color: var(--sw-on, #000); }
 .swatch.on { box-shadow: 0 0 0 4px var(--sw-bg), 0 0 0 6px var(--fg); }
 .swatch-name { margin: 12px 0 4px; font-size: 14px; color: var(--muted); }
 .swatch-name::before { content: "Palette — "; color: var(--dim); }
