@@ -24,6 +24,23 @@ export function carriedWeight(sets, i, shown = []) {
   return null;
 }
 
+// The set to spotlight in a live workout: the first unticked set after the last ticked one (across
+// exercises, in order), so it follows where you're logging — a skipped set or a warm-up added above
+// logged sets doesn't pull it back. When nothing after is left, the earliest unticked set gets it.
+// Returns { entry, set } indexes, or null when everything is ticked.
+export function spotlight(entries) {
+  let lastE = -1, lastS = -1;
+  entries.forEach((e, ei) => e.sets.forEach((x, si) => { if (x.done) { lastE = ei; lastS = si; } }));
+  const firstUnticked = (fromE, fromS) => {
+    for (let ei = fromE; ei < entries.length; ei++) {
+      const sets = entries[ei].sets;
+      for (let si = ei === fromE ? fromS : 0; si < sets.length; si++) if (!sets[si].done) return { entry: ei, set: si };
+    }
+    return null;
+  };
+  return (lastE >= 0 && firstUnticked(lastE, lastS + 1)) || firstUnticked(0, 0);
+}
+
 export function buildSession({ program, next, sessions, settings, now }) {
   const targets = next.isDeload ? deloadTargets(program, sessions, next.day.id, settings) : {};
   return {

@@ -197,17 +197,16 @@ label.field > span { display: block; font-size: 10px; color: var(--muted); margi
 /* Live workout spotlight (owner picked option C, https://claude.ai/artifact/4iWNaq9YkAXCjaXqYfArNk):
    the next set to log is boxed in the accent and bigger; logged sets go quiet. All stay editable. */
 .card.current .ex-head { border-bottom: 2px solid var(--accent); }
-.set.now { position: relative; margin: 8px -10px 0; padding: 6px 10px 10px; border: 1px solid var(--accent); grid-template-columns: 28px 1fr 1fr 52px; }
-.set.now.rpe { grid-template-columns: 28px 1fr 1fr 54px 52px; }
-.set.now::before { content: ""; position: absolute; inset: 0; background: var(--accent); opacity: .08; pointer-events: none; }
+.set.now { position: relative; isolation: isolate; margin: 8px -10px 0; padding: 6px 10px 10px; border: 1px solid var(--accent); }
+.set.now::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--accent); opacity: .08; pointer-events: none; }
 .set.now .now-label { grid-column: 1 / -1; font-size: 10px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: .14em; }
 .set.now input.num { font-size: 28px; height: 56px; }
 .set.now > .label { visibility: hidden; } /* the label above already says which set */
-.set.now .chk { width: 52px; height: 48px; font-size: 20px; border-color: var(--accent); color: var(--accent); }
+.set.now .chk { height: 48px; font-size: 20px; border-color: var(--accent); color: var(--accent); }
 .set.now .chk:not(:disabled) { background: var(--accent); color: var(--on-accent); font-weight: 700; }
 .set.now .chk:disabled { border-style: dashed; color: transparent; }
 .set.done > input.num, .set.done .set-wrap:not(.is-pr) input.num { color: var(--muted); }
-.set.done input.num { font-size: 17px; height: 44px; }
+.set.done input.num { font-size: 17px; }
 .set.done .chk.on { background: none; border-color: transparent; color: var(--accent); }
 
 /* Colour swap (Settings) */

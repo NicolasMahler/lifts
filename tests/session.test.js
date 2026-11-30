@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildSession, carriedWeight } from '../src/core/session.js';
+import { buildSession, carriedWeight, spotlight } from '../src/core/session.js';
 
 const NOW = '2026-11-29T10:00:00.000Z';
 const SETTINGS = { deloadWeightPct: 80, deloadSetFraction: 2 / 3, bodyweight: null };
@@ -74,4 +74,38 @@ test('carriedWeight: a set beyond last time follows the grey weight shown above 
 
 test('carriedWeight: out-of-range index is safe', () => {
   assert.equal(carriedWeight([row(135)], 3), null);
+});
+
+// --- spotlight: which set is "now" in a live workout ---
+const S = (done, isWarmup = false) => ({ reps: null, weight: null, isWarmup, done });
+
+test('spotlight: start of a workout is the first set of the first exercise', () => {
+  assert.deepEqual(spotlight([{ sets: [S(0), S(0)] }, { sets: [S(0)] }]), { entry: 0, set: 0 });
+});
+
+test('spotlight: the set after the last one ticked', () => {
+  assert.deepEqual(spotlight([{ sets: [S(1), S(1), S(0)] }, { sets: [S(0)] }]), { entry: 0, set: 2 });
+});
+
+test('spotlight: a skipped set does not hold it back once you log the next exercise', () => {
+  const entries = [{ sets: [S(1), S(0), S(0)] }, { sets: [S(1), S(0)] }];
+  assert.deepEqual(spotlight(entries), { entry: 1, set: 1 });
+});
+
+test('spotlight: finishing an exercise moves to the next one', () => {
+  assert.deepEqual(spotlight([{ sets: [S(1), S(1)] }, { sets: [S(0), S(0)] }]), { entry: 1, set: 0 });
+});
+
+test('spotlight: a warm-up added above logged sets does not take it', () => {
+  // warm-up spliced in at the top after sets 1 and 2 were ticked
+  assert.deepEqual(spotlight([{ sets: [S(0, true), S(1), S(1), S(0)] }]), { entry: 0, set: 3 });
+});
+
+test('spotlight: once everything after is done, skipped sets get it', () => {
+  assert.deepEqual(spotlight([{ sets: [S(1), S(0), S(1)] }, { sets: [S(1)] }]), { entry: 0, set: 1 });
+});
+
+test('spotlight: all done → none', () => {
+  assert.equal(spotlight([{ sets: [S(1)] }]), null);
+  assert.equal(spotlight([]), null);
 });
