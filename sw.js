@@ -1,5 +1,5 @@
 // Bump CACHE on every deploy so phones pick up the new files.
-const CACHE = 'st-v28';
+const CACHE = 'st-v29';
 
 const FILES = [
   './', 'index.html', 'styles.css', 'manifest.webmanifest',
