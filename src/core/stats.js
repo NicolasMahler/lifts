@@ -51,6 +51,12 @@ export function muscleSeries(sessions, programs, exercisesById, muscle) {
   return out.map(({ _start, ...p }) => p);
 }
 
+// Which exercise chart measures have at least one value. Est. 1RM only exists for sets of
+// 1–12 reps, so a high-rep exercise (e.g. 15-rep cable crunches) has none.
+export function exerciseMetrics(series) {
+  return ['e1rm', 'topWeight', 'volume'].filter(k => series.some(p => p[k] != null));
+}
+
 // Progress dropdowns only offer things that have logged data.
 export function exercisesWithData(sessions, exercises) {
   const logged = new Set();

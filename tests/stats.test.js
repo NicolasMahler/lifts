@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { exerciseSeries, muscleSeries, workoutSeries, exercisesWithData, musclesWithData } from '../src/core/stats.js';
+import { exerciseSeries, muscleSeries, workoutSeries, exercisesWithData, musclesWithData, exerciseMetrics } from '../src/core/stats.js';
 
 const bench = { id: 'bench', primaryMuscle: 'Chest', secondaryMuscles: ['Triceps'], isBodyweight: false };
 const byId = { bench };
@@ -87,4 +87,14 @@ test('only muscles with volume are offered, in the standard muscle order', () =>
 
 test('no workouts means no muscles to offer', () => {
   assert.deepEqual(musclesWithData([], all), []);
+});
+
+test('an exercise only ever done for more than 12 reps has no Est. 1RM to show', () => {
+  const s = [session('a', '2026-11-01', [set(15, 70)]), session('b', '2026-11-05', [set(15, 75)])];
+  assert.deepEqual(exerciseMetrics(exerciseSeries(s, 'bench', byId)), ['topWeight', 'volume']);
+});
+
+test('Est. 1RM is offered as soon as one session has a set of 1-12 reps', () => {
+  const s = [session('a', '2026-11-01', [set(15, 70)]), session('b', '2026-11-05', [set(10, 80)])];
+  assert.deepEqual(exerciseMetrics(exerciseSeries(s, 'bench', byId)), ['e1rm', 'topWeight', 'volume']);
 });

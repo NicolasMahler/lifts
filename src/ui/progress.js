@@ -1,7 +1,7 @@
 // Progress charts. Spec §13. Uses global `Chart` from vendor/chart.umd.js.
 import { html, useState, useMemo, useRef, useEffect } from '../../vendor/preact-htm.js';
 import { useData } from '../data/store.js';
-import { exerciseSeries, muscleSeries, workoutSeries, exercisesWithData, musclesWithData } from '../core/stats.js';
+import { exerciseSeries, muscleSeries, workoutSeries, exercisesWithData, musclesWithData, exerciseMetrics } from '../core/stats.js';
 import { Header, fmt } from './components.js';
 import { displayName } from '../core/equipment.js';
 
@@ -64,9 +64,13 @@ function ExerciseView() {
   const { sessions, exercises, exercisesById } = useData();
   const withHistory = useMemo(() => exercisesWithData(sessions, exercises), [sessions, exercises]);
   const [id, setId] = useState(null);
-  const [metric, setMetric] = useState('Est. 1RM');
+  const [picked, setMetric] = useState('Est. 1RM');
   const exId = id && withHistory.some(e => e.id === id) ? id : withHistory[0]?.id;
   const series = useMemo(() => (exId ? exerciseSeries(sessions, exId, exercisesById) : []), [sessions, exId, exercisesById]);
+  // Only offer measures this exercise has values for; fall back if the chosen one has none.
+  const LABELS = { e1rm: 'Est. 1RM', topWeight: 'Top weight', volume: 'Volume' };
+  const available = exerciseMetrics(series).map(k => LABELS[k]);
+  const metric = available.includes(picked) ? picked : available[0];
   const key = { 'Est. 1RM': 'e1rm', 'Top weight': 'topWeight', Volume: 'volume' }[metric];
   const points = useMemo(() => {
     const vals = series.filter(p => !p.isDeload && p[key] != null).map(p => p[key]);
@@ -87,8 +91,9 @@ function ExerciseView() {
     </select>
     ${latest && html`<div class="muted" style="margin-top:8px">Est. 1RM · <b style="color:var(--text)">${fmt(latest.e1rm)} lb</b>
       ${latest.e1rm === bestE1rm && series.filter(p => !p.isDeload && p.e1rm != null).length > 1 ? html`<span class="pill pr">Best</span>` : ''}</div>`}
+    ${!available.includes('Est. 1RM') && html`<div class="muted" style="margin-top:8px">Est. 1RM needs sets of 12 reps or fewer, so it isn't shown for this exercise.</div>`}
     <${ChartView} type="line" points=${points} unit="lb" />
-    <${Segs} options=${['Est. 1RM', 'Top weight', 'Volume']} value=${metric} onChange=${setMetric} />
+    <${Segs} options=${available} value=${metric} onChange=${setMetric} />
     <${Legend} />
   </div>`;
 }
