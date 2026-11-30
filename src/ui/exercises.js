@@ -46,15 +46,15 @@ export function ExerciseEditor({ exercise, isCopy = false, onDone }) {
       <input class="text" value=${draft.name} onInput=${e => set({ name: e.currentTarget.value })} placeholder="e.g. Landmine Press" />
     </label>
     <div class="row field">
-      <div class="grow"><span class="muted" style="display:block;font-size:13px;margin-bottom:4px">Equipment</span>
+      <div class="grow"><span class="label-sm" style="display:block;margin-bottom:2px">Equipment</span>
         <${Dropdown} label="Equipment" value=${draft.equipment} options=${EQUIPMENT} onChange=${v => set({ equipment: v })} />
       </div>
-      ${draft.equipment === 'Cable' && html`<div class="grow"><span class="muted" style="display:block;font-size:13px;margin-bottom:4px">Attachment</span>
+      ${draft.equipment === 'Cable' && html`<div class="grow"><span class="label-sm" style="display:block;margin-bottom:2px">Attachment</span>
         <${Dropdown} label="Attachment" value=${draft.attachment} options=${ATTACHMENTS} onChange=${v => set({ attachment: v })} />
       </div>`}
     </div>
     ${draft.equipment === 'Bodyweight' && html`<div class="muted">Weight you log = added lb on top of your bodyweight.</div>`}
-    <div class="field" style="margin-top:10px"><span class="muted" style="display:block;font-size:13px;margin-bottom:4px">Primary muscle (100% credit)</span>
+    <div class="field" style="margin-top:10px"><span class="label-sm" style="display:block;margin-bottom:2px">Primary muscle (100% credit)</span>
       <${Dropdown} label="Primary muscle" value=${draft.primaryMuscle} options=${MUSCLES} onChange=${v => set({
         primaryMuscle: v,
         secondaryMuscles: draft.secondaryMuscles.filter(m => m !== v),

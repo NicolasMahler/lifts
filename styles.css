@@ -186,3 +186,4 @@ label.field > span { display: block; font-size: 10px; color: var(--muted); margi
 .swatch.on { box-shadow: 0 0 0 4px var(--sw-bg), 0 0 0 6px var(--fg); }
 .swatch-name { margin: 12px 0 4px; font-size: 14px; color: var(--muted); }
 .swatch-name::before { content: "Palette — "; color: var(--dim); }
+div.field > span.muted:first-child { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: .14em; margin-bottom: 4px; }
