@@ -14,15 +14,13 @@ import { ExercisePicker } from './exercises.js';
 const nowIso = () => new Date().toISOString();
 const hasValue = (v) => v !== null && v !== undefined && v !== '';
 
-function SetRow({ set, label, ghost, pr, rpeEnabled, onChange, onToggle, onDelete, enter }) {
-  // PR tag pops in only when it appears while you're here, not for PRs already there on open.
-  const prAtMount = useRef(pr).current;
+function SetRow({ set, label, ghost, pr, rpeEnabled, onChange, onToggle, onDelete, enter, popPr }) {
   const canTick = set.done || ((hasValue(set.reps) || ghost?.reps != null) && (hasValue(set.weight) || ghost?.weight != null));
   return html`<div class="set ${rpeEnabled ? 'rpe' : ''} ${enter ? 'enter' : ''}">
     <span class="label ${set.isWarmup ? 'w' : ''}">${label}</span>
     <${NumberInput} label="Reps" value=${set.reps} placeholder=${ghost?.reps} onChange=${v => onChange({ reps: v })} />
     <div class="set-wrap ${pr ? 'is-pr' : ''}"><${NumberInput} label="Weight lb" step=${2.5} value=${set.weight} placeholder=${ghost?.weight} onChange=${v => onChange({ weight: v })} />
-      ${pr && html`<span class="pr-tag ${prAtMount ? '' : 'pop'}">PR</span>`}</div>
+      ${pr && html`<span class="pr-tag ${popPr ? 'pop' : ''}">PR</span>`}</div>
     ${rpeEnabled && html`<${NumberInput} label="RPE" step=${0.5} value=${set.rpe} placeholder="RPE" onChange=${v => onChange({ rpe: v })} />`}
     <button class="chk ${set.done ? 'on' : ''}" disabled=${!canTick} onClick=${onToggle} aria-label=${set.done ? 'Untick set' : 'Log set'}>✓</button>
     ${onDelete && html`<button class="del" style="grid-column:1/-1;justify-self:end" onClick=${onDelete}>Delete set</button>`}
@@ -30,9 +28,19 @@ function SetRow({ set, label, ghost, pr, rpeEnabled, onChange, onToggle, onDelet
 }
 
 function ExerciseCard({ entry, index, session, ctx, onEntry, onRemove, enter }) {
-  // Index of a set row just added (+ Set / + Warm-up), so only that row animates in.
-  const [entered, setEntered] = useState(null);
-  useEffect(() => { if (entered === null) return; const t = setTimeout(() => setEntered(null), 300); return () => clearTimeout(t); }, [entered]);
+  // Rows are keyed by index (sets have no ids). A row just added by + Set / + Warm-up gets a
+  // new generation in its key, so it mounts fresh and only it animates in.
+  const gen = useRef({});
+  const rowKey = (i) => `${i}:${gen.current[i] ?? 0}`;
+  const [entered, setEntered] = useState(null); // index of the row just added
+  const added = (i) => { gen.current[i] = (gen.current[i] ?? 0) + 1; setEntered(i); };
+  // The set just ticked: its PR tag (if it is one) pops; PRs already showing never move.
+  const [ticked, setTicked] = useState(null);
+  useEffect(() => {
+    if (entered === null && ticked === null) return;
+    const t = setTimeout(() => { setEntered(null); setTicked(null); }, 300);
+    return () => clearTimeout(t);
+  }, [entered, ticked]);
   const { exercisesById, settings, mode } = ctx;
   const ex = exercisesById[entry.exerciseId];
   const canWarm = warmupAllowed(session.entries, index, exercisesById);
@@ -67,8 +75,8 @@ function ExerciseCard({ entry, index, session, ctx, onEntry, onRemove, enter }) 
       const f = prFlags(s, ex, ctx.priorSessions, { earlierSets });
       return f.e1rm || f.weight;
     })();
-    return html`<${SetRow} key=${i} set=${s} label=${label} ghost=${ghost} pr=${pr} rpeEnabled=${settings.rpeEnabled}
-      onChange=${p => patchSet(i, p)} onToggle=${() => toggle(i, ghost)}
+    return html`<${SetRow} key=${rowKey(i)} set=${s} label=${label} ghost=${ghost} pr=${pr} rpeEnabled=${settings.rpeEnabled}
+      onChange=${p => patchSet(i, p)} onToggle=${() => { if (!s.done) setTicked(i); toggle(i, ghost); }} popPr=${i === ticked}
       onDelete=${mode === 'edit' ? () => setSets(entry.sets.filter((_, k) => k !== i)) : null} enter=${i === entered} />`;
   });
 
@@ -81,12 +89,12 @@ function ExerciseCard({ entry, index, session, ctx, onEntry, onRemove, enter }) 
     <div class="set hdr ${settings.rpeEnabled ? 'rpe' : ''}"><span>Set</span><span>Reps</span><span>lb</span>${settings.rpeEnabled && html`<span>RPE</span>`}<span></span></div>
     ${rows}
     <div class="row" style="margin-top:4px">
-      <button class="btn link" onClick=${() => { setEntered(entry.sets.length); setSets([...entry.sets, blankSet()]); }}>+ Set</button>
+      <button class="btn link" onClick=${() => { added(entry.sets.length); setSets([...entry.sets, blankSet()]); }}>+ Set</button>
       ${mode === 'live' && entry.sets.length > 0 && html`<button class="btn link" onClick=${() => setSets(entry.sets.slice(0, -1))}>− Set</button>`}
       ${canWarm && html`<button class="btn link" onClick=${() => {
         const sets = entry.sets.slice();
         sets.splice(warmCount, 0, { ...blankSet(), isWarmup: true });
-        setEntered(warmCount);
+        added(warmCount);
         setSets(sets);
       }}>+ Warm-up</button>`}
       <span class="spacer"></span>
