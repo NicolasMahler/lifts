@@ -330,11 +330,10 @@ export function TemplatesScreen({ onStartProgram, openTemplateId }) {
   }
 
   return html`<div class="screen">
-    <${Header} title=${half === 'exercises' ? 'Exercises' : 'Templates'} />
-    <div class="segs">
+    <h1 class="title-switch">
       ${[['templates', 'Templates'], ['exercises', 'Exercises']].map(([k, label]) => html`<button
         aria-pressed=${half === k} class=${half === k ? 'on' : ''} onClick=${() => setHalf(k)}>${label}</button>`)}
-    </div>
+    </h1>
     ${half === 'exercises' ? html`<${ExerciseLibrary} search=${exSearch} onSearch=${setExSearch} />` : html`
       ${templates.length === 0 && html`<p class="muted">No templates yet. A template is your list of days, repeated for 6–12 cycles.</p>`}
       ${templates.length > 0 && html`<div class="card">

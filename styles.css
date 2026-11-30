@@ -250,3 +250,9 @@ div.field > span.muted:first-child { display: block; font-size: 10px; text-trans
 .setting-row { min-height: 52px; border-bottom: 1px solid var(--faint); }
 label.setting-row { cursor: pointer; }
 .setting-row input[type=checkbox] { margin-right: 9px; }
+
+/* Templates tab: the Templates | Exercises switch is the screen's title, full width, words centred */
+.title-switch { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 22px 0 12px; border-bottom: 1px solid var(--rule); }
+.title-switch button { border: 0; background: none; padding: 0 0 10px; margin-bottom: -1px; border-bottom: 2px solid transparent; cursor: pointer;
+  font-size: clamp(24px, 8vw, 30px); font-weight: 700; letter-spacing: -.035em; line-height: 1.05; color: var(--muted); text-align: center; }
+.title-switch button.on { color: var(--fg); border-bottom-color: var(--accent); }
