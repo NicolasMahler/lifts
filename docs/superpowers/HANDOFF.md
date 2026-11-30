@@ -17,7 +17,7 @@ Progress (update after each task):
 - [x] Task 1 Themes core
 - [x] Task 2 Stylesheet + theme switching
 - [x] Task 3 Today + Workout markup
-- [ ] Task 4 Colour swap in Settings
+- [x] Task 4 Colour swap in Settings
 - [ ] Task 5 Full screen pass + review
 
 Not yet merged to `main` or published.
