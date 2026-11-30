@@ -14,7 +14,7 @@ Spec: `docs/superpowers/specs/2026-11-29-swiss-night-theme-design.md` · Plan: `
 Mockups (not in git): `.superpowers/designs/alt-designs.html`, `.superpowers/designs/alt-colours.html` (Swiss variants 1,2,3,5,6 = the five palettes).
 
 Progress (update after each task):
-- [ ] Task 1 Themes core
+- [x] Task 1 Themes core
 - [ ] Task 2 Stylesheet + theme switching
 - [ ] Task 3 Today + Workout markup
 - [ ] Task 4 Colour swap in Settings
