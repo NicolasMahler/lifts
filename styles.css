@@ -111,6 +111,8 @@ label.field > span { display: block; font-size: 10px; color: var(--muted); margi
 .set .label.w { color: var(--accent); font-weight: 700; }
 .set input.num { border-bottom: 0; height: 46px; }
 .chk { width: 44px; height: 40px; border: 1px solid var(--rule); border-radius: 0; background: none; color: var(--dim); font-size: 17px; cursor: pointer; text-align: center; padding: 0; }
+/* Unticked: an empty outline — no fill, no ✓ — until the set is logged. */
+.chk:not(.on) { color: transparent; }
 .chk.on { background: var(--fg); border-color: var(--fg); color: var(--bg); font-weight: 700; }
 .chk:disabled { border-style: dashed; border-color: var(--faint); color: transparent; }
 .set-wrap { position: relative; }
@@ -202,8 +204,8 @@ label.field > span { display: block; font-size: 10px; color: var(--muted); margi
 .set.now .now-label { grid-column: 1 / -1; font-size: 10px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: .14em; }
 .set.now input.num { font-size: 28px; height: 56px; }
 .set.now > .label { visibility: hidden; } /* the label above already says which set */
-.set.now .chk { height: 48px; font-size: 20px; border-color: var(--accent); color: var(--accent); }
-.set.now .chk:not(:disabled) { background: var(--accent); color: var(--on-accent); font-weight: 700; }
+.set.now .chk { height: 48px; font-size: 20px; border-color: var(--accent); }
+.set.now .chk:not(:disabled) { border-width: 2px; }
 .set.now .chk:disabled { border-style: dashed; color: transparent; }
 .set.done > input.num, .set.done .set-wrap:not(.is-pr) input.num { color: var(--muted); }
 .set.done input.num { font-size: 17px; }
