@@ -6,11 +6,13 @@ import { Button, Header, Stepper, Sheet, ScreenSwap } from './components.js';
 import { displayName } from '../core/equipment.js';
 import { ExercisePicker, ExerciseLibrary } from './exercises.js';
 import { swipeAxis, swipeStep } from './swipe.js';
-import { dragTarget, dragShift, dropOffset, moveItem } from './reorder.js';
+import { moveItem } from './reorder.js';
+import { useDragReorder } from './dragList.js';
 
 const MIN_CYCLES = 6, MAX_CYCLES = 12;
 
 const newTemplate = () => ({ id: uid(), name: '', cycleCount: 8, deload: true, days: [] });
+const HANDLE_ICON = html`<svg aria-hidden="true" width="20" height="14" viewBox="0 0 20 14"><path d="M2 2h16M2 7h16M2 12h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`;
 const dayLabel = (d) => d.name || (d.isRest ? 'Rest' : 'Untitled');
 const newDay = (isRest, n) => ({ id: uid(), name: isRest ? 'Rest' : `Day ${n}`, isRest, exercises: [] });
 const move = (list, i, d) => {
@@ -23,6 +25,9 @@ const move = (list, i, d) => {
 
 function DayEditor({ day, index, onChange, onMove, onDelete, onAddExercise, exercisesById, first, last }) {
   const setEx = (exercises) => onChange({ ...day, exercises });
+  // Exercises reorder by dragging their handle, like the Reorder days sheet (dragList.js).
+  const dl = useDragReorder({ ids: day.exercises.map(x => x.exerciseId), rowSelector: '.ex-drag-row',
+    onMove: (from, to) => setEx(moveItem(day.exercises, from, to)) });
   return html`<div class="day-card">
     <div class="day-card-head">
       <span class="label-sm">Day ${index + 1}${day.isRest ? ' · Rest' : ''}</span>
@@ -35,14 +40,22 @@ function DayEditor({ day, index, onChange, onMove, onDelete, onAddExercise, exer
       ? html`<div class="muted" style="margin-top:12px">Rest day — nothing to log.</div>`
       : html`<div style="margin-top:6px">
           ${day.exercises.length === 0 && html`<div class="muted" style="padding:12px 0">No exercises yet.</div>`}
-          ${day.exercises.map((x, i) => html`<div class="list-row">
-            <div class="grow">${(exercisesById[x.exerciseId] ? displayName(exercisesById[x.exerciseId]) : 'Unknown exercise')}
+          <div class="ex-drag-list ${dl.listCls}" ref=${dl.listRef}>
+          ${day.exercises.map((x, i) => {
+            const r = dl.row(i);
+            const name = exercisesById[x.exerciseId] ? displayName(exercisesById[x.exerciseId]) : 'Unknown exercise';
+            return html`<div class="list-row ex-drag-row ${r.cls}" key=${x.exerciseId} data-id=${x.exerciseId} style=${r.style}>
+            <div class="grow">${name}
               <div class="muted">${x.defaultSets} sets to start</div></div>
             <${Stepper} label="Default sets" value=${x.defaultSets} min=${1} max=${10}
               onChange=${v => setEx(day.exercises.map((y, k) => (k === i ? { ...y, defaultSets: v } : y)))} />
-            <button class="btn ghost sm" disabled=${i === 0} onClick=${() => setEx(move(day.exercises, i, -1))} aria-label="Move exercise up">↑</button>
-            <button class="del" onClick=${() => setEx(day.exercises.filter((_, k) => k !== i))} aria-label="Remove exercise">✕</button>
-          </div>`)}
+            <button class="del" onClick=${() => setEx(day.exercises.filter((_, k) => k !== i))} aria-label=${`Remove ${name}`}>✕</button>
+            <button class="sr-only mv-up" disabled=${i === 0} onClick=${() => dl.step(i, -1, '.mv-up')}>Move ${name} up</button>
+            <button class="sr-only mv-down" disabled=${i === day.exercises.length - 1} onClick=${() => dl.step(i, 1, '.mv-down')}>Move ${name} down</button>
+            <button class="handle" aria-label=${`Drag ${name} to reorder. Arrow keys move it.`} ...${dl.handle(i)}>${HANDLE_ICON}</button>
+          </div>`;
+          })}
+          </div>
           <button class="btn link" onClick=${onAddExercise}>+ Exercise</button>
         </div>`}
     <div><button class="btn link" style="color:var(--danger)" onClick=${onDelete}>Delete day</button></div>
@@ -78,7 +91,7 @@ function DayCarousel({ days, setDays, exercisesById, focusId, onFocused }) {
     // A second finger cancels the swipe and springs back.
     if (touch.current || e.touches.length > 1) { touch.current = null; setDrag(0); return; }
     // Dragging in a text field moves the caret or selects text, never the carousel.
-    if (e.target.closest('input, textarea, select')) return;
+    if (e.target.closest('input, textarea, select, .handle')) return;
     const t = e.touches[0];
     touch.current = { x: t.clientX, y: t.clientY, t: e.timeStamp, axis: null, width: e.currentTarget.clientWidth };
   };
@@ -169,77 +182,22 @@ function DayCarousel({ days, setDays, exercisesById, focusId, onFocused }) {
 // Re-keyed on every open by the editor, so it always starts from the current days.
 function ReorderSheet({ open, days, onDone, onClose }) {
   const [order, setOrder] = useState(days);
-  const [drag, setDrag] = useState(null); // { from, startY, dy, rowHeight }
-  // After a drop the list is already in its new order; the dropped row starts where the finger
-  // let go ('place', no transitions anywhere) and then glides into its slot ('settle').
-  const [drop, setDrop] = useState(null); // { id, y, phase }
-  const [refocus, setRefocus] = useState(null); // { id, which } — keep focus on a row after a keyboard move
-  const listRef = useRef(null);
-  useEffect(() => {
-    if (drop?.phase === 'place') {
-      const f = requestAnimationFrame(() => requestAnimationFrame(() => setDrop({ ...drop, y: 0, phase: 'settle' })));
-      return () => cancelAnimationFrame(f);
-    }
-    if (drop?.phase === 'settle') {
-      const t = setTimeout(() => setDrop(null), 200);
-      return () => clearTimeout(t);
-    }
-  }, [drop]);
-  useLayoutEffect(() => {
-    if (!refocus) return;
-    listRef.current?.querySelector(`[data-id="${refocus.id}"] ${refocus.which}`)?.focus();
-    setRefocus(null);
-  }, [refocus]);
-
-  const to = drag ? dragTarget({ from: drag.from, dy: drag.dy, rowHeight: drag.rowHeight, count: order.length }) : null;
-  const start = (i) => (e) => {
-    e.preventDefault();
-    try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
-    const rowHeight = e.currentTarget.closest('.reorder-row').offsetHeight;
-    setDrop(null);
-    setDrag({ from: i, startY: e.clientY, dy: 0, rowHeight });
-  };
-  const moveTo = (e) => { if (drag) setDrag({ ...drag, dy: e.clientY - drag.startY }); };
-  const end = () => {
-    if (!drag) return;
-    const id = order[drag.from].id;
-    setOrder(moveItem(order, drag.from, to));
-    setDrop({ id, y: dropOffset({ from: drag.from, to, dy: drag.dy, rowHeight: drag.rowHeight }), phase: 'place' });
-    setDrag(null);
-  };
-  // Interrupted (e.g. a call comes in): put the row back, change nothing.
-  const cancel = () => setDrag(null);
-  const step = (i, dir, which) => {
-    const j = i + dir;
-    if (j < 0 || j >= order.length) return;
-    setOrder(moveItem(order, i, j));
-    setRefocus({ id: order[i].id, which });
-  };
-  const onKey = (i) => (e) => {
-    if (e.key === 'ArrowUp') { e.preventDefault(); step(i, -1, '.handle'); }
-    if (e.key === 'ArrowDown') { e.preventDefault(); step(i, 1, '.handle'); }
-  };
+  const ids = order.map(d => d.id);
+  const dl = useDragReorder({ ids, onMove: (from, to) => setOrder(o => moveItem(o, from, to)), rowSelector: '.reorder-row' });
 
   return html`<${Sheet} open=${open} onClose=${onClose}>
     <div class="title">Reorder days</div>
     <div class="muted">Drag by the handle. Changes apply when you tap Done.</div>
-    <div class="reorder-list ${drag ? 'dragging' : ''} ${drop?.phase === 'place' ? 'placing' : ''}" ref=${listRef}>
+    <div class="reorder-list ${dl.listCls}" ref=${dl.listRef}>
       ${order.map((d, i) => {
-        const dropped = drop && drop.id === d.id;
-        const lifted = (drag && drag.from === i) || dropped;
-        const y = drag ? (drag.from === i ? drag.dy : dragShift(i, drag.from, to, drag.rowHeight)) : dropped ? drop.y : 0;
-        const n = drag && drag.from === i ? to + 1 : drag ? i + 1 + Math.sign(y) : i + 1;
+        const r = dl.row(i);
         const label = dayLabel(d);
-        return html`<div class="reorder-row ${lifted ? 'lifted' : ''} ${dropped && drop.phase === 'settle' ? 'dropping' : ''} ${d.isRest ? 'rest' : ''}" key=${d.id}
-          data-id=${d.id} style=${y ? `transform:translateY(${y}px)` : ''}>
-          <span class="n">${n}</span>
+        return html`<div class="reorder-row ${r.cls} ${d.isRest ? 'rest' : ''}" key=${d.id} data-id=${d.id} style=${r.style}>
+          <span class="n">${r.n}</span>
           <span class="grow">${label}</span>
-          <button class="sr-only mv-up" disabled=${i === 0} onClick=${() => step(i, -1, '.mv-up')}>Move ${label} up</button>
-          <button class="sr-only mv-down" disabled=${i === order.length - 1} onClick=${() => step(i, 1, '.mv-down')}>Move ${label} down</button>
-          <button class="handle" aria-label=${`Drag ${label} to reorder. Arrow keys move it.`}
-            onPointerDown=${start(i)} onPointerMove=${moveTo} onPointerUp=${end} onPointerCancel=${cancel} onKeyDown=${onKey(i)}>
-            <svg aria-hidden="true" width="20" height="14" viewBox="0 0 20 14"><path d="M2 2h16M2 7h16M2 12h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-          </button>
+          <button class="sr-only mv-up" disabled=${i === 0} onClick=${() => dl.step(i, -1, '.mv-up')}>Move ${label} up</button>
+          <button class="sr-only mv-down" disabled=${i === order.length - 1} onClick=${() => dl.step(i, 1, '.mv-down')}>Move ${label} down</button>
+          <button class="handle" aria-label=${`Drag ${label} to reorder. Arrow keys move it.`} ...${dl.handle(i)}>${HANDLE_ICON}</button>
         </div>`;
       })}
     </div>

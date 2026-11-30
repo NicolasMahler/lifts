@@ -278,6 +278,15 @@ label.setting-row { cursor: pointer; }
   font-size: clamp(24px, 8vw, 30px); font-weight: 700; letter-spacing: -.035em; line-height: 1.05; color: var(--muted); text-align: center; }
 .title-switch button.on { color: var(--fg); }
 
+/* Template day: exercise rows drag to reorder (same feel as .reorder-row, dragList.js) */
+.ex-drag-list { user-select: none; -webkit-user-select: none; }
+.ex-drag-row { position: relative; background: var(--bg); transition: transform .18s ease; }
+.ex-drag-row .handle { width: 36px; }
+.ex-drag-row.lifted { z-index: 2; transition: none; outline: 1px solid var(--fg); outline-offset: 6px; box-shadow: 0 14px 30px rgba(0, 0, 0, .75); }
+.ex-drag-row.lifted .handle { color: var(--fg); cursor: grabbing; }
+.ex-drag-row.dropping { transition: transform .18s ease, box-shadow .18s ease; box-shadow: none; }
+.ex-drag-list.placing .ex-drag-row { transition: none; }
+
 /* ---- Motion, step 1: press feedback + tick ---------------------------------------------
    Pressed: instant dim/shrink while the finger is down; on release it eases back.
    (iOS only applies :active when the page has a touchstart listener — see src/app.js.) */
