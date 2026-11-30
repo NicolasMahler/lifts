@@ -2,7 +2,7 @@
 import { html, useState } from '../../vendor/preact-htm.js';
 import { useData } from '../data/store.js';
 import { sessionVolume } from '../core/calc.js';
-import { Header, fmt } from './components.js';
+import { Header, fmt, ScreenSwap } from './components.js';
 import { displayName } from '../core/equipment.js';
 import { SessionEditor } from './workout.js';
 import { isDeloadCycle } from '../core/program.js';
@@ -10,13 +10,20 @@ import { isDeloadCycle } from '../core/program.js';
 const byDateDesc = (a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0);
 const fmtDate = (iso) => new Date(iso).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 
+// List of past workouts; opening one slides it in (ScreenSwap), back slides the list back.
 export function HistoryScreen() {
-  const { sessions, programs, exercisesById } = useData();
+  const { sessions } = useData();
   const [openId, setOpenId] = useState(null);
+  const open = openId && sessions.some(s => s.id === openId);
+  return html`<${ScreenSwap} k=${open ? `s:${openId}` : 'list'} depth=${open ? 1 : 0}>
+    ${open
+      ? html`<${SessionEditor} sessionId=${openId} mode="edit" onBack=${() => setOpenId(null)} onFinish=${() => setOpenId(null)} />`
+      : html`<${HistoryList} onOpen=${setOpenId} />`}
+  <//>`;
+}
 
-  if (openId && sessions.some(s => s.id === openId)) {
-    return html`<${SessionEditor} sessionId=${openId} mode="edit" onBack=${() => setOpenId(null)} onFinish=${() => setOpenId(null)} />`;
-  }
+function HistoryList({ onOpen: setOpenId }) {
+  const { sessions, programs, exercisesById } = useData();
 
   const done = sessions.filter(s => !s.inProgress);
   if (!done.length) return html`<div class="screen"><${Header} title="History" /><div class="empty">No workouts logged yet.</div></div>`;

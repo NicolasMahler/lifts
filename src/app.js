@@ -2,7 +2,7 @@ import { html, render, useState, useEffect } from '../vendor/preact-htm.js';
 import { DataProvider, useData } from './data/store.js';
 import { requestPersist } from './data/db.js';
 import { createProgram } from './core/program.js';
-import { TabBar, Header } from './ui/components.js';
+import { TabBar, Header, ScreenSwap } from './ui/components.js';
 import { TemplatesScreen } from './ui/templates.js';
 import { TodayScreen } from './ui/today.js';
 import { WorkoutScreen } from './ui/workout.js';
@@ -48,7 +48,7 @@ function Shell() {
 
   return html`<main class="app">
     <${UpdateBanner} />
-    <div class="content">${screen}</div>
+    <div class="content"><${ScreenSwap} k=${workoutId ? `w:${workoutId}` : `t:${tab}`} depth=${workoutId ? 1 : 0}>${screen}<//></div>
     <${TabBar} tab=${workoutId ? null : tab} onTab=${goTab} />
   </main>`;
 }

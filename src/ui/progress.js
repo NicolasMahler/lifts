@@ -2,7 +2,7 @@
 import { html, useState, useMemo, useRef, useEffect } from '../../vendor/preact-htm.js';
 import { useData } from '../data/store.js';
 import { exerciseSeries, muscleSeries, workoutSeries, exercisesWithData, musclesWithData, exerciseMetrics } from '../core/stats.js';
-import { Header, fmt, Dropdown } from './components.js';
+import { Header, fmt, Dropdown, Segs } from './components.js';
 import { themeById, themeVars } from '../core/themes.js';
 import { displayName } from '../core/equipment.js';
 
@@ -65,9 +65,6 @@ function ChartView({ type, points, unit }) {
 
 const Legend = () => html`<div class="muted" style="margin-top:8px;font-size:12px">◇ hollow = deload · <span class="acc">●</span> = all-time best</div>`;
 const Empty = () => html`<div class="empty">Log a few workouts to see progress</div>`;
-const Segs = ({ options, value, onChange }) => html`<div class="segs">
-  ${options.map(o => html`<button class=${o === value ? 'on' : ''} onClick=${() => onChange(o)}>${o}</button>`)}
-</div>`;
 
 function ExerciseView() {
   const { sessions, exercises, exercisesById } = useData();

@@ -2,7 +2,7 @@
 import { html, useState, useRef, useEffect, useLayoutEffect } from '../../vendor/preact-htm.js';
 import { useData } from '../data/store.js';
 import { uid } from '../core/ids.js';
-import { Button, Header, Stepper, Sheet } from './components.js';
+import { Button, Header, Stepper, Sheet, ScreenSwap } from './components.js';
 import { displayName } from '../core/equipment.js';
 import { ExercisePicker, ExerciseLibrary } from './exercises.js';
 import { swipeAxis, swipeStep } from './swipe.js';
@@ -325,13 +325,14 @@ export function TemplatesScreen({ onStartProgram, openTemplateId }) {
   // Kept here (not in the list) so the search survives opening a template and coming back.
   const [exSearch, setExSearch] = useState({ q: '', showArchived: false });
 
-  if (view === 'new' || view.edit) {
+  // Opening a template slides the editor in; back slides the list back (ScreenSwap).
+  const editing = view === 'new' || view.edit;
+  let body;
+  if (editing) {
     const t = view.edit ? templates.find(x => x.id === view.edit) : null;
-    return html`<${TemplateEditor} key=${view.edit ?? 'new'} template=${t} onDone=${() => setView('list')} onStartProgram=${onStartProgram} />`;
-  }
-
-  return html`<div class="screen">
-    <h1 class="title-switch">
+    body = html`<${TemplateEditor} key=${view.edit ?? 'new'} template=${t} onDone=${() => setView('list')} onStartProgram=${onStartProgram} />`;
+  } else body = html`<div class="screen">
+    <h1 class="title-switch" style=${`--i:${half === 'exercises' ? 1 : 0}`}>
       ${[['templates', 'Templates'], ['exercises', 'Exercises']].map(([k, label]) => html`<button
         aria-pressed=${half === k} class=${half === k ? 'on' : ''} onClick=${() => setHalf(k)}>${label}</button>`)}
     </h1>
@@ -346,4 +347,5 @@ export function TemplatesScreen({ onStartProgram, openTemplateId }) {
       </div>`}
       <${Button} class="block" onClick=${() => setView('new')}>+ New template<//>`}
   </div>`;
+  return html`<${ScreenSwap} k=${editing ? `edit:${view.edit ?? 'new'}` : 'list'} depth=${editing ? 1 : 0}>${body}<//>`;
 }

@@ -256,10 +256,10 @@ label.setting-row { cursor: pointer; }
 .setting-row input[type=checkbox] { margin-right: 9px; }
 
 /* Templates tab: the Templates | Exercises switch is the screen's title, full width, words centred */
-.title-switch { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 22px 0 12px; border-bottom: 1px solid var(--rule); }
+.title-switch { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 22px 0 12px; border-bottom: 1px solid var(--rule); }
 .title-switch button { border: 0; background: none; padding: 0 0 10px; margin-bottom: -1px; border-bottom: 2px solid transparent; cursor: pointer;
   font-size: clamp(24px, 8vw, 30px); font-weight: 700; letter-spacing: -.035em; line-height: 1.05; color: var(--muted); text-align: center; }
-.title-switch button.on { color: var(--fg); border-bottom-color: var(--accent); }
+.title-switch button.on { color: var(--fg); }
 
 /* ---- Motion, step 1: press feedback + tick ---------------------------------------------
    Pressed: instant dim/shrink while the finger is down; on release it eases back.
@@ -294,6 +294,31 @@ label.setting-row { cursor: pointer; }
 .pr-tag.pop { animation: pr-in 140ms var(--ease-pop); }
 @keyframes item-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 @keyframes pr-in { from { opacity: 0; transform: scale(.5); } to { opacity: 1; transform: none; } }
+
+/* ---- Motion, step 4: navigation, sliding underlines, banners --------------------------
+   Screens (ScreenSwap): tabs fade; deeper slides in from the right, back from the left.
+   Only on change, never on first show; no fill-mode so no transform lingers (a transform
+   would trap position:fixed sheets/dropdowns). .content clips the 16px of sideways travel. */
+.content { overflow-x: clip; }
+.screen-swap.nav-fade { animation: nav-fade 150ms linear; }
+.screen-swap.nav-in { animation: nav-in var(--dur-base) var(--ease-out); }
+.screen-swap.nav-back { animation: nav-back var(--dur-base) var(--ease-out); }
+@keyframes nav-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes nav-in { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
+@keyframes nav-back { from { opacity: 0; transform: translateX(-16px); } to { opacity: 1; transform: none; } }
+/* Title switch: one underline that slides between the two halves (--i = 0 | 1). */
+.title-switch button { transition: color var(--dur-base) linear, opacity var(--dur-fast) linear; }
+.title-switch::after { content: ""; position: absolute; left: 0; bottom: -1px; width: 50%; height: 2px; background: var(--accent);
+  transform: translateX(calc(var(--i, 0) * 100%)); transition: transform var(--dur-base) var(--ease-out); }
+/* Text switches (Segs): underline measured to the chosen word, slides once it has been placed. */
+.segs.slide { position: relative; }
+.segs.slide button.on { border-bottom-color: transparent; }
+.segs.slide::after { content: ""; position: absolute; left: 0; bottom: -1px; height: 2px; width: var(--seg-w, 0); background: var(--accent);
+  transform: translateX(var(--seg-x, 0)); }
+.segs.slide.ready::after { transition: transform var(--dur-base) var(--ease-out), width var(--dur-base) var(--ease-out); }
+/* Banners slide down into place. */
+.update-banner, .save-error { animation: banner-in var(--dur-base) var(--ease-out); }
+@keyframes banner-in { from { transform: translateY(-100%); } to { transform: none; } }
 
 /* iOS "Reduce Motion": everything instant. */
 @media (prefers-reduced-motion: reduce) {

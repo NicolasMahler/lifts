@@ -116,6 +116,35 @@ export function Sheet({ open, onClose, children, class: cls = '' }) {
   </div>`;
 }
 
+// Wraps a screen so that changing it animates (motion step 4): going deeper (depth up) slides
+// in from the right, going back from the left, same depth (tabs) fades. Nothing on first show.
+// k: identifies the screen; a new k is a new screen.
+export function ScreenSwap({ k, depth = 0, children }) {
+  const state = useRef(null); // { k, depth, cls } for the screen currently shown
+  const prev = state.current;
+  if (!prev) state.current = { k, depth, cls: '' };
+  else if (prev.k !== k) {
+    const cls = depth > prev.depth ? 'nav-in' : depth < prev.depth ? 'nav-back' : 'nav-fade';
+    state.current = { k, depth, cls };
+  }
+  return html`<div class="screen-swap ${state.current.cls}" key=${k}>${children}</div>`;
+}
+
+// Underlined text switch whose red underline slides to the chosen option.
+export function Segs({ options, value, onChange }) {
+  const ref = useRef(null);
+  const [bar, setBar] = useState(null); // { x, w, ready }
+  useLayoutEffect(() => {
+    const on = ref.current?.querySelector('button.on');
+    if (!on) return;
+    setBar(b => ({ x: on.offsetLeft, w: on.offsetWidth, ready: !!b }));
+  }, [value, options.join('|')]);
+  const style = bar ? `--seg-x:${bar.x}px;--seg-w:${bar.w}px` : '';
+  return html`<div class="segs slide ${bar?.ready ? 'ready' : ''}" ref=${ref} style=${style}>
+    ${options.map(o => html`<button class=${o === value ? 'on' : ''} aria-pressed=${o === value} onClick=${() => onChange(o)}>${o}</button>`)}
+  </div>`;
+}
+
 export const Card = ({ children, class: cls = '' }) => html`<div class="card ${cls}">${children}</div>`;
 
 export function Button({ kind = 'primary', disabled, onClick, children, class: cls = '' }) {
