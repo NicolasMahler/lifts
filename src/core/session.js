@@ -11,12 +11,15 @@ export const cleanEntries = (entries) => entries
   .map(e => ({ ...e, sets: e.sets.filter(s => s.done || filled(s.reps) || filled(s.weight)) }))
   .filter(e => e.sets.length);
 
-// Grey weight for working set i when last time gives it none: the weight typed into the nearest
-// earlier working set of the same exercise. Warm-ups neither pass on nor receive one.
-export function carriedWeight(sets, i) {
-  if (sets[i]?.isWarmup) return null;
+// Grey weight for working set i when last time gives it none: the weight of the nearest earlier
+// working set of the same exercise — typed, or else the grey weight it shows (shown[k]), so a set
+// added beyond last time's count follows the one above it. Warm-ups neither pass on nor receive one.
+export function carriedWeight(sets, i, shown = []) {
+  if (!sets[i] || sets[i].isWarmup) return null;
   for (let k = i - 1; k >= 0; k--) {
-    if (!sets[k].isWarmup && filled(sets[k].weight)) return sets[k].weight;
+    if (!sets[k] || sets[k].isWarmup) continue;
+    if (filled(sets[k].weight)) return sets[k].weight;
+    if (shown[k] != null) return shown[k];
   }
   return null;
 }

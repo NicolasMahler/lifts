@@ -66,15 +66,17 @@ function ExerciseCard({ entry, index, session, ctx, onEntry, onRemove, enter }) 
   }));
 
   let working = 0;
+  const shownWeights = []; // grey weight shown on each row so far, for carriedWeight
   const rows = entry.sets.map((s, i) => {
     // Grey values: last time's set; with no last-time weight, the weight typed in an earlier set
     // (carriedWeight); bodyweight exercises otherwise default to 0 added lb (a set then only needs reps).
     let ghost = s.isWarmup ? null : (ghosts[working] ?? null);
     if (!s.isWarmup && ghost?.weight == null) {
-      const carried = carriedWeight(entry.sets, i);
+      const carried = carriedWeight(entry.sets, i, shownWeights);
       const weight = carried ?? (ex?.isBodyweight ? 0 : null);
       if (weight != null) ghost = { reps: ghost?.reps ?? null, weight };
     }
+    shownWeights[i] = ghost?.weight ?? null;
     const label = s.isWarmup ? 'W' : String(++working);
     const earlierSets = entry.sets.slice(0, i).filter(isWorking);
     const pr = !session.isDeload && s.done && ex && (() => {

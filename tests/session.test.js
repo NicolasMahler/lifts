@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildSession } from '../src/core/session.js';
+import { buildSession, carriedWeight } from '../src/core/session.js';
 
 const NOW = '2026-11-29T10:00:00.000Z';
 const SETTINGS = { deloadWeightPct: 80, deloadSetFraction: 2 / 3, bodyweight: null };
@@ -36,7 +36,6 @@ test('deload session uses the deload target count only', () => {
 });
 
 // --- carriedWeight: grey weight for a working set with nothing from last time ---
-import { carriedWeight } from '../src/core/session.js';
 const row = (weight, extra = {}) => ({ reps: null, weight, isWarmup: false, done: false, ...extra });
 
 test('carriedWeight: a later working set shows the weight typed in an earlier one', () => {
@@ -63,4 +62,16 @@ test('carriedWeight: warm-ups neither pass on nor receive a weight', () => {
 
 test('carriedWeight: 0 (bodyweight, no added weight) is a real weight', () => {
   assert.equal(carriedWeight([row(0), row(null)], 1), 0);
+});
+
+test('carriedWeight: a set beyond last time follows the grey weight shown above it', () => {
+  // last time had 3 sets at 135 (shown grey), today a 4th set was added
+  const sets = [row(null), row(null), row(null), row(null)];
+  assert.equal(carriedWeight(sets, 3, [135, 135, 135]), 135);
+  // a typed weight above still beats an older grey one
+  assert.equal(carriedWeight([row(null), row(155), row(null)], 2, [135, null]), 155);
+});
+
+test('carriedWeight: out-of-range index is safe', () => {
+  assert.equal(carriedWeight([row(135)], 3), null);
 });
