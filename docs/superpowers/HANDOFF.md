@@ -18,6 +18,7 @@ Progress (update after each task):
 - [x] Task 2 Stylesheet + theme switching
 - [x] Task 3 Today + Workout markup
 - [x] Task 4 Colour swap in Settings
-- [ ] Task 5 Full screen pass + review
+- [~] Task 5 Full screen pass + review — screen pass DONE (Cobalt/Acid/Signal Red at 375×812: Today incl. rest + in-progress, Workout incl. warm-up/PR/ghost rows, History, Progress + theme switch recolours chart, Templates editor, Add-exercise picker, copy editor + open dropdown, Exercise editor, Swap sheet, Settings swatches, save-error banner). Field labels unified.
+  REMAINING: (1) final fresh code review of branch vs main (executing-plans "Final Review"), fix Critical/Important test-first; (2) ask owner to merge + publish (fast-forward main, push; CACHE already st-v3); (3) after publish, owner reloads app twice on phone.
 
 Not yet merged to `main` or published.
