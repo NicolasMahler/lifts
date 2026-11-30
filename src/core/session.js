@@ -59,3 +59,12 @@ export function buildSession({ program, next, sessions, settings, now }) {
     }),
   };
 }
+
+// Undo for a deleted set: the set back at its old index (or at the end, if the list has got
+// shorter since). Null when its exercise is no longer in the workout.
+export function restoreSet(entries, { exerciseId, index, set }) {
+  const entry = entries.find(e => e.exerciseId === exerciseId);
+  if (!entry) return null;
+  const at = Math.min(index, entry.sets.length);
+  return entries.map(e => (e === entry ? { ...e, sets: [...e.sets.slice(0, at), set, ...e.sets.slice(at)] } : e));
+}

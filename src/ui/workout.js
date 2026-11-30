@@ -6,7 +6,7 @@ import { deloadTargets } from '../core/deload.js';
 import { warmupAllowed } from '../core/warmup.js';
 import { sessionVolume, isWorking } from '../core/calc.js';
 import { completeSession } from '../core/program.js';
-import { blankSet, cleanEntries, carriedWeight, spotlight } from '../core/session.js';
+import { blankSet, cleanEntries, carriedWeight, spotlight, restoreSet } from '../core/session.js';
 import { Button, Header, NumberInput, fmt } from './components.js';
 import { displayName } from '../core/equipment.js';
 import { ExercisePicker } from './exercises.js';
@@ -231,13 +231,9 @@ export function SessionEditor({ sessionId, mode, onFinish, onBack }) {
   const setEntries = (entries) => save({ entries });
   const dayName = program?.days.find(d => d.id === session.dayId)?.name ?? 'Workout';
   const ctx = { exercisesById, settings, mode, priorSessions, targets, onSetDeleted: (u) => setUndo({ ...u, id: Date.now() }) };
-  // Undo puts the set back where it was (or at the end, if the list got shorter since).
-  const undoEntry = undo && session.entries.find(e => e.exerciseId === undo.exerciseId);
-  const restore = () => {
-    const at = Math.min(undo.index, undoEntry.sets.length);
-    setEntries(session.entries.map(e => (e === undoEntry ? { ...e, sets: [...e.sets.slice(0, at), undo.set, ...e.sets.slice(at)] } : e)));
-    setUndo(null);
-  };
+  // Undo puts the set back where it was; no Undo once its exercise has been removed.
+  const restored = undo && restoreSet(session.entries, undo);
+  const restore = () => { setEntries(restored); setUndo(null); };
   // Live workout: spotlight the set after the last one ticked (core/session.js spotlight).
   const now = mode === 'live' ? spotlight(session.entries) : null;
 
@@ -257,7 +253,7 @@ export function SessionEditor({ sessionId, mode, onFinish, onBack }) {
     onBack();
   };
 
-  return html`<div class="screen">
+  return html`<div class="screen ${restored ? 'has-undo' : ''}">
     <${Header} eyebrow=${`${dayName} — Cycle ${session.cycle} / ${program?.cycleCount ?? '?'}${session.isDeload ? ' · Deload' : ''}${mode === 'live' ? '' : ` — ${new Date(session.date).toLocaleDateString()}`}`}
       title=${html`${fmt(sessionVolume(session, exercisesById))}<small class="vol-unit"> lb</small>`}>
       <div class="row">
@@ -274,7 +270,7 @@ export function SessionEditor({ sessionId, mode, onFinish, onBack }) {
       : html`<${Button} kind="danger" class="block" onClick=${remove}>Delete workout<//>`}
     <${ExercisePicker} open=${picking} onClose=${() => setPicking(false)} exclude=${session.entries.map(e => e.exerciseId)}
       onPick=${ex => { setEnteredId(ex.id); setEntries([...session.entries, { exerciseId: ex.id, sets: [blankSet(), blankSet(), blankSet()] }]); setPicking(false); }} />
-    ${undoEntry && html`<div class="undo-bar" role="status" key=${undo.id}>
+    ${restored && html`<div class="undo-bar" role="status" key=${undo.id}>
       <span>${undo.name} deleted</span><button class="btn link" onClick=${restore}>Undo</button>
     </div>`}
   </div>`;

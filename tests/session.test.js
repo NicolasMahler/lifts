@@ -109,3 +109,14 @@ test('spotlight: all done → none', () => {
   assert.equal(spotlight([{ sets: [S(1)] }]), null);
   assert.equal(spotlight([]), null);
 });
+
+import { restoreSet } from '../src/core/session.js';
+
+test('undo puts a deleted set back at its old place, or at the end if the list got shorter', () => {
+  const a = { reps: 5 }, b = { reps: 6 }, gone = { reps: 7 };
+  const entries = [{ exerciseId: 'x', sets: [a, b] }, { exerciseId: 'y', sets: [a] }];
+  assert.deepEqual(restoreSet(entries, { exerciseId: 'x', index: 1, set: gone })[0].sets, [a, gone, b]);
+  assert.deepEqual(restoreSet(entries, { exerciseId: 'x', index: 9, set: gone })[0].sets, [a, b, gone]);
+  assert.equal(restoreSet(entries, { exerciseId: 'x', index: 0, set: gone })[1], entries[1]); // others untouched
+  assert.equal(restoreSet(entries, { exerciseId: 'nope', index: 0, set: gone }), null);       // exercise removed since
+});
