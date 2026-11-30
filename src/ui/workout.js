@@ -14,9 +14,12 @@ import { ExercisePicker } from './exercises.js';
 const nowIso = () => new Date().toISOString();
 const hasValue = (v) => v !== null && v !== undefined && v !== '';
 
-function SetRow({ set, label, ghost, pr, rpeEnabled, onChange, onToggle, onDelete, enter, popPr }) {
+function SetRow({ set, label, ghost, pr, rpeEnabled, onChange, onToggle, onDelete, enter, popPr, now, live }) {
   const canTick = set.done || ((hasValue(set.reps) || ghost?.reps != null) && (hasValue(set.weight) || ghost?.weight != null));
-  return html`<div class="set ${rpeEnabled ? 'rpe' : ''} ${enter ? 'enter' : ''}">
+  // live workout: the next set to log is spotlighted (now); logged sets go quiet (done). Both stay editable.
+  const cls = [rpeEnabled && 'rpe', enter && 'enter', now && 'now', live && set.done && 'done'].filter(Boolean).join(' ');
+  return html`<div class="set ${cls}">
+    ${now && html`<span class="now-label">Now · ${set.isWarmup ? 'Warm-up' : `Set ${label}`}</span>`}
     <span class="label ${set.isWarmup ? 'w' : ''}">${label}</span>
     <${NumberInput} label="Reps" value=${set.reps} placeholder=${ghost?.reps} onChange=${v => onChange({ reps: v })} />
     <div class="set-wrap ${pr ? 'is-pr' : ''}"><${NumberInput} label="Weight lb" step=${2.5} value=${set.weight} placeholder=${ghost?.weight} onChange=${v => onChange({ weight: v })} />
@@ -27,7 +30,7 @@ function SetRow({ set, label, ghost, pr, rpeEnabled, onChange, onToggle, onDelet
   </div>`;
 }
 
-function ExerciseCard({ entry, index, session, ctx, onEntry, onRemove, enter }) {
+function ExerciseCard({ entry, index, session, ctx, onEntry, onRemove, enter, current }) {
   // Rows are keyed by index (sets have no ids). A row just added by + Set / + Warm-up gets a
   // new generation in its key, so it mounts fresh and only it animates in.
   const gen = useRef({});
@@ -65,6 +68,7 @@ function ExerciseCard({ entry, index, session, ctx, onEntry, onRemove, enter }) 
     return next;
   }));
 
+  const nowIndex = current ? entry.sets.findIndex(x => !x.done) : -1;
   let working = 0;
   const shownWeights = []; // grey weight shown on each row so far, for carriedWeight
   const rows = entry.sets.map((s, i) => {
@@ -85,12 +89,13 @@ function ExerciseCard({ entry, index, session, ctx, onEntry, onRemove, enter }) 
     })();
     return html`<${SetRow} key=${rowKey(i)} set=${s} label=${label} ghost=${ghost} pr=${pr} rpeEnabled=${settings.rpeEnabled}
       onChange=${p => patchSet(i, p)} onToggle=${() => { if (!s.done) setTicked(i); toggle(i, ghost); }} popPr=${i === ticked}
-      onDelete=${mode === 'edit' ? () => setSets(entry.sets.filter((_, k) => k !== i)) : null} enter=${i === entered} />`;
+      onDelete=${mode === 'edit' ? () => setSets(entry.sets.filter((_, k) => k !== i)) : null} enter=${i === entered}
+      now=${i === nowIndex} live=${mode === 'live'} />`;
   });
 
-  return html`<div class="card ${enter ? 'enter' : ''}">
+  return html`<div class="card ${enter ? 'enter' : ''} ${current ? 'current' : ''}">
     <div class="ex-head"><h3>${ex ? displayName(ex) : 'Unknown exercise'}</h3>
-      <span class="label-sm">${ex?.primaryMuscle ?? ''}</span></div>
+      ${current ? html`<span class="label-sm acc">In progress</span>` : html`<span class="label-sm">${ex?.primaryMuscle ?? ''}</span>`}</div>
     ${ex?.isBodyweight && html`<div class="muted">Weight = added lb${settings.bodyweight == null ? '' : ` · bodyweight ${settings.bodyweight} lb`}</div>`}
     ${ex?.isBodyweight && settings.bodyweight == null && html`<div class="warn">Set your bodyweight in Settings</div>`}
     ${!canWarm && index > 0 && html`<div class="muted">No warm-ups: ${ex?.primaryMuscle} already warmed up earlier</div>`}
@@ -132,6 +137,8 @@ export function SessionEditor({ sessionId, mode, onFinish, onBack }) {
   const setEntries = (entries) => save({ entries });
   const dayName = program?.days.find(d => d.id === session.dayId)?.name ?? 'Workout';
   const ctx = { exercisesById, settings, mode, priorSessions, targets };
+  // Live workout: the first exercise with an unticked set is the one in progress.
+  const currentIndex = mode === 'live' ? session.entries.findIndex(e => e.sets.some(x => !x.done)) : -1;
 
   const finish = async () => {
     const entries = cleanEntries(session.entries);
@@ -157,7 +164,7 @@ export function SessionEditor({ sessionId, mode, onFinish, onBack }) {
         <button class="btn link" onClick=${onBack}>${mode === 'live' ? 'Leave' : '‹ History'}</button>
       </div>
     <//>
-    ${session.entries.map((entry, i) => html`<${ExerciseCard} key=${entry.exerciseId} entry=${entry} index=${i} session=${session} ctx=${ctx} enter=${entry.exerciseId === enteredId}
+    ${session.entries.map((entry, i) => html`<${ExerciseCard} key=${entry.exerciseId} entry=${entry} index=${i} session=${session} ctx=${ctx} enter=${entry.exerciseId === enteredId} current=${i === currentIndex}
       onEntry=${ne => setEntries(session.entries.map((e, k) => (k === i ? ne : e)))}
       onRemove=${() => confirm(`Remove ${exercisesById[entry.exerciseId] ? displayName(exercisesById[entry.exerciseId]) : 'this exercise'} from this workout?`) && setEntries(session.entries.filter((_, k) => k !== i))} />`)}
     <${Button} kind="ghost" class="block" onClick=${() => setPicking(true)}>+ Exercise<//>
