@@ -1,4 +1,4 @@
-import { html, render, useState } from '../vendor/preact-htm.js';
+import { html, render, useState, useEffect } from '../vendor/preact-htm.js';
 import { DataProvider, useData } from './data/store.js';
 import { requestPersist } from './data/db.js';
 import { createProgram } from './core/program.js';
@@ -9,12 +9,25 @@ import { WorkoutScreen } from './ui/workout.js';
 import { ProgressScreen } from './ui/progress.js';
 import { SettingsScreen } from './ui/settings.js';
 import { HistoryScreen } from './ui/history.js';
+import { themeById, themeVars } from './core/themes.js';
+
+// Applies a palette to <html> and the status bar. The id is remembered locally so the next
+// launch paints in the right colours before IndexedDB has loaded.
+export function applyTheme(id) {
+  const t = themeById(id);
+  for (const [k, v] of Object.entries(themeVars(t))) document.documentElement.style.setProperty(k, v);
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', t.bg);
+  try { localStorage.setItem('theme', t.id); } catch {}
+  return t.id;
+}
+try { applyTheme(localStorage.getItem('theme')); } catch { applyTheme(undefined); }
 
 const Placeholder = ({ name }) => html`<div class="screen"><${Header} title=${name} /><p class="muted">Coming soon.</p></div>`;
 
 function Shell() {
-  const { actions } = useData();
+  const { actions, settings } = useData();
   const [tab, setTab] = useState('Today');
+  useEffect(() => { applyTheme(settings.theme); }, [settings.theme]);
   const [openTemplateId, setOpenTemplateId] = useState(null);
   const [workoutId, setWorkoutId] = useState(null);
 

@@ -3,16 +3,25 @@ import { html, useState, useMemo, useRef, useEffect } from '../../vendor/preact-
 import { useData } from '../data/store.js';
 import { exerciseSeries, muscleSeries, workoutSeries, exercisesWithData, musclesWithData, exerciseMetrics } from '../core/stats.js';
 import { Header, fmt, Dropdown } from './components.js';
+import { themeById, themeVars } from '../core/themes.js';
 import { displayName } from '../core/equipment.js';
 
-const C = { line: '#5aa9ff', deload: '#7cc8ff', best: '#ffc94d', grid: '#2a2f37', text: '#8a919c' };
+// Chart colours come straight from the theme data (not the page's CSS), so a chart redrawn
+// in the same render as a theme switch already uses the new palette.
+const themeColours = (id) => {
+  const vars = themeVars(themeById(id));
+  const v = (n) => vars[n];
+  return { line: v('--fg'), deload: v('--muted'), best: v('--accent'), grid: v('--faint'), text: v('--muted'), bg: v('--bg') };
+};
 const shortDate = (iso) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 
 // points: [{ label, value, isDeload, isBest }]
 function ChartView({ type, points, unit }) {
+  const { settings } = useData();
   const ref = useRef(null);
   useEffect(() => {
     if (!ref.current || typeof Chart === 'undefined') return;
+    const C = themeColours(settings.theme);
     const color = (p, base) => (p.isBest ? C.best : p.isDeload ? 'transparent' : base);
     const chart = new Chart(ref.current, {
       type,
@@ -21,7 +30,7 @@ function ChartView({ type, points, unit }) {
         datasets: [{
           data: points.map(p => p.value),
           borderColor: type === 'bar' ? points.map(p => (p.isDeload ? C.deload : C.line)) : C.line,
-          backgroundColor: type === 'bar' ? points.map(p => (p.isDeload ? 'rgba(124,200,255,.25)' : C.line)) : points.map(p => color(p, C.line)),
+          backgroundColor: type === 'bar' ? points.map(p => (p.isDeload ? 'transparent' : C.line)) : points.map(p => color(p, C.line)),
           borderWidth: type === 'bar' ? points.map(p => (p.isDeload ? 2 : 0)) : 2.5,
           borderDash: [],
           pointRadius: points.map(p => (p.isBest ? 6 : 4)),
@@ -50,11 +59,11 @@ function ChartView({ type, points, unit }) {
       },
     });
     return () => chart.destroy();
-  }, [type, points, unit]);
+  }, [type, points, unit, settings.theme]);
   return html`<div class="chart-box"><canvas ref=${ref}></canvas></div>`;
 }
 
-const Legend = () => html`<div class="muted" style="margin-top:8px">◆ hollow = deload · <span style="color:${C.best}">●</span> = all-time best</div>`;
+const Legend = () => html`<div class="muted" style="margin-top:8px;font-size:12px">◇ hollow = deload · <span class="acc">●</span> = all-time best</div>`;
 const Empty = () => html`<div class="empty">Log a few workouts to see progress</div>`;
 const Segs = ({ options, value, onChange }) => html`<div class="segs">
   ${options.map(o => html`<button class=${o === value ? 'on' : ''} onClick=${() => onChange(o)}>${o}</button>`)}
