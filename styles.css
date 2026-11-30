@@ -207,3 +207,20 @@ div.field > span.muted:first-child { display: block; font-size: 10px; text-trans
 .day-dots { display: flex; justify-content: center; gap: 6px; padding: 6px 0 2px; }
 .day-dots span { width: 5px; height: 5px; border-radius: 50%; background: var(--dim); }
 .day-dots span.on { background: var(--accent); }
+.days-head { display: flex; align-items: flex-end; justify-content: space-between; border-bottom: 1px solid var(--fg); margin-top: 26px; }
+.days-head h2 { margin: 0; border-bottom: 0; padding-bottom: 12px; }
+
+/* Reorder days sheet */
+.reorder-list { margin: 10px 0 4px; user-select: none; -webkit-user-select: none; }
+.reorder-row { display: flex; align-items: center; gap: 12px; min-height: 56px; border-top: 1px solid var(--rule);
+  background: var(--raised); position: relative; transition: transform .18s ease; }
+.reorder-row .n { width: 18px; font-size: 11px; color: var(--muted); }
+.reorder-row .grow { flex: 1; font-size: 17px; font-weight: 500; }
+.reorder-row.rest .grow { font-style: italic; font-weight: 400; }
+.reorder-row.lifted { z-index: 2; transition: none; background: var(--bg); border: 1px solid var(--fg); margin: 0 -8px; padding: 0 8px;
+  box-shadow: 0 14px 30px rgba(0, 0, 0, .75); }
+.reorder-row.lifted .n { color: var(--accent); font-weight: 700; }
+.reorder-row.lifted .grow { font-weight: 700; }
+.handle { flex: none; width: 44px; height: 48px; display: flex; align-items: center; justify-content: flex-end; border: 0; background: none;
+  color: var(--muted); cursor: grab; touch-action: none; padding: 0; }
+.reorder-row.lifted .handle { color: var(--fg); cursor: grabbing; }

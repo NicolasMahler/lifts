@@ -11,7 +11,7 @@ const FILES = [
   'src/core/equipment.js', 'src/core/themes.js',
   'src/data/db.js', 'src/data/store.js',
   'src/ui/components.js', 'src/ui/today.js', 'src/ui/workout.js', 'src/ui/history.js', 'src/ui/progress.js',
-  'src/ui/templates.js', 'src/ui/exercises.js', 'src/ui/settings.js', 'src/ui/placement.js', 'src/ui/update.js', 'src/ui/swipe.js',
+  'src/ui/templates.js', 'src/ui/exercises.js', 'src/ui/settings.js', 'src/ui/placement.js', 'src/ui/update.js', 'src/ui/swipe.js', 'src/ui/reorder.js',
 ];
 
 self.addEventListener('install', (e) => {
