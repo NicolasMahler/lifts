@@ -61,3 +61,11 @@ test('backfill skips exercises that already have equipment, and custom ones', ()
   const custom = { id: 'my-thing', name: 'Landmine Press', isBodyweight: false };
   assert.deepEqual(backfillStarters([done, custom], STARTER_EXERCISES), []);
 });
+
+test('backfill keeps an owner bodyweight choice that differs from the starter', () => {
+  const backExt = { id: 'back-extension', name: 'Back Extension', isBodyweight: true };
+  const dip = { id: 'dip', name: 'Dip', isBodyweight: false };
+  const [a, b] = backfillStarters([backExt, dip], STARTER_EXERCISES);
+  assert.deepEqual([a.equipment, a.attachment, a.isBodyweight], ['Bodyweight', null, true]);
+  assert.deepEqual([b.equipment, b.attachment, b.isBodyweight], ['Other', null, false]);
+});

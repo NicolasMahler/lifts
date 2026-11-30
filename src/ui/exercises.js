@@ -26,7 +26,12 @@ export function ExerciseEditor({ exercise, isCopy = false, onDone }) {
   const toggleSecondary = (m) => set({
     secondaryMuscles: draft.secondaryMuscles.includes(m) ? draft.secondaryMuscles.filter(x => x !== m) : [...draft.secondaryMuscles, m],
   });
-  const duplicate = isDuplicate({ ...draft, name: draft.name.trim() }, exercises);
+  // Only block when this would create a twin: a new record or copy, or a change to name/equipment/attachment.
+  const orig = exercise && !isCopy ? normalizeExercise(exercise) : null;
+  const identityChanged = !orig || orig.name.trim().toLowerCase() !== draft.name.trim().toLowerCase()
+    || orig.equipment !== draft.equipment || orig.attachment !== draft.attachment;
+  const duplicate = identityChanged && isDuplicate({ ...draft, name: draft.name.trim() }, exercises);
+  const restoreBlocked = draft.archived && isDuplicate({ ...draft, name: draft.name.trim(), archived: false }, exercises);
   const save = async (patch = {}) => {
     const next = normalizeExercise({ ...draft, ...patch, name: draft.name.trim() });
     await actions.saveExercise(next);
@@ -68,8 +73,9 @@ export function ExerciseEditor({ exercise, isCopy = false, onDone }) {
     </div>
     ${duplicate && html`<div class="warn">Already exists — change the name, equipment or attachment.</div>`}
     <${Button} class="block" disabled=${!draft.name.trim() || duplicate} onClick=${() => save()}>Save<//>
-    ${editingExisting && html`<${Button} kind="danger" class="block" onClick=${() => save({ archived: !draft.archived })}>
+    ${editingExisting && html`<${Button} kind="danger" class="block" disabled=${restoreBlocked} onClick=${() => save({ archived: !draft.archived })}>
       ${draft.archived ? 'Restore exercise' : 'Archive exercise'}<//>`}
+    ${restoreBlocked && html`<div class="muted">An active exercise with the same name, equipment and attachment exists, so this one can't be restored.</div>`}
     <${Button} kind="ghost" class="block" onClick=${() => onDone(null)}>Cancel<//>
   </div>`;
 }
@@ -77,14 +83,15 @@ export function ExerciseEditor({ exercise, isCopy = false, onDone }) {
 const CopyButton = ({ onClick }) =>
   html`<button class="copy-btn" aria-label="Copy exercise" title="Copy exercise" onClick=${e => { e.stopPropagation(); onClick(); }}>⧉</button>`;
 
-// Searchable sheet. `exclude` hides ids already used (e.g. already in that day).
+// Searchable sheet. `exclude` ids (already in that day/workout) can't be picked again,
+// but stay listed so they can be copied — e.g. "pushdown, now with rope".
 export function ExercisePicker({ open, onPick, onClose, exclude = [] }) {
   const { exercises } = useData();
   const [q, setQ] = useState('');
   const [editing, setEditing] = useState(null); // null = list, { record, isCopy }
   const excludeKey = exclude.join('|');
   const list = useMemo(() => exercises
-    .filter(e => !e.archived && !exclude.includes(e.id))
+    .filter(e => !e.archived)
     .filter(e => !q || searchText(e).includes(q.toLowerCase()))
     .sort(byDisplayName), [exercises, q, excludeKey]);
   const close = () => { setQ(''); setEditing(null); onClose(); };
@@ -98,8 +105,8 @@ export function ExercisePicker({ open, onPick, onClose, exclude = [] }) {
           <input class="text" style="margin:10px 0" placeholder="Search name, muscle, equipment, attachment" value=${q} onInput=${e => setQ(e.currentTarget.value)} />
           <button class="opt" onClick=${() => setEditing({ record: undefined, isCopy: false })}><b>+ New exercise</b></button>
           ${list.map(e => html`<div class="opt-row">
-            <button class="opt" onClick=${() => { setQ(''); onPick(e); }}>
-              <b>${displayName(e)}</b><span class="muted">${subtitle(e)}</span>
+            <button class="opt" disabled=${exclude.includes(e.id)} onClick=${() => { setQ(''); onPick(e); }}>
+              <b>${displayName(e)}</b><span class="muted">${subtitle(e)}${exclude.includes(e.id) ? ' · already added' : ''}</span>
             </button>
             <${CopyButton} onClick=${() => setEditing({ record: copyExercise(e), isCopy: true })} />
           </div>`)}

@@ -90,7 +90,14 @@ export function backfillStarters(existing, starters) {
   const byId = Object.fromEntries(starters.map(s => [s.id, s]));
   return existing
     .filter(e => byId[e.id] && !('equipment' in e))
-    .map(e => ({ ...e, equipment: byId[e.id].equipment, attachment: byId[e.id].attachment }));
+    .map(e => {
+      const s = byId[e.id];
+      // The owner's bodyweight choice wins over the starter table: it drives the volume maths.
+      if (!!e.isBodyweight !== (s.equipment === 'Bodyweight')) {
+        return { ...e, equipment: e.isBodyweight ? 'Bodyweight' : 'Other', attachment: null };
+      }
+      return { ...e, equipment: s.equipment, attachment: s.attachment };
+    });
 }
 
 export const DEFAULT_SETTINGS = {

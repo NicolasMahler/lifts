@@ -22,7 +22,8 @@ async function loadAll() {
   ]);
   // One-time fill of equipment on starters seeded before equipment existed.
   const filled = backfillStarters(loaded, STARTER_EXERCISES);
-  for (const e of filled) await db.put('exercises', e);
+  // If saving the fill-in fails, keep going with it in memory; it is retried on the next launch.
+  for (const e of filled) await db.put('exercises', e).catch(() => {});
   const byId = Object.fromEntries(filled.map(e => [e.id, e]));
   const exercises = loaded.map(e => byId[e.id] ?? e);
   return { exercises, templates, programs, sessions, settings };

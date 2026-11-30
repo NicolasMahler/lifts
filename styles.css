@@ -105,3 +105,4 @@ label.field > span { display: block; font-size: 13px; color: var(--muted); margi
 .opt-row .opt { margin-top: 0; flex: 1; }
 .copy-btn { flex: none; width: 48px; min-height: 44px; border: 0; border-radius: 12px; background: #2a3039; color: var(--accent-text); font-size: 20px; cursor: pointer; }
 .list-row .copy-btn { background: var(--card2); }
+.opt:disabled { opacity: .55; cursor: default; }
