@@ -191,7 +191,7 @@ div.field > span.muted:first-child { display: block; font-size: 10px; text-trans
 
 /* Template editor: days carousel */
 .day-add { position: sticky; top: env(safe-area-inset-top); z-index: 5; background: var(--bg); }
-.day-strip { display: flex; gap: 16px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--rule); margin-top: 4px; }
+.day-strip { position: relative; display: flex; gap: 16px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--rule); margin-top: 4px; }
 .day-strip::-webkit-scrollbar { display: none; }
 .day-tab { flex: none; border: 0; background: none; color: var(--muted); padding: 12px 0 10px; min-height: 44px; font-size: 14px; font-weight: 500;
   margin-bottom: -1px; border-bottom: 2px solid transparent; white-space: nowrap; cursor: pointer; }
@@ -227,3 +227,10 @@ div.field > span.muted:first-child { display: block; font-size: 10px; text-trans
 .handle { flex: none; width: 44px; height: 48px; display: flex; align-items: center; justify-content: flex-end; border: 0; background: none;
   color: var(--muted); cursor: grab; touch-action: none; padding: 0; }
 .reorder-row.lifted .handle { color: var(--fg); cursor: grabbing; }
+
+/* Shown only with a mouse or trackpad (computer, iPad with trackpad); touch screens swipe/drag instead */
+.pointer-only { display: none !important; }
+@media (hover: hover) and (pointer: fine) { .pointer-only { display: inline-flex !important; } }
+
+/* Visible only to screen readers */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

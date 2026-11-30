@@ -11,6 +11,7 @@ import { dragTarget, dragShift, dropOffset, moveItem } from './reorder.js';
 const MIN_CYCLES = 6, MAX_CYCLES = 12;
 
 const newTemplate = () => ({ id: uid(), name: '', cycleCount: 8, days: [] });
+const dayLabel = (d) => d.name || (d.isRest ? 'Rest' : 'Untitled');
 const newDay = (isRest, n) => ({ id: uid(), name: isRest ? 'Rest' : `Day ${n}`, isRest, exercises: [] });
 const move = (list, i, d) => {
   const j = i + d;
@@ -20,11 +21,14 @@ const move = (list, i, d) => {
   return next;
 };
 
-function DayEditor({ day, index, onChange, onDelete, onAddExercise, exercisesById }) {
+function DayEditor({ day, index, onChange, onMove, onDelete, onAddExercise, exercisesById, first, last }) {
   const setEx = (exercises) => onChange({ ...day, exercises });
   return html`<div class="day-card">
     <div class="day-card-head">
       <span class="label-sm">Day ${index + 1}${day.isRest ? ' · Rest' : ''}</span>
+      <span class="spacer"></span>
+      <button class="btn ghost sm pointer-only" disabled=${first} onClick=${() => onMove(-1)} aria-label="Move day earlier">←</button>
+      <button class="btn ghost sm pointer-only" disabled=${last} onClick=${() => onMove(1)} aria-label="Move day later">→</button>
     </div>
     <input class="text day-name" value=${day.name} onInput=${e => onChange({ ...day, name: e.currentTarget.value })} aria-label="Day name" />
     ${day.isRest
@@ -49,22 +53,32 @@ function DayEditor({ day, index, onChange, onDelete, onAddExercise, exercisesByI
 // Swipes are handled here (not native scroll-snap) so one swipe moves exactly one day,
 // and only a clearly horizontal drag counts; anything else scrolls the page.
 // The track's height follows the visible day so short days don't leave a gap.
-function DayCarousel({ days, setDays, exercisesById, focusId, onFocused, activeIdRef }) {
+function DayCarousel({ days, setDays, exercisesById, focusId, onFocused }) {
   const railRef = useRef(null);
   const stripRef = useRef(null);
   const touch = useRef(null);
-  const [active, setActive] = useState(0);
+  // The visible day is tracked by id, so reordering or editing never shows a different day.
+  const [activeId, setActiveId] = useState(days[0]?.id ?? null);
   const [drag, setDrag] = useState(0);
   const [height, setHeight] = useState(null);
   // The exercise picker lives outside the moving rail: a CSS transform on an ancestor would
   // trap its full-screen sheet inside the day card.
   const [pickingFor, setPickingFor] = useState(null);
   const last = Math.max(0, days.length - 1);
-  const idx = Math.min(active, last);
-  const goTo = (i) => setActive(Math.max(0, Math.min(last, i)));
-  if (activeIdRef) activeIdRef.current = days[idx]?.id ?? null;
+  const lastIdx = useRef(0);
+  const found = days.findIndex(d => d.id === activeId);
+  const idx = found >= 0 ? found : Math.min(lastIdx.current, last);
+  // Same day, new slot (it was reordered): jump there without sliding past other days.
+  const prev = useRef({ id: null, idx: 0 });
+  const instant = prev.current.id === days[idx]?.id && prev.current.idx !== idx;
+  useLayoutEffect(() => { prev.current = { id: days[idx]?.id, idx }; lastIdx.current = idx; });
+  const goTo = (i) => setActiveId(days[Math.max(0, Math.min(last, i))]?.id ?? null);
 
   const onTouchStart = (e) => {
+    // A second finger cancels the swipe and springs back.
+    if (touch.current || e.touches.length > 1) { touch.current = null; setDrag(0); return; }
+    // Dragging in a text field moves the caret or selects text, never the carousel.
+    if (e.target.closest('input, textarea, select')) return;
     const t = e.touches[0];
     touch.current = { x: t.clientX, y: t.clientY, t: e.timeStamp, axis: null, width: e.currentTarget.clientWidth };
   };
@@ -81,21 +95,20 @@ function DayCarousel({ days, setDays, exercisesById, focusId, onFocused, activeI
   const onTouchEnd = (e) => {
     const s = touch.current;
     touch.current = null;
-    if (!s || s.axis !== 'x') return;
+    setDrag(0);
+    if (!s || s.axis !== 'x' || e.type === 'touchcancel') return;
     const dx = (e.changedTouches[0]?.clientX ?? s.x) - s.x;
     goTo(idx + swipeStep({ dx, dt: e.timeStamp - s.t, width: s.width }));
-    setDrag(0);
   };
 
-  // Jump to a newly added or moved day.
+  // Show a newly added day.
   useEffect(() => {
     if (!focusId) return;
-    const i = days.findIndex(d => d.id === focusId);
-    if (i >= 0) goTo(i);
+    setActiveId(focusId);
     onFocused();
   }, [focusId]);
 
-  // Size the track to the visible slide, and keep its tab in view.
+  // Size the track to the visible slide.
   useLayoutEffect(() => {
     const slide = railRef.current?.children[idx];
     if (!slide) { setHeight(null); return; }
@@ -103,20 +116,33 @@ function DayCarousel({ days, setDays, exercisesById, focusId, onFocused, activeI
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(slide);
-    stripRef.current?.children[idx]?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     return () => ro.disconnect();
+  }, [idx, days.length]);
+
+  // Keep the visible day's tab in view by scrolling the strip sideways only — never the page.
+  useLayoutEffect(() => {
+    const strip = stripRef.current, tab = strip?.children[idx];
+    if (!tab) return;
+    const l = tab.offsetLeft, r = l + tab.offsetWidth;
+    if (l < strip.scrollLeft) strip.scrollLeft = l;
+    else if (r > strip.scrollLeft + strip.clientWidth) strip.scrollLeft = r - strip.clientWidth;
   }, [idx, days.length]);
 
   if (days.length === 0) return html`<p class="muted">No days yet. Add training and rest days above, in the order you'll do them.</p>`;
 
   const update = (nd) => setDays(days.map(x => (x.id === nd.id ? nd : x)));
+  const remove = (i) => {
+    const next = days.filter((_, k) => k !== i);
+    setDays(next);
+    setActiveId(next[Math.min(i, next.length - 1)]?.id ?? null);
+  };
   const picking = days.find(d => d.id === pickingFor);
-  const railStyle = `transform:translateX(calc(${-idx * 100}% + ${drag}px));${drag ? 'transition:none' : ''}`;
+  const railStyle = `transform:translateX(calc(${-idx * 100}% + ${drag}px));${drag || instant ? 'transition:none' : ''}`;
   return html`<div class="day-carousel">
     <div class="day-strip" ref=${stripRef} role="tablist">
       ${days.map((d, i) => html`<button role="tab" aria-selected=${i === idx}
         class="day-tab ${i === idx ? 'on' : ''} ${d.isRest ? 'rest' : ''}" onClick=${() => goTo(i)}>
-        <span class="n">${i + 1}</span>${d.name || (d.isRest ? 'Rest' : 'Untitled')}
+        <span class="n">${i + 1}</span>${dayLabel(d)}
       </button>`)}
     </div>
     <div class="day-track" style=${height ? `height:${height}px` : ''}
@@ -124,8 +150,10 @@ function DayCarousel({ days, setDays, exercisesById, focusId, onFocused, activeI
       <div class="day-rail" ref=${railRef} style=${railStyle}>
         ${days.map((d, i) => html`<div class="day-slide" key=${d.id} aria-hidden=${i !== idx} inert=${i !== idx}>
           <${DayEditor} day=${d} index=${i} exercisesById=${exercisesById}
+            first=${i === 0} last=${i === last}
             onChange=${update} onAddExercise=${() => setPickingFor(d.id)}
-            onDelete=${() => { setDays(days.filter(x => x.id !== d.id)); if (i > 0 && i === last) goTo(i - 1); }} />
+            onMove=${dir => setDays(move(days, i, dir))}
+            onDelete=${() => remove(i)} />
         </div>`)}
       </div>
     </div>
@@ -137,13 +165,16 @@ function DayCarousel({ days, setDays, exercisesById, focusId, onFocused, activeI
 }
 
 // "Reorder days" sheet: drag a day by its handle. Changes apply on Done; Cancel discards them.
-function ReorderSheet({ open, days, onDone, onClose }) {
+// Without dragging: arrow keys on a focused handle, or the screen-reader-only Move up/down buttons.
+// Mounted only while open, so it always starts from the current days.
+function ReorderSheet({ days, onDone, onClose }) {
   const [order, setOrder] = useState(days);
   const [drag, setDrag] = useState(null); // { from, startY, dy, rowHeight }
   // After a drop the list is already in its new order; the dropped row starts where the finger
   // let go ('place', no transitions anywhere) and then glides into its slot ('settle').
   const [drop, setDrop] = useState(null); // { id, y, phase }
-  useEffect(() => { if (open) { setOrder(days); setDrag(null); setDrop(null); } }, [open]);
+  const [refocus, setRefocus] = useState(null); // { id, which } — keep focus on a row after a keyboard move
+  const listRef = useRef(null);
   useEffect(() => {
     if (drop?.phase === 'place') {
       const f = requestAnimationFrame(() => requestAnimationFrame(() => setDrop({ ...drop, y: 0, phase: 'settle' })));
@@ -154,11 +185,16 @@ function ReorderSheet({ open, days, onDone, onClose }) {
       return () => clearTimeout(t);
     }
   }, [drop]);
+  useLayoutEffect(() => {
+    if (!refocus) return;
+    listRef.current?.querySelector(`[data-id="${refocus.id}"] ${refocus.which}`)?.focus();
+    setRefocus(null);
+  }, [refocus]);
 
   const to = drag ? dragTarget({ from: drag.from, dy: drag.dy, rowHeight: drag.rowHeight, count: order.length }) : null;
   const start = (i) => (e) => {
     e.preventDefault();
-    e.currentTarget.setPointerCapture(e.pointerId);
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
     const rowHeight = e.currentTarget.closest('.reorder-row').offsetHeight;
     setDrop(null);
     setDrag({ from: i, startY: e.clientY, dy: 0, rowHeight });
@@ -171,22 +207,37 @@ function ReorderSheet({ open, days, onDone, onClose }) {
     setDrop({ id, y: dropOffset({ from: drag.from, to, dy: drag.dy, rowHeight: drag.rowHeight }), phase: 'place' });
     setDrag(null);
   };
+  // Interrupted (e.g. a call comes in): put the row back, change nothing.
+  const cancel = () => setDrag(null);
+  const step = (i, dir, which) => {
+    const j = i + dir;
+    if (j < 0 || j >= order.length) return;
+    setOrder(moveItem(order, i, j));
+    setRefocus({ id: order[i].id, which });
+  };
+  const onKey = (i) => (e) => {
+    if (e.key === 'ArrowUp') { e.preventDefault(); step(i, -1, '.handle'); }
+    if (e.key === 'ArrowDown') { e.preventDefault(); step(i, 1, '.handle'); }
+  };
 
-  return html`<${Sheet} open=${open} onClose=${onClose}>
+  return html`<${Sheet} open=${true} onClose=${onClose}>
     <div class="title">Reorder days</div>
     <div class="muted">Drag by the handle. Changes apply when you tap Done.</div>
-    <div class="reorder-list ${drag ? 'dragging' : ''} ${drop?.phase === 'place' ? 'placing' : ''}">
+    <div class="reorder-list ${drag ? 'dragging' : ''} ${drop?.phase === 'place' ? 'placing' : ''}" ref=${listRef}>
       ${order.map((d, i) => {
         const dropped = drop && drop.id === d.id;
         const lifted = (drag && drag.from === i) || dropped;
         const y = drag ? (drag.from === i ? drag.dy : dragShift(i, drag.from, to, drag.rowHeight)) : dropped ? drop.y : 0;
         const n = drag && drag.from === i ? to + 1 : drag ? i + 1 + Math.sign(y) : i + 1;
+        const label = dayLabel(d);
         return html`<div class="reorder-row ${lifted ? 'lifted' : ''} ${dropped && drop.phase === 'settle' ? 'dropping' : ''} ${d.isRest ? 'rest' : ''}" key=${d.id}
-          style=${y ? `transform:translateY(${y}px)` : ''}>
+          data-id=${d.id} style=${y ? `transform:translateY(${y}px)` : ''}>
           <span class="n">${n}</span>
-          <span class="grow">${d.name || (d.isRest ? 'Rest' : 'Untitled')}</span>
-          <button class="handle" aria-label=${`Drag ${d.name} to reorder`}
-            onPointerDown=${start(i)} onPointerMove=${moveTo} onPointerUp=${end} onPointerCancel=${end}>
+          <span class="grow">${label}</span>
+          <button class="sr-only mv-up" disabled=${i === 0} onClick=${() => step(i, -1, '.mv-up')}>Move ${label} up</button>
+          <button class="sr-only mv-down" disabled=${i === order.length - 1} onClick=${() => step(i, 1, '.mv-down')}>Move ${label} down</button>
+          <button class="handle" aria-label=${`Drag ${label} to reorder. Arrow keys move it.`}
+            onPointerDown=${start(i)} onPointerMove=${moveTo} onPointerUp=${end} onPointerCancel=${cancel} onKeyDown=${onKey(i)}>
             <svg aria-hidden="true" width="20" height="14" viewBox="0 0 20 14"><path d="M2 2h16M2 7h16M2 12h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
           </button>
         </div>`;
@@ -207,7 +258,6 @@ function TemplateEditor({ template, onDone, onStartProgram }) {
   const valid = draft.name.trim() && trainingCount > 0;
   const [focusId, setFocusId] = useState(null);
   const [reordering, setReordering] = useState(false);
-  const activeIdRef = useRef(null);
   const addDay = (isRest) => {
     const d = newDay(isRest, trainingCount + 1);
     setDays([...draft.days, d]);
@@ -247,12 +297,12 @@ function TemplateEditor({ template, onDone, onStartProgram }) {
       <${Button} kind="ghost" class="grow" onClick=${() => addDay(true)}>+ Rest day<//>
     </div>
     <${DayCarousel} days=${draft.days} setDays=${setDays} exercisesById=${exercisesById}
-      focusId=${focusId} onFocused=${() => setFocusId(null)} activeIdRef=${activeIdRef} />
-    <${ReorderSheet} open=${reordering} days=${draft.days} onClose=${() => setReordering(false)}
+      focusId=${focusId} onFocused=${() => setFocusId(null)} />
+    ${reordering && html`<${ReorderSheet} days=${draft.days} onClose=${() => setReordering(false)}
       onDone=${order => {
-        if (order.some((d, i) => d.id !== draft.days[i].id)) { setDays(order); setFocusId(activeIdRef.current); }
+        if (order.some((d, i) => d.id !== draft.days[i].id)) setDays(order);
         setReordering(false);
-      }} />
+      }} />`}
     <${Button} class="block" disabled=${!valid || saved} onClick=${save}>${saved ? 'Saved' : 'Save template'}<//>
     <${Button} kind="ghost" class="block" disabled=${!valid || !!activeProgram}
       onClick=${async () => onStartProgram(await save())}>Start program<//>
