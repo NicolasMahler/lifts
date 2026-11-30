@@ -56,6 +56,8 @@ function Shell() {
 const App = () => html`<${DataProvider}><${Shell} /><//>`;
 
 fitScreenHeight();
+// iOS Safari only shows :active (pressed) styles when the page listens for touches.
+document.addEventListener('touchstart', () => {}, { passive: true });
 render(html`<${App} />`, document.getElementById('root'));
 
 requestPersist();

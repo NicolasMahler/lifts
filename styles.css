@@ -6,6 +6,9 @@
   --muted: #7b7b7b; --dim: #4f4f4f; --rule: #322f2f; --faint: #1f1f1f; --raised: #171717;
   --text: var(--fg); --danger: #ff6b5e;
   --tabbar-h: 54px;
+  /* Motion (see docs/superpowers/plans/2026-11-30-light-animations.md) */
+  --dur-fast: 120ms; --dur-base: 200ms;
+  --ease-out: cubic-bezier(.2, .8, .2, 1); --ease-pop: cubic-bezier(.34, 1.56, .64, 1);
   --font: "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
   color-scheme: dark;
 }
@@ -77,9 +80,10 @@ input:focus, select:focus { outline: none; border-bottom-color: var(--accent); }
 input[type=checkbox] { -webkit-appearance: none; appearance: none; flex: none; width: 22px; height: 22px; margin: 0; border: 1px solid var(--rule);
   border-radius: 0; background: none; display: inline-grid; place-content: center; cursor: pointer; }
 input[type=checkbox]::after { content: ""; width: 6px; height: 11px; margin-top: -3px; border: solid var(--bg); border-width: 0 2px 2px 0;
-  transform: rotate(45deg); visibility: hidden; }
+  transform: rotate(45deg) scale(.4); opacity: 0; transition: transform var(--dur-fast) var(--ease-pop), opacity var(--dur-fast) linear; }
+input[type=checkbox] { transition: background-color var(--dur-fast) linear, border-color var(--dur-fast) linear; }
 input[type=checkbox]:checked { background: var(--fg); border-color: var(--fg); }
-input[type=checkbox]:checked::after { visibility: visible; }
+input[type=checkbox]:checked::after { transform: rotate(45deg) scale(1); opacity: 1; }
 input[type=checkbox]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 label.field, div.field { display: block; margin-bottom: 14px; }
 label.field > span { display: block; font-size: 10px; color: var(--muted); margin-bottom: 2px; text-transform: uppercase; letter-spacing: .14em; }
@@ -256,3 +260,21 @@ label.setting-row { cursor: pointer; }
 .title-switch button { border: 0; background: none; padding: 0 0 10px; margin-bottom: -1px; border-bottom: 2px solid transparent; cursor: pointer;
   font-size: clamp(24px, 8vw, 30px); font-weight: 700; letter-spacing: -.035em; line-height: 1.05; color: var(--muted); text-align: center; }
 .title-switch button.on { color: var(--fg); border-bottom-color: var(--accent); }
+
+/* ---- Motion, step 1: press feedback + tick ---------------------------------------------
+   Pressed: instant dim/shrink while the finger is down; on release it eases back.
+   (iOS only applies :active when the page has a touchstart listener — see src/app.js.) */
+.btn, .tabbar button, .opt, .chip, .day-tab, .segs button, .title-switch button, .list-row.tap, .copy-btn, .del, .handle {
+  transition: opacity var(--dur-fast) linear; }
+.btn:active:not(:disabled), .tabbar button:active, .opt:active:not(:disabled), .chip:active, .day-tab:active,
+.segs button:active, .title-switch button:active, .list-row.tap:active, .copy-btn:active, .del:active {
+  opacity: .55; transition-duration: 0s; }
+/* Square controls shrink a little and spring back: the ✓ box gets its "pop" from this. */
+.chk, .btn.sm, input[type=checkbox] {
+  transition: transform var(--dur-fast) var(--ease-pop), background-color var(--dur-fast) linear, border-color var(--dur-fast) linear, color var(--dur-fast) linear; }
+.chk:active:not(:disabled), .btn.sm:active:not(:disabled), input[type=checkbox]:active { transform: scale(.88); transition-duration: 0s; }
+
+/* iOS "Reduce Motion": everything instant. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
