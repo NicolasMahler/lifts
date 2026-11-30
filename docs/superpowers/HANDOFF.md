@@ -7,9 +7,15 @@ Owner builds a personal iPhone strength-tracking PWA ("Lifts"). Live: https://ni
 - Local preview: `node tools/serve.mjs` → http://localhost:8080 (service worker is off on localhost). Fake data: `node tools/make-demo-data.mjs`, then Settings → Import `dev/demo-backup.json`.
 - Tests: `npm test` (Node 22, no deps). `tests/sw.test.js` fails if a tracked app file is missing from `sw.js` `FILES`.
 - Publishing = fast-forward `main`, push; owner must OK merges/pushes. Bump `CACHE` in `sw.js` on every deploy.
-- Owner preferences: dark only; concise plain-language updates; mockups before big visual changes.
+- Before publishing anything beyond a small tweak (new screens, gestures, anything in `src/core/`): run `/code-review` on the range since the last publish, report findings to the owner, fix what they agree to. Skipping this in st-v5…st-v9 let a broken "+ Exercise" sheet ship for three releases.
+- Owner preferences: dark only; concise plain-language updates; mockups before big visual changes (a Design canvas artifact of options works well — they pick one, e.g. https://claude.ai/artifact/CmRLu4bNVhC3U3MZxaJSo3). Owner usually says "Publish" after each change; still ask first.
+- Cloud (claude.ai/code) sessions get an auto-named branch like `claude/busy-pascal-k4rhqq`. Owner prefers descriptive names (`feat/...`): move the work to one before merging. Cloud sessions can't delete remote branches; the owner does that on GitHub (the old `claude/busy-pascal-k4rhqq` is still there, harmless).
+- Playwright gotchas from this work: simulate touches with CDP `Input.dispatchTouchEvent` and give each touch point an `id` (without ids multi-touch is garbled); `text=Done` can match hint text — use `button:has-text("Done")`; clicking `.sr-only` buttons needs `el.click()` via evaluate.
 
-- Cloud (claude.ai/code) sessions get an auto-named branch like `claude/busy-pascal-k4rhqq`. Owner prefers descriptive names (`feat/...`): move the work to one before merging. Cloud sessions can't delete remote branches; the owner does that on GitHub.
+## Waiting on the owner
+- Test on the iPhone (said they'd do it later): **st-v10** — scroll down a long template day and swipe; the page must stay put. **st-v11** — Cycles row and Deload checkbox; a no-deload program's last cycle shows no "Deload".
+- Swiss Night decisions below are still unreviewed.
+- Current branch `feat/template-day-carousel` == `main` (all published).
 
 ## Published so far (latest first)
 - **st-v11** (2026-11-30) — Deload is optional per template: "Deload" checkbox in the editor (on by default); `deload` stored on template, copied to program; `isDeloadCycle(program, cycle)` in `src/core/program.js` decides everywhere (missing field = on, so old data keeps its deload). Cycles row: just "Cycles" + stepper on the right — owner asked NOT to show a "last one is the deload" note (review suggested one; owner's call). Summaries show "· no deload" when off. Reviewed with `/code-review` before publishing: no bugs, nits fixed.
@@ -24,7 +30,7 @@ Owner builds a personal iPhone strength-tracking PWA ("Lifts"). Live: https://ni
 
 On the phone after a publish: open the app and tap Reload on the banner (or close it fully and reopen).
 
-## Swiss Night decisions made for owner review (2026-11-29)
+## Swiss Night decisions made for owner review (2026-11-29) — not yet reviewed
 1. Skip / Swap on Today are half-width 48px rows again (review: they had shrunk to small text links — too easy to miss-tap mid-workout). All text links now have a 44px tap height.
 2. A ticked set is a solid block (foreground fill, ✓ in background colour); unticked = outlined box; not-yet-tickable = faint dashed box. The plain ✓ glyph was too hard to read at a glance.
 3. The third stat on Today shows **Program %** (share of the whole program done), not Cycle % as in the mockup — more useful and matches the old progress. Easy to switch.
