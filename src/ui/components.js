@@ -70,31 +70,49 @@ export function TabBar({ tab, onTab }) {
   </nav>`;
 }
 
-// Bottom sheet. Slides up on open; on close it slides down showing what it showed last,
-// then unmounts (SHEET_CLOSE_MS, matches the CSS). class "tall": fixed height (doesn't shrink
-// as content changes); put a .sheet-scroll inside.
-const SHEET_CLOSE_MS = 160;
+// Bottom sheet. Slides up on open. On close it slides down a frozen copy of what it last
+// showed (a DOM clone: no live data, no handlers, inert), then unmounts when the slide ends.
+// Focus goes back to whatever opened it. class "tall": fixed height (doesn't shrink as
+// content changes); put a .sheet-scroll inside.
 export function Sheet({ open, onClose, children, class: cls = '' }) {
   const [closing, setClosing] = useState(false);
-  const last = useRef(children);
   const wasOpen = useRef(open);
-  if (open) last.current = children;
+  const liveRef = useRef(null);
+  const snapRef = useRef(null);     // frozen copy of the open sheet, taken as it starts closing
+  const holderRef = useRef(null);
+  const openerRef = useRef(null);   // element focused before the sheet opened
+
+  // Starting to close: copy the sheet's DOM before this render replaces it.
+  if (!open && wasOpen.current && !snapRef.current && liveRef.current) snapRef.current = liveRef.current.cloneNode(true);
+  if (open) snapRef.current = null;
+
+  useLayoutEffect(() => {
+    if (open && !wasOpen.current) openerRef.current = document.activeElement;
+  }, [open]);
   useEffect(() => {
     const was = wasOpen.current;
     wasOpen.current = open;
     if (open) { setClosing(false); return; }
     if (!was) return;
     setClosing(true);
-    const t = setTimeout(() => setClosing(false), SHEET_CLOSE_MS);
+    const opener = openerRef.current;
+    if (opener?.isConnected && typeof opener.focus === 'function') opener.focus({ preventScroll: true });
+    const t = setTimeout(() => setClosing(false), 400); // fallback if animationend never fires
     return () => clearTimeout(t);
   }, [open]);
-  // Render while open, and while closing (also the first render after open turns false,
-  // before the effect above has marked it closing).
+
   const leaving = !open && (closing || wasOpen.current);
+  // Put the frozen copy's contents into the (empty) leaving sheet before it paints.
+  useLayoutEffect(() => {
+    const holder = holderRef.current, snap = snapRef.current;
+    if (leaving && holder && snap && !holder.firstChild) holder.append(...snap.childNodes);
+  });
   if (!open && !leaving) return null;
-  return html`<div class="sheet-wrap ${leaving ? 'closing' : ''}" aria-hidden=${leaving}>
+  return html`<div class="sheet-wrap ${leaving ? 'closing' : ''}" inert=${leaving}>
     <div class="dim" onClick=${open ? onClose : undefined}></div>
-    <div class="sheet ${cls}" role="dialog">${open ? children : last.current}</div>
+    ${leaving
+      ? html`<div key="leaving" class="sheet ${cls}" ref=${holderRef} onAnimationEnd=${() => setClosing(false)}></div>`
+      : html`<div key="live" class="sheet ${cls}" role="dialog" ref=${liveRef}>${children}</div>`}
   </div>`;
 }
 
