@@ -8,6 +8,7 @@ const FILES = [
   'src/app.js',
   'src/core/ids.js', 'src/core/calc.js', 'src/core/seed.js', 'src/core/warmup.js', 'src/core/program.js',
   'src/core/history.js', 'src/core/deload.js', 'src/core/stats.js', 'src/core/backup.js', 'src/core/session.js',
+  'src/core/equipment.js',
   'src/data/db.js', 'src/data/store.js',
   'src/ui/components.js', 'src/ui/today.js', 'src/ui/workout.js', 'src/ui/history.js', 'src/ui/progress.js',
   'src/ui/templates.js', 'src/ui/exercises.js', 'src/ui/settings.js',

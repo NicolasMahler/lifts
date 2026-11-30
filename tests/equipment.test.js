@@ -1,0 +1,80 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { EQUIPMENT, ATTACHMENTS, normalizeExercise, displayName, isDuplicate, copyExercise } from '../src/core/equipment.js';
+
+const rope = {
+  id: 'pd-rope', name: 'Triceps Pushdown', primaryMuscle: 'Triceps', secondaryMuscles: [],
+  isBodyweight: false, archived: false, equipment: 'Cable', attachment: 'Rope',
+};
+
+test('vocabularies match the spec', () => {
+  assert.deepEqual(EQUIPMENT, ['Barbell', 'Dumbbell', 'Machine', 'Cable', 'Bodyweight', 'Other']);
+  assert.deepEqual(ATTACHMENTS, ['Rope', 'Straight bar', 'Curved (EZ) bar', 'V-handle', 'Single handle', 'Lat bar', 'None']);
+});
+
+test('display name adds the attachment', () => {
+  assert.equal(displayName({ name: 'Triceps Pushdown', equipment: 'Cable', attachment: 'Rope' }), 'Triceps Pushdown · Rope');
+});
+
+test('display name leaves out None and missing attachments', () => {
+  assert.equal(displayName({ name: 'Triceps Pushdown', equipment: 'Cable', attachment: 'None' }), 'Triceps Pushdown');
+  assert.equal(displayName({ name: 'Bench Press', attachment: null }), 'Bench Press');
+  assert.equal(displayName({ name: 'Bench Press' }), 'Bench Press');
+});
+
+test('old bodyweight exercise is read as Bodyweight equipment', () => {
+  const n = normalizeExercise({ id: 'x', name: 'Pull-Up', isBodyweight: true });
+  assert.equal(n.equipment, 'Bodyweight');
+  assert.equal(n.attachment, null);
+  assert.equal(n.isBodyweight, true);
+});
+
+test('old non-bodyweight exercise is read as Other', () => {
+  assert.equal(normalizeExercise({ id: 'x', name: 'Landmine Press', isBodyweight: false }).equipment, 'Other');
+});
+
+test('non-cable equipment drops any attachment', () => {
+  assert.equal(normalizeExercise({ id: 'x', name: 'Bench', equipment: 'Barbell', attachment: 'Rope' }).attachment, null);
+});
+
+test('cable without an attachment gets None', () => {
+  assert.equal(normalizeExercise({ id: 'x', name: 'Crunch', equipment: 'Cable' }).attachment, 'None');
+});
+
+test('equipment decides the bodyweight flag', () => {
+  assert.equal(normalizeExercise({ id: 'x', name: 'Dip', equipment: 'Bodyweight', isBodyweight: false }).isBodyweight, true);
+  assert.equal(normalizeExercise({ id: 'x', name: 'Dip', equipment: 'Machine', isBodyweight: true }).isBodyweight, false);
+});
+
+test('normalize does not mutate its input', () => {
+  const ex = { id: 'x', name: 'Bench', equipment: 'Barbell', attachment: 'Rope' };
+  normalizeExercise(ex);
+  assert.equal(ex.attachment, 'Rope');
+});
+
+test('an unchanged copy is a duplicate', () => {
+  assert.equal(isDuplicate(copyExercise(rope), [rope]), true);
+});
+
+test('a copy with a different attachment is not a duplicate', () => {
+  assert.equal(isDuplicate({ ...copyExercise(rope), attachment: 'Straight bar' }, [rope]), false);
+});
+
+test('duplicate check ignores case and surrounding spaces in the name', () => {
+  assert.equal(isDuplicate({ ...copyExercise(rope), name: '  triceps PUSHDOWN ' }, [rope]), true);
+});
+
+test('archived exercises do not block a duplicate', () => {
+  assert.equal(isDuplicate(copyExercise(rope), [{ ...rope, archived: true }]), false);
+});
+
+test('an exercise is not a duplicate of itself', () => {
+  assert.equal(isDuplicate(rope, [rope]), false);
+});
+
+test('copy has a new id and the same details', () => {
+  const c = copyExercise({ ...rope, archived: true });
+  assert.notEqual(c.id, rope.id);
+  for (const k of ['name', 'primaryMuscle', 'secondaryMuscles', 'equipment', 'attachment', 'isBodyweight']) assert.deepEqual(c[k], rope[k], k);
+  assert.equal(c.archived, false);
+});
