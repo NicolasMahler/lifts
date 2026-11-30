@@ -115,6 +115,11 @@ label.field > span { display: block; font-size: 10px; color: var(--muted); margi
 .save-error { position: sticky; top: 0; z-index: 30; background: var(--bg); border-bottom: 2px solid var(--danger); color: var(--fg);
   padding: calc(8px + env(safe-area-inset-top)) 20px 8px; font-size: 14px; display: flex; align-items: center; justify-content: space-between; }
 
+.update-banner { position: sticky; top: 0; z-index: 29; background: var(--bg); border-bottom: 2px solid var(--accent); color: var(--fg);
+  padding: calc(4px + env(safe-area-inset-top)) 20px 4px; font-size: 14px; display: flex; align-items: center; justify-content: space-between; }
+.update-banner .btn.link { color: var(--accent); font-weight: 600; }
+.update-banner + .content { padding-top: 0; } /* the banner already clears the notch */
+
 .opt-row { display: flex; align-items: stretch; gap: 8px; border-top: 1px solid var(--rule); }
 .opt-row .opt { border-top: 0; flex: 1; }
 .copy-btn { flex: none; width: 44px; min-height: 44px; border: 0; background: none; color: var(--muted); font-size: 18px; cursor: pointer; }

@@ -1,5 +1,5 @@
 // Bump CACHE on every deploy so phones pick up the new files.
-const CACHE = 'st-v3';
+const CACHE = 'st-v4';
 
 const FILES = [
   './', 'index.html', 'styles.css', 'manifest.webmanifest',
@@ -11,15 +11,20 @@ const FILES = [
   'src/core/equipment.js', 'src/core/themes.js',
   'src/data/db.js', 'src/data/store.js',
   'src/ui/components.js', 'src/ui/today.js', 'src/ui/workout.js', 'src/ui/history.js', 'src/ui/progress.js',
-  'src/ui/templates.js', 'src/ui/exercises.js', 'src/ui/settings.js', 'src/ui/placement.js',
+  'src/ui/templates.js', 'src/ui/exercises.js', 'src/ui/settings.js', 'src/ui/placement.js', 'src/ui/update.js',
 ];
 
 self.addEventListener('install', (e) => {
   // cache: 'reload' skips the browser HTTP cache (GitHub Pages sets max-age=600), so a new
   // version never stores the previous version's files.
+  // A new version then waits: it takes over when the owner taps "Reload" on the update banner
+  // (SKIP_WAITING below), or on the next full close and reopen of the app.
   e.waitUntil(caches.open(CACHE)
-    .then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))))
-    .then(() => self.skipWaiting()));
+    .then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))));
+});
+
+self.addEventListener('message', (e) => {
+  if (e.data === 'SKIP_WAITING') self.skipWaiting();
 });
 
 self.addEventListener('activate', (e) => {

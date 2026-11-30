@@ -10,6 +10,7 @@ import { ProgressScreen } from './ui/progress.js';
 import { SettingsScreen } from './ui/settings.js';
 import { HistoryScreen } from './ui/history.js';
 import { themeById, themeVars } from './core/themes.js';
+import { UpdateBanner, watchForUpdates } from './ui/update.js';
 
 // Applies a palette to <html> and the status bar. The id is remembered locally so the next
 // launch paints in the right colours before IndexedDB has loaded.
@@ -45,6 +46,7 @@ function Shell() {
   else screen = html`<${Placeholder} name=${tab} />`;
 
   return html`<main class="app">
+    <${UpdateBanner} />
     <div class="content">${screen}</div>
     <${TabBar} tab=${workoutId ? null : tab} onTab=${goTab} />
   </main>`;
@@ -56,5 +58,5 @@ render(html`<${App} />`, document.getElementById('root'));
 
 requestPersist();
 if ('serviceWorker' in navigator && location.hostname !== 'localhost') {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+  navigator.serviceWorker.register('sw.js').then(watchForUpdates).catch(() => {});
 }
