@@ -20,3 +20,13 @@ export function swipeStep({ dx, dt, width }) {
   if (!far && !flick) return 0;
   return dx < 0 ? 1 : -1;
 }
+
+// Whether a touchmove should stop the page scrolling. Phones start scrolling the page on the
+// very first move they aren't told to hold, long before the axis is decided at LOCK_PX, so a
+// move that's clearly sideways holds the page right away. A gesture held this way can't turn
+// into a page scroll later; that's fine, as it started as a swipe.
+export function holdPage(dx, dy, axis) {
+  if (axis) return axis === 'x';
+  const ax = Math.abs(dx), ay = Math.abs(dy);
+  return ax > 0 && ax > ay * H_BIAS;
+}

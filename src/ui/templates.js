@@ -5,7 +5,7 @@ import { uid } from '../core/ids.js';
 import { Button, Header, Stepper, Sheet, ScreenSwap } from './components.js';
 import { displayName } from '../core/equipment.js';
 import { ExercisePicker, ExerciseLibrary } from './exercises.js';
-import { swipeAxis, swipeStep } from './swipe.js';
+import { swipeAxis, swipeStep, holdPage } from './swipe.js';
 import { moveItem } from './reorder.js';
 import { useDragReorder } from './dragList.js';
 
@@ -103,6 +103,7 @@ function DayCarousel({ days, setDays, exercisesById, focusId, onFocused }) {
     if (!s || e.touches.length > 1) return;
     const dx = e.touches[0].clientX - s.x, dy = e.touches[0].clientY - s.y;
     if (!s.axis) s.axis = swipeAxis(dx, dy);
+    if (e.cancelable && holdPage(dx, dy, s.axis)) e.preventDefault();
     if (s.axis !== 'x') return;
     // Resist at the first and last day.
     const edge = (idx === 0 && dx > 0) || (idx === last && dx < 0);

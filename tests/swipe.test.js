@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { swipeStep, swipeAxis } from '../src/ui/swipe.js';
+import { swipeStep, swipeAxis, holdPage } from '../src/ui/swipe.js';
 
 const W = 375; // phone width
 
@@ -31,4 +31,14 @@ test('axis waits for real movement, then locks to the stronger direction', () =>
   assert.equal(swipeAxis(8, 12), 'y');
   // diagonal-ish movement goes to the page scroll, not the carousel
   assert.equal(swipeAxis(12, 10), 'y');
+});
+
+test('the page is held still from the first sideways movement, before the swipe is decided', () => {
+  assert.equal(holdPage(3, 1, null), true);    // early, clearly sideways: no page nudge
+  assert.equal(holdPage(-4, 2, null), true);
+  assert.equal(holdPage(1, 3, null), false);   // early, mostly up/down: let the page scroll
+  assert.equal(holdPage(3, 3, null), false);   // diagonal: let the page scroll
+  assert.equal(holdPage(0, 0, null), false);
+  assert.equal(holdPage(5, 40, 'x'), true);    // once swiping, any drift stays on the carousel
+  assert.equal(holdPage(40, 5, 'y'), false);   // once scrolling, the page moves freely
 });
