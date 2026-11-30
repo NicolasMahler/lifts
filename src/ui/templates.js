@@ -166,8 +166,8 @@ function DayCarousel({ days, setDays, exercisesById, focusId, onFocused }) {
 
 // "Reorder days" sheet: drag a day by its handle. Changes apply on Done; Cancel discards them.
 // Without dragging: arrow keys on a focused handle, or the screen-reader-only Move up/down buttons.
-// Mounted only while open, so it always starts from the current days.
-function ReorderSheet({ days, onDone, onClose }) {
+// Re-keyed on every open by the editor, so it always starts from the current days.
+function ReorderSheet({ open, days, onDone, onClose }) {
   const [order, setOrder] = useState(days);
   const [drag, setDrag] = useState(null); // { from, startY, dy, rowHeight }
   // After a drop the list is already in its new order; the dropped row starts where the finger
@@ -220,7 +220,7 @@ function ReorderSheet({ days, onDone, onClose }) {
     if (e.key === 'ArrowDown') { e.preventDefault(); step(i, 1, '.handle'); }
   };
 
-  return html`<${Sheet} open=${true} onClose=${onClose}>
+  return html`<${Sheet} open=${open} onClose=${onClose}>
     <div class="title">Reorder days</div>
     <div class="muted">Drag by the handle. Changes apply when you tap Done.</div>
     <div class="reorder-list ${drag ? 'dragging' : ''} ${drop?.phase === 'place' ? 'placing' : ''}" ref=${listRef}>
@@ -258,6 +258,7 @@ function TemplateEditor({ template, onDone, onStartProgram }) {
   const valid = draft.name.trim() && trainingCount > 0;
   const [focusId, setFocusId] = useState(null);
   const [reordering, setReordering] = useState(false);
+  const [reorderKey, setReorderKey] = useState(0); // fresh sheet state on every open
   const addDay = (isRest) => {
     const d = newDay(isRest, trainingCount + 1);
     setDays([...draft.days, d]);
@@ -294,7 +295,7 @@ function TemplateEditor({ template, onDone, onStartProgram }) {
     </label>
     <div class="days-head">
       <h2>Days in order</h2>
-      ${draft.days.length > 1 && html`<button class="btn link" onClick=${() => setReordering(true)}>Reorder</button>`}
+      ${draft.days.length > 1 && html`<button class="btn link" onClick=${() => { setReorderKey(k => k + 1); setReordering(true); }}>Reorder</button>`}
     </div>
     <div class="row day-add">
       <${Button} kind="ghost" class="grow" onClick=${() => addDay(false)}>+ Training day<//>
@@ -302,11 +303,11 @@ function TemplateEditor({ template, onDone, onStartProgram }) {
     </div>
     <${DayCarousel} days=${draft.days} setDays=${setDays} exercisesById=${exercisesById}
       focusId=${focusId} onFocused=${() => setFocusId(null)} />
-    ${reordering && html`<${ReorderSheet} days=${draft.days} onClose=${() => setReordering(false)}
+    <${ReorderSheet} key=${reorderKey} open=${reordering} days=${draft.days} onClose=${() => setReordering(false)}
       onDone=${order => {
         if (order.some((d, i) => d.id !== draft.days[i].id)) setDays(order);
         setReordering(false);
-      }} />`}
+      }} />
     <${Button} class="block" disabled=${!valid || saved} onClick=${save}>${saved ? 'Saved' : 'Save template'}<//>
     <${Button} kind="ghost" class="block" disabled=${!valid || !!activeProgram}
       onClick=${async () => onStartProgram(await save())}>Start program<//>

@@ -70,12 +70,31 @@ export function TabBar({ tab, onTab }) {
   </nav>`;
 }
 
-// class "tall": fixed height (doesn't shrink as content changes); put a .sheet-scroll inside.
+// Bottom sheet. Slides up on open; on close it slides down showing what it showed last,
+// then unmounts (SHEET_CLOSE_MS, matches the CSS). class "tall": fixed height (doesn't shrink
+// as content changes); put a .sheet-scroll inside.
+const SHEET_CLOSE_MS = 160;
 export function Sheet({ open, onClose, children, class: cls = '' }) {
-  if (!open) return null;
-  return html`<div class="sheet-wrap">
-    <div class="dim" onClick=${onClose}></div>
-    <div class="sheet ${cls}" role="dialog">${children}</div>
+  const [closing, setClosing] = useState(false);
+  const last = useRef(children);
+  const wasOpen = useRef(open);
+  if (open) last.current = children;
+  useEffect(() => {
+    const was = wasOpen.current;
+    wasOpen.current = open;
+    if (open) { setClosing(false); return; }
+    if (!was) return;
+    setClosing(true);
+    const t = setTimeout(() => setClosing(false), SHEET_CLOSE_MS);
+    return () => clearTimeout(t);
+  }, [open]);
+  // Render while open, and while closing (also the first render after open turns false,
+  // before the effect above has marked it closing).
+  const leaving = !open && (closing || wasOpen.current);
+  if (!open && !leaving) return null;
+  return html`<div class="sheet-wrap ${leaving ? 'closing' : ''}" aria-hidden=${leaving}>
+    <div class="dim" onClick=${open ? onClose : undefined}></div>
+    <div class="sheet ${cls}" role="dialog">${open ? children : last.current}</div>
   </div>`;
 }
 

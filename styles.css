@@ -274,6 +274,19 @@ label.setting-row { cursor: pointer; }
   transition: transform var(--dur-fast) var(--ease-pop), background-color var(--dur-fast) linear, border-color var(--dur-fast) linear, color var(--dur-fast) linear; }
 .chk:active:not(:disabled), .btn.sm:active:not(:disabled), input[type=checkbox]:active { transform: scale(.88); transition-duration: 0s; }
 
+/* ---- Motion, step 2: sheets slide up / down ------------------------------------------
+   Close length must match SHEET_CLOSE_MS in src/ui/components.js. Keyframes end at
+   transform: none, so dropdowns (position: fixed) inside a sheet aren't trapped by it. */
+.sheet-wrap .dim { animation: dim-in var(--dur-base) linear both; }
+.sheet-wrap .sheet { animation: sheet-in 240ms var(--ease-out) backwards; } /* not "both": a lingering transform animation would trap position:fixed dropdowns */
+.sheet-wrap.closing { pointer-events: none; }
+.sheet-wrap.closing .dim { animation: dim-out 160ms linear both; }
+.sheet-wrap.closing .sheet { animation: sheet-out 160ms cubic-bezier(.4, 0, 1, 1) both; }
+@keyframes dim-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes dim-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes sheet-in { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes sheet-out { from { transform: none; } to { transform: translateY(100%); } }
+
 /* iOS "Reduce Motion": everything instant. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
