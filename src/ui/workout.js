@@ -6,7 +6,7 @@ import { deloadTargets } from '../core/deload.js';
 import { warmupAllowed } from '../core/warmup.js';
 import { sessionVolume, isWorking } from '../core/calc.js';
 import { completeSession } from '../core/program.js';
-import { blankSet, cleanEntries } from '../core/session.js';
+import { blankSet, cleanEntries, carriedWeight } from '../core/session.js';
 import { Button, Header, NumberInput, fmt } from './components.js';
 import { displayName } from '../core/equipment.js';
 import { ExercisePicker } from './exercises.js';
@@ -67,8 +67,14 @@ function ExerciseCard({ entry, index, session, ctx, onEntry, onRemove, enter }) 
 
   let working = 0;
   const rows = entry.sets.map((s, i) => {
-    // Bodyweight exercises default to 0 added lb, so a plain set only needs reps.
-    const ghost = s.isWarmup ? null : (ghosts[working] ?? (ex?.isBodyweight ? { reps: null, weight: 0 } : null));
+    // Grey values: last time's set; with no last-time weight, the weight typed in an earlier set
+    // (carriedWeight); bodyweight exercises otherwise default to 0 added lb (a set then only needs reps).
+    let ghost = s.isWarmup ? null : (ghosts[working] ?? null);
+    if (!s.isWarmup && ghost?.weight == null) {
+      const carried = carriedWeight(entry.sets, i);
+      const weight = carried ?? (ex?.isBodyweight ? 0 : null);
+      if (weight != null) ghost = { reps: ghost?.reps ?? null, weight };
+    }
     const label = s.isWarmup ? 'W' : String(++working);
     const earlierSets = entry.sets.slice(0, i).filter(isWorking);
     const pr = !session.isDeload && s.done && ex && (() => {

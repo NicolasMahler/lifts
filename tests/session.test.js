@@ -34,3 +34,33 @@ test('deload session uses the deload target count only', () => {
   assert.equal(s.entries[0].sets.length, 2);
   assert.equal(s.entries[1].sets.length, 2, 'no history → default sets');
 });
+
+// --- carriedWeight: grey weight for a working set with nothing from last time ---
+import { carriedWeight } from '../src/core/session.js';
+const row = (weight, extra = {}) => ({ reps: null, weight, isWarmup: false, done: false, ...extra });
+
+test('carriedWeight: a later working set shows the weight typed in an earlier one', () => {
+  const sets = [row(135), row(null), row(null)];
+  assert.equal(carriedWeight(sets, 1), 135);
+  assert.equal(carriedWeight(sets, 2), 135);
+});
+
+test('carriedWeight: the nearest earlier typed weight wins', () => {
+  const sets = [row(135), row(145), row(null)];
+  assert.equal(carriedWeight(sets, 2), 145);
+});
+
+test('carriedWeight: nothing typed earlier → nothing to carry', () => {
+  assert.equal(carriedWeight([row(null), row(null)], 1), null);
+  assert.equal(carriedWeight([row(135)], 0), null); // the first set never carries
+});
+
+test('carriedWeight: warm-ups neither pass on nor receive a weight', () => {
+  const sets = [row(95, { isWarmup: true }), row(null), row(185), row(null, { isWarmup: true })];
+  assert.equal(carriedWeight(sets, 1), null);
+  assert.equal(carriedWeight(sets, 3), null);
+});
+
+test('carriedWeight: 0 (bodyweight, no added weight) is a real weight', () => {
+  assert.equal(carriedWeight([row(0), row(null)], 1), 0);
+});
