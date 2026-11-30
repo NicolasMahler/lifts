@@ -120,25 +120,31 @@ export function Sheet({ open, onClose, children, class: cls = '' }) {
 // in from the right, going back from the left, same depth (tabs) fades. Nothing on first show.
 // k: identifies the screen; a new k is a new screen.
 export function ScreenSwap({ k, depth = 0, children }) {
-  const state = useRef(null); // { k, depth, cls } for the screen currently shown
-  const prev = state.current;
-  if (!prev) state.current = { k, depth, cls: '' };
-  else if (prev.k !== k) {
-    const cls = depth > prev.depth ? 'nav-in' : depth < prev.depth ? 'nav-back' : 'nav-fade';
-    state.current = { k, depth, cls };
-  }
-  return html`<div class="screen-swap ${state.current.cls}" key=${k}>${children}</div>`;
+  const shown = useRef(null); // { k, depth, cls } of the committed screen
+  const prev = shown.current;
+  const cls = !prev ? '' : prev.k === k ? prev.cls
+    : depth > prev.depth ? 'nav-in' : depth < prev.depth ? 'nav-back' : 'nav-fade';
+  useLayoutEffect(() => { if (!prev || prev.k !== k) shown.current = { k, depth, cls }; });
+  return html`<div class="screen-swap ${cls}" key=${k}>${children}</div>`;
 }
 
 // Underlined text switch whose red underline slides to the chosen option.
 export function Segs({ options, value, onChange }) {
   const ref = useRef(null);
-  const [bar, setBar] = useState(null); // { x, w, ready }
-  useLayoutEffect(() => {
+  const [bar, setBar] = useState(null); // { x, w, ready } or null = hidden
+  const measure = (animate) => {
     const on = ref.current?.querySelector('button.on');
-    if (!on) return;
-    setBar(b => ({ x: on.offsetLeft, w: on.offsetWidth, ready: !!b }));
-  }, [value, options.join('|')]);
+    if (!on) { setBar(null); return; } // nothing chosen (e.g. no options): no underline
+    setBar(b => ({ x: on.offsetLeft, w: on.offsetWidth, ready: animate && !!b }));
+  };
+  useLayoutEffect(() => measure(true), [value, options.join('|')]);
+  // Text size, rotation, fonts: re-measure (without sliding).
+  useEffect(() => {
+    if (!ref.current || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => measure(false));
+    ro.observe(ref.current);
+    return () => ro.disconnect();
+  }, []);
   const style = bar ? `--seg-x:${bar.x}px;--seg-w:${bar.w}px` : '';
   return html`<div class="segs slide ${bar?.ready ? 'ready' : ''}" ref=${ref} style=${style}>
     ${options.map(o => html`<button class=${o === value ? 'on' : ''} aria-pressed=${o === value} onClick=${() => onChange(o)}>${o}</button>`)}

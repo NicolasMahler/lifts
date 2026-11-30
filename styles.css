@@ -297,15 +297,18 @@ label.setting-row { cursor: pointer; }
 
 /* ---- Motion, step 4: navigation, sliding underlines, banners --------------------------
    Screens (ScreenSwap): tabs fade; deeper slides in from the right, back from the left.
-   Only on change, never on first show; no fill-mode so no transform lingers (a transform
-   would trap position:fixed sheets/dropdowns). .content clips the 16px of sideways travel. */
+   Only on change, never on first show. .content clips the 16px of sideways travel. */
 .content { overflow-x: clip; }
+@supports not (overflow: clip) { body { overflow-x: hidden; } } /* iOS ≤15 */
+/* Slides move `left` (not transform): a transform, even mid-animation, would make the screen the
+   frame for position:fixed sheets and dropdowns opened on it. */
+.screen-swap { position: relative; }
 .screen-swap.nav-fade { animation: nav-fade 150ms linear; }
 .screen-swap.nav-in { animation: nav-in var(--dur-base) var(--ease-out); }
 .screen-swap.nav-back { animation: nav-back var(--dur-base) var(--ease-out); }
 @keyframes nav-fade { from { opacity: 0; } to { opacity: 1; } }
-@keyframes nav-in { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
-@keyframes nav-back { from { opacity: 0; transform: translateX(-16px); } to { opacity: 1; transform: none; } }
+@keyframes nav-in { from { opacity: 0; left: 16px; } to { opacity: 1; left: 0; } }
+@keyframes nav-back { from { opacity: 0; left: -16px; } to { opacity: 1; left: 0; } }
 /* Title switch: one underline that slides between the two halves (--i = 0 | 1). */
 .title-switch button { transition: color var(--dur-base) linear, opacity var(--dur-fast) linear; }
 .title-switch::after { content: ""; position: absolute; left: 0; bottom: -1px; width: 50%; height: 2px; background: var(--accent);

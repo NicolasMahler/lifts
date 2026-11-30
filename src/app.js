@@ -46,9 +46,14 @@ function Shell() {
   else if (tab === 'Settings') screen = html`<${SettingsScreen} />`;
   else screen = html`<${Placeholder} name=${tab} />`;
 
+  // Screen identity for ScreenSwap: a workout, or Today's "Edit template", is one level deeper.
+  const editingFromToday = tab === 'Templates' && openTemplateId;
+  const navKey = workoutId ? `w:${workoutId}` : editingFromToday ? `t:Templates:${openTemplateId}` : `t:${tab}`;
+  const navDepth = workoutId || editingFromToday ? 1 : 0;
+
   return html`<main class="app">
     <${UpdateBanner} />
-    <div class="content"><${ScreenSwap} k=${workoutId ? `w:${workoutId}` : `t:${tab}`} depth=${workoutId ? 1 : 0}>${screen}<//></div>
+    <div class="content"><${ScreenSwap} k=${navKey} depth=${navDepth}>${screen}<//></div>
     <${TabBar} tab=${workoutId ? null : tab} onTab=${goTab} />
   </main>`;
 }
