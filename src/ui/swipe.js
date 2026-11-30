@@ -31,3 +31,20 @@ export function holdPage(dx, dy, axis) {
   const ax = Math.abs(dx), ay = Math.abs(dy);
   return ax >= HOLD_PX && ax > ay * H_BIAS;
 }
+
+// Swipe-to-delete on a workout set row. The row slides left over a Delete button `reveal` px wide.
+// Where the row sits for a finger dx from where it started (open = already showing Delete):
+// never right of closed, and only a third as far once past the button.
+export function rowOffset(dx, open, reveal) {
+  const x = (open ? -reveal : 0) + dx;
+  if (x > 0) return 0;
+  if (x < -reveal) return -reveal + (x + reveal) / 3;
+  return x;
+}
+
+// On lift: whether the row stays open. A flick decides by direction; otherwise past half the button.
+export function rowSettle({ dx, dt, open, reveal }) {
+  const ax = Math.abs(dx);
+  if (ax >= MIN_FLICK_PX && ax / Math.max(dt, 1) >= FLICK_SPEED) return dx < 0;
+  return rowOffset(dx, open, reveal) < -reveal / 2;
+}

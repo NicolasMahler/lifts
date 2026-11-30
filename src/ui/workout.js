@@ -10,15 +10,68 @@ import { blankSet, cleanEntries, carriedWeight, spotlight } from '../core/sessio
 import { Button, Header, NumberInput, fmt } from './components.js';
 import { displayName } from '../core/equipment.js';
 import { ExercisePicker } from './exercises.js';
+import { swipeAxis, holdPage, rowOffset, rowSettle } from './swipe.js';
 
 const nowIso = () => new Date().toISOString();
 const hasValue = (v) => v !== null && v !== undefined && v !== '';
 
+const REVEAL = 88; // width of the Delete button behind a set row
+
+// Swipe a set row left to show Delete behind it (live workouts and past sessions alike).
+// One open row at a time: touching anywhere else closes it. Keyboard / screen reader: the
+// Delete button is a real button; focusing it slides the row open.
+function useRowSwipe() {
+  const [open, setOpen] = useState(false);
+  const [drag, setDrag] = useState(null); // finger dx while swiping, else null
+  const touch = useRef(null);
+  const wrapRef = useRef(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e) => { if (!wrapRef.current?.contains(e.target)) setOpen(false); };
+    document.addEventListener('touchstart', close, true);
+    document.addEventListener('mousedown', close, true);
+    return () => { document.removeEventListener('touchstart', close, true); document.removeEventListener('mousedown', close, true); };
+  }, [open]);
+  const onTouchStart = (e) => {
+    if (touch.current || e.touches.length > 1) { touch.current = null; setDrag(null); return; }
+    // Moving the caret in a field you're typing in never swipes; neither does pressing Delete.
+    if (e.target === document.activeElement && e.target.matches('input') || e.target.closest('.set-del')) return;
+    const t = e.touches[0];
+    touch.current = { x: t.clientX, y: t.clientY, t: e.timeStamp, axis: null };
+  };
+  const onTouchMove = (e) => {
+    const s = touch.current;
+    if (!s || e.touches.length > 1) return;
+    const dx = e.touches[0].clientX - s.x, dy = e.touches[0].clientY - s.y;
+    if (!s.axis) s.axis = swipeAxis(dx, dy);
+    if (e.cancelable && holdPage(dx, dy, s.axis)) e.preventDefault();
+    if (s.axis === 'x') setDrag(dx);
+  };
+  const onTouchEnd = (e) => {
+    const s = touch.current;
+    touch.current = null;
+    setDrag(null);
+    if (!s || s.axis !== 'x' || e.type === 'touchcancel') return;
+    const dx = (e.changedTouches[0]?.clientX ?? s.x) - s.x;
+    setOpen(rowSettle({ dx, dt: e.timeStamp - s.t, open, reveal: REVEAL }));
+  };
+  const x = drag === null ? (open ? -REVEAL : 0) : rowOffset(drag, open, REVEAL);
+  return {
+    open, setOpen, wrapRef,
+    handlers: { onTouchStart, onTouchMove, onTouchEnd, onTouchCancel: onTouchEnd },
+    // While open, a tap on the row just closes it (no accidental tick or focus).
+    onClickCapture: (e) => { if (open && !e.target.closest('.set-del')) { e.preventDefault(); e.stopPropagation(); setOpen(false); } },
+    style: x ? `transform:translateX(${x}px)${drag === null ? '' : ';transition:none'}` : (drag === null ? '' : 'transition:none'),
+  };
+}
+
 function SetRow({ set, label, ghost, pr, rpeEnabled, onChange, onToggle, onDelete, enter, popPr, now, live }) {
+  const sw = useRowSwipe();
   const canTick = set.done || ((hasValue(set.reps) || ghost?.reps != null) && (hasValue(set.weight) || ghost?.weight != null));
   // live workout: the next set to log is spotlighted (now); logged sets go quiet (done). Both stay editable.
   const cls = [rpeEnabled && 'rpe', enter && 'enter', now && 'now', live && set.done && 'done'].filter(Boolean).join(' ');
-  return html`<div class="set ${cls}">
+  return html`<div class="set-swipe ${now ? 'now' : ''} ${sw.open ? 'open' : ''}" ref=${sw.wrapRef} ...${sw.handlers} onClickCapture=${sw.onClickCapture}>
+    <div class="set ${cls}" style=${sw.style}>
     ${now && html`<span class="now-label">Now · ${set.isWarmup ? 'Warm-up' : `Set ${label}`}</span>`}
     <span class="label ${set.isWarmup ? 'w' : ''}">${label}</span>
     <${NumberInput} label="Reps" value=${set.reps} placeholder=${ghost?.reps} onChange=${v => onChange({ reps: v })} />
@@ -26,7 +79,9 @@ function SetRow({ set, label, ghost, pr, rpeEnabled, onChange, onToggle, onDelet
       ${pr && html`<span class="pr-tag ${popPr ? 'pop' : ''}">PR</span>`}</div>
     ${rpeEnabled && html`<${NumberInput} label="RPE" step=${0.5} value=${set.rpe} placeholder="RPE" onChange=${v => onChange({ rpe: v })} />`}
     <button class="chk ${set.done ? 'on' : ''}" disabled=${!canTick} onClick=${onToggle} aria-label=${set.done ? 'Untick set' : 'Log set'}>✓</button>
-    ${onDelete && html`<button class="del" style="grid-column:1/-1;justify-self:end" onClick=${onDelete}>Delete set</button>`}
+  </div>
+    <button class="set-del" aria-label=${`Delete ${set.isWarmup ? 'warm-up' : `set ${label}`}`}
+      onFocus=${() => sw.setOpen(true)} onBlur=${() => sw.setOpen(false)} onClick=${onDelete}>Delete</button>
   </div>`;
 }
 
@@ -69,6 +124,12 @@ function ExerciseCard({ entry, index, session, ctx, onEntry, onRemove, enter, no
     return next;
   }));
 
+  // Rows below a deleted one move up a slot: give them fresh keys so none inherits the
+  // deleted row's open swipe (or anything else held in the row).
+  const remove = (i) => {
+    for (let k = i; k < entry.sets.length; k++) gen.current[k] = (gen.current[k] ?? 0) + 1;
+    setSets(entry.sets.filter((_, k) => k !== i));
+  };
   const nowIndex = nowSet;
   let working = 0;
   const shownWeights = []; // grey weight shown on each row so far, for carriedWeight
@@ -90,7 +151,7 @@ function ExerciseCard({ entry, index, session, ctx, onEntry, onRemove, enter, no
     })();
     return html`<${SetRow} key=${rowKey(i)} set=${s} label=${label} ghost=${ghost} pr=${pr} rpeEnabled=${settings.rpeEnabled}
       onChange=${p => patchSet(i, p)} onToggle=${() => { if (!s.done) setTicked(i); toggle(i, ghost); }} popPr=${i === ticked}
-      onDelete=${mode === 'edit' ? () => setSets(entry.sets.filter((_, k) => k !== i)) : null} enter=${i === entered}
+      onDelete=${() => remove(i)} enter=${i === entered}
       now=${i === nowIndex} live=${mode === 'live'} />`;
   });
 

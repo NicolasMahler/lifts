@@ -124,6 +124,13 @@ label.field > span { display: block; font-size: 10px; color: var(--muted); margi
 .chk.on { background: var(--fg); border-color: var(--fg); color: var(--bg); font-weight: 700; }
 .chk:disabled { border-style: dashed; border-color: var(--faint); color: transparent; }
 .set-wrap { position: relative; }
+/* Swipe a set row left to show Delete behind it. The row is opaque so the button only shows as it slides. */
+.set-swipe { position: relative; overflow: hidden; touch-action: pan-y; }
+.set-swipe > .set { position: relative; z-index: 1; background: var(--bg); transition: transform 150ms var(--ease-out); }
+.set-swipe.now { margin: 8px -10px 0; }
+.set-swipe.now > .set.now { margin: 0; }
+.set-del { position: absolute; top: 0; right: 0; bottom: 0; width: 88px; border: 0; background: var(--danger); color: #000;
+  font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; padding: 0; }
 .set-wrap .pill.pr { position: absolute; left: 0; top: 2px; padding: 0; margin: 0; vertical-align: 0; }
 .del { background: none; border: 0; color: var(--danger); font-size: 13px; padding: 0; }
 
