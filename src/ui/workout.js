@@ -6,13 +6,15 @@ import { deloadTargets } from '../core/deload.js';
 import { warmupAllowed } from '../core/warmup.js';
 import { sessionVolume, isWorking } from '../core/calc.js';
 import { completeSession } from '../core/program.js';
-import { blankSet, cleanEntries, carriedWeight, spotlight, restoreSet } from '../core/session.js';
+import { blankSet, cleanEntries, carriedWeight, spotlight, restoreSet, workoutLength, fmtLength } from '../core/session.js';
 import { Button, Header, NumberInput, fmt } from './components.js';
 import { displayName } from '../core/equipment.js';
 import { ExercisePicker } from './exercises.js';
 import { swipeAxis, holdPage, rowOffset, rowRelease, rowArmed } from './swipe.js';
 
 const nowIso = () => new Date().toISOString();
+// An unticked set loses its tick time, so it no longer counts towards the workout's length.
+const untick = ({ doneAt, ...s }) => ({ ...s, done: false });
 const hasValue = (v) => v !== null && v !== undefined && v !== '';
 
 const DEL_W = 88, GAP = 12;  // Delete button width, and the space between it and the row
@@ -137,13 +139,16 @@ function ExerciseCard({ entry, index, session, ctx, onEntry, onRemove, enter, no
   const patchSet = (i, patch) => setSets(entry.sets.map((s, k) => {
     if (k !== i) return s;
     const next = { ...s, ...patch };
-    if (next.done && (!hasValue(next.reps) || !hasValue(next.weight))) next.done = false;
+    if (next.done && (!hasValue(next.reps) || !hasValue(next.weight))) return untick(next);
     return next;
   }));
   const toggle = (i, ghost) => setSets(entry.sets.map((s, k) => {
     if (k !== i) return s;
-    if (s.done) return { ...s, done: false };
+    if (s.done) return untick(s);
     const next = { ...s, reps: s.reps ?? ghost?.reps ?? null, weight: s.weight ?? ghost?.weight ?? null, done: true };
+    // Tick time, for the workout's length (core/session.js workoutLength). Live workouts only:
+    // ticking while editing a past session happens long after the workout.
+    if (mode === 'live') next.doneAt = nowIso();
     // Only stamp today's bodyweight on live workouts, never on a past session being edited.
     if (ex?.isBodyweight && settings.bodyweight != null && mode === 'live' && next.bodyweightAtTime == null) {
       next.bodyweightAtTime = settings.bodyweight;
@@ -252,11 +257,12 @@ export function SessionEditor({ sessionId, mode, onFinish, onBack }) {
     onBack();
   };
 
+  const length = workoutLength(session);
   return html`<div class="screen ${restored ? 'has-undo' : ''}">
     <${Header} eyebrow=${`${dayName} — Cycle ${session.cycle} / ${program?.cycleCount ?? '?'}${session.isDeload ? ' · Deload' : ''}${mode === 'live' ? '' : ` — ${new Date(session.date).toLocaleDateString()}`}`}
       title=${html`${fmt(sessionVolume(session, exercisesById))}<small class="vol-unit"> lb</small>`}>
       <div class="row">
-        <span class="grow label-sm">Volume</span>
+        <span class="grow label-sm">Volume${length != null && mode !== 'live' ? ` · ${fmtLength(length)}` : ''}</span>
         <button class="btn link" onClick=${onBack}>${mode === 'live' ? 'Leave' : '‹ History'}</button>
       </div>
     <//>

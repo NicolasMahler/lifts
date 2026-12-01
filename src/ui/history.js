@@ -1,11 +1,13 @@
 // History: completed sessions grouped by program, then cycle. Spec §13.
-import { html, useState } from '../../vendor/preact-htm.js';
+import { html, useState, useEffect } from '../../vendor/preact-htm.js';
 import { useData } from '../data/store.js';
 import { sessionVolume } from '../core/calc.js';
 import { Header, fmt, ScreenSwap } from './components.js';
 import { displayName } from '../core/equipment.js';
 import { SessionEditor } from './workout.js';
 import { isDeloadCycle } from '../core/program.js';
+import { workoutLength, fmtLength } from '../core/session.js';
+import { monthGrid, dayKey, addMonths } from '../core/calendar.js';
 
 const byDateDesc = (a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0);
 const fmtDate = (iso) => new Date(iso).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
@@ -24,17 +26,28 @@ export function HistoryScreen() {
 
 function HistoryList({ onOpen: setOpenId }) {
   const { sessions, programs, exercisesById } = useData();
+  // A day tapped in the calendar: its workout scrolls into view and lights up for a moment.
+  const [flash, setFlash] = useState(null);
+  useEffect(() => {
+    if (!flash) return;
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document.getElementById(`s-${flash.id}`)?.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
+    const t = setTimeout(() => setFlash(null), 1400);
+    return () => clearTimeout(t);
+  }, [flash]);
 
   const done = sessions.filter(s => !s.inProgress);
   if (!done.length) return html`<div class="screen"><${Header} title="History" /><div class="empty">No workouts logged yet.</div></div>`;
 
   const progById = Object.fromEntries(programs.map(p => [p.id, p]));
+  const nameOf = (s) => progById[s.programId]?.days.find(d => d.id === s.dayId)?.name ?? 'Workout';
   const groups = [...new Set(done.map(s => s.programId))]
     .map(id => ({ program: progById[id], sessions: done.filter(s => s.programId === id).sort(byDateDesc) }))
     .sort((a, b) => byDateDesc(a.sessions[0], b.sessions[0]));
 
   return html`<div class="screen">
     <${Header} title="History" />
+    <${MonthCalendar} sessions=${done} nameOf=${nameOf} onPick=${(id) => setFlash({ id, n: Date.now() })} />
     ${groups.map(({ program, sessions: list }) => {
       const cycles = [...new Set(list.map(s => s.cycle))].sort((a, b) => b - a);
       const dayName = (s) => program?.days.find(d => d.id === s.dayId)?.name ?? 'Workout';
@@ -42,13 +55,59 @@ function HistoryList({ onOpen: setOpenId }) {
         <h2>${program?.name ?? 'Deleted program'} <span class="muted" style="font-weight:400">· started ${program ? fmtDate(program.startedAt) : ''}</span></h2>
         ${cycles.map(c => html`<div class="card">
           <div class="muted">Cycle ${c}${program && isDeloadCycle(program, c) ? html` <span class="pill deload">Deload</span>` : ''}</div>
-          ${list.filter(s => s.cycle === c).map(s => html`<div class="list-row tap" onClick=${() => setOpenId(s.id)}>
+          ${list.filter(s => s.cycle === c).map(s => html`<div class="list-row tap ${flash?.id === s.id ? 'flash' : ''}" key=${flash?.id === s.id ? `${s.id}:${flash.n}` : s.id} id=${`s-${s.id}`} onClick=${() => setOpenId(s.id)}>
             <div class="grow"><div>${dayName(s)}${s.isDeload ? html`<span class="pill deload">Deload</span>` : ''}</div>
-              <div class="muted">${fmtDate(s.date)} · ${s.entries.map(e => (exercisesById[e.exerciseId] ? displayName(exercisesById[e.exerciseId]) : 'Unknown')).join(', ') || 'nothing logged'}</div></div>
+              <div class="muted">${lengthOf(s)}${fmtDate(s.date)} · ${s.entries.map(e => (exercisesById[e.exerciseId] ? displayName(exercisesById[e.exerciseId]) : 'Unknown')).join(', ') || 'nothing logged'}</div></div>
             <span class="muted">${fmt(sessionVolume(s, exercisesById))} lb ›</span>
           </div>`)}
         </div>`)}
       </div>`;
     })}
+  </div>`;
+}
+
+const lengthOf = (s) => {
+  const min = workoutLength(s);
+  return min == null ? '' : html`<b class="len">${fmtLength(min)}</b> · `;
+};
+
+const monthName = ({ year, month }) => new Date(year, month, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+const monthIndex = ({ year, month }) => year * 12 + month;
+const DOW = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+
+// Month grid above the list: a dot on each day with a workout; tapping one jumps to it in the list.
+// Opens on the month of the latest workout (never on an empty month); goes from the first
+// workout's month to this one.
+function MonthCalendar({ sessions, nameOf, onPick }) {
+  const today = new Date();
+  const thisMonth = { year: today.getFullYear(), month: today.getMonth() };
+  const sorted = [...sessions].sort(byDateDesc);
+  const latest = new Date(sorted[0].date);
+  const [shown, setShown] = useState({ year: latest.getFullYear(), month: latest.getMonth() });
+  const byDay = {};
+  for (const s of sorted) (byDay[dayKey(s.date)] ??= []).push(s);
+  const first = new Date(sessions.reduce((a, s) => (s.date < a ? s.date : a), sessions[0].date));
+  const canBack = monthIndex(shown) > first.getFullYear() * 12 + first.getMonth();
+  const canFwd = monthIndex(shown) < monthIndex(thisMonth);
+  const todayKey = dayKey(today);
+
+  return html`<div class="cal">
+    <div class="cal-head">
+      <button class="cal-nav" aria-label="Previous month" disabled=${!canBack} onClick=${() => setShown(addMonths(shown, -1))}>‹</button>
+      <b aria-live="polite">${monthName(shown)}</b>
+      <button class="cal-nav" aria-label="Next month" disabled=${!canFwd} onClick=${() => setShown(addMonths(shown, 1))}>›</button>
+    </div>
+    <div class="cal-grid">
+      ${DOW.map(d => html`<span class="cal-dow" aria-hidden="true">${d}</span>`)}
+      ${monthGrid(shown.year, shown.month).map((d) => {
+        if (d == null) return html`<span></span>`;
+        const key = dayKey(new Date(shown.year, shown.month, d));
+        const list = byDay[key];
+        const cls = `cal-day ${key === todayKey ? 'today' : ''}`;
+        return list
+          ? html`<button class=${cls} aria-label=${`${list.map(nameOf).join(' and ')}, ${fmtDate(list[0].date)}`} onClick=${() => onPick(list[0].id)}>${d}<i></i></button>`
+          : html`<span class=${cls}>${d}</span>`;
+      })}
+    </div>
   </div>`;
 }

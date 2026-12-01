@@ -380,3 +380,25 @@ label.setting-row { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* History calendar */
+.cal-head { display: flex; align-items: center; margin-top: 4px; border-bottom: 1px solid var(--fg); }
+.cal-head b { flex: 1; text-align: center; font-size: 17px; }
+.cal-nav { width: 44px; height: 44px; padding: 0; background: none; border: 0; color: var(--fg); font-size: 22px; cursor: pointer; }
+.cal-nav:first-child { text-align: left; }
+.cal-nav:last-child { text-align: right; }
+.cal-nav:disabled { color: var(--dim); cursor: default; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+.cal-dow { font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: .14em; text-align: center; padding: 6px 0; }
+.cal-day { height: 44px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  font-size: 15px; font-weight: 500; color: var(--muted); }
+button.cal-day { padding: 0; background: none; border: 0; color: var(--fg); cursor: pointer; }
+.cal-day i { width: 6px; height: 6px; border-radius: 50%; background: var(--fg); }
+.cal-day.today { color: var(--accent); font-weight: 700; }
+.cal-day.today i { background: var(--accent); }
+.list-row .len { color: var(--fg); font-weight: 600; }
+/* The workout a calendar day points at lights up, then fades. */
+.list-row.flash { position: relative; isolation: isolate; }
+.list-row.flash::before { content: ""; position: absolute; inset: 0 -10px; z-index: -1; background: var(--accent); opacity: 0; pointer-events: none;
+  animation: row-flash 1400ms var(--ease-out); }
+@keyframes row-flash { 0%, 30% { opacity: .16; } 100% { opacity: 0; } }

@@ -68,3 +68,14 @@ export function restoreSet(entries, { exerciseId, index, set }) {
   const at = Math.min(index, entry.sets.length);
   return entries.map(e => (e === entry ? { ...e, sets: [...e.sets.slice(0, at), set, ...e.sets.slice(at)] } : e));
 }
+
+// Workout length in whole minutes: first tick to last tick (sets stamp doneAt when ticked in a
+// live workout). Null with fewer than two stamped ticks, e.g. workouts logged before stamps existed.
+export function workoutLength(session) {
+  const times = session.entries.flatMap(e => e.sets)
+    .filter(s => s.done && s.doneAt).map(s => Date.parse(s.doneAt)).filter(t => !Number.isNaN(t));
+  if (times.length < 2) return null;
+  return Math.round((Math.max(...times) - Math.min(...times)) / 60000);
+}
+
+export const fmtLength = (min) => (min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}`);
