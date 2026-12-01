@@ -437,7 +437,7 @@ input.pl-input { width: 100%; height: 56px; padding: 0; text-align: center; font
 .note-line { display: flex; align-items: center; border-bottom: 1px solid var(--dim); }
 .note-line:has(.note:not(:placeholder-shown)), .note-line:focus-within { border-bottom-color: var(--fg); }
 .note-field .note { display: block; flex: 1; min-width: 0; padding: 8px 0; border: 0; border-radius: 0;
-  background: none; font-size: 15px; outline: none; }
+  background: none; font-size: 16px; outline: none; } /* 16px or more: iOS zooms into smaller fields while typing */
 .note-x { flex: none; width: 44px; height: 40px; margin-right: -12px; padding: 0; border: 0; background: none; color: var(--muted); font-size: 22px; line-height: 1; cursor: pointer; }
 .note-field .note::placeholder { color: var(--muted); font-style: italic; }
 
