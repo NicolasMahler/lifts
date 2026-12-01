@@ -8,7 +8,7 @@ import { sessionVolume, isWorking } from '../core/calc.js';
 import { completeSession } from '../core/program.js';
 import { blankSet, cleanEntries, carriedWeight, spotlight, restoreSet, workoutLength, fmtLength } from '../core/session.js';
 import { Button, Header, NumberInput, fmt } from './components.js';
-import { displayName } from '../core/equipment.js';
+import { displayName, normalizeExercise } from '../core/equipment.js';
 import { ExercisePicker } from './exercises.js';
 import { swipeAxis, holdPage, rowOffset, rowRelease, rowArmed } from './swipe.js';
 import { platesFor, DEFAULT_BAR } from '../core/plates.js';
@@ -197,7 +197,7 @@ function ExerciseCard({ entry, index, session, ctx, onEntry, onRemove, enter, no
     shownWeights[i] = ghost?.weight ?? null;
     const label = s.isWarmup ? 'W' : String(++working);
     const earlierSets = entry.sets.slice(0, i).filter(isWorking);
-    const plates = i === nowIndex && mode === 'live' && ex?.equipment === 'Barbell'
+    const plates = i === nowIndex && mode === 'live' && ex && normalizeExercise(ex).equipment === 'Barbell'
       ? platesFor(hasValue(s.weight) ? s.weight : ghost?.weight, bar) : null;
     const pr = !session.isDeload && s.done && ex && (() => {
       const f = prFlags(s, ex, ctx.priorSessions, { earlierSets });
