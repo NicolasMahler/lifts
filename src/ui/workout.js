@@ -8,10 +8,10 @@ import { sessionVolume, isWorking } from '../core/calc.js';
 import { completeSession } from '../core/program.js';
 import { blankSet, cleanEntries, carriedWeight, spotlight, restoreSet, workoutLength, fmtLength } from '../core/session.js';
 import { Button, Header, NumberInput, fmt } from './components.js';
-import { displayName, normalizeExercise } from '../core/equipment.js';
+import { displayName } from '../core/equipment.js';
 import { ExercisePicker } from './exercises.js';
 import { swipeAxis, holdPage, rowOffset, rowRelease, rowArmed } from './swipe.js';
-import { platesFor, DEFAULT_BAR } from '../core/plates.js';
+import { PlatesSheet } from './plates.js';
 
 const nowIso = () => new Date().toISOString();
 // An unticked set loses its tick time, so it no longer counts towards the workout's length.
@@ -92,7 +92,7 @@ function useRowSwipe(onDelete) {
   };
 }
 
-function SetRow({ set, label, ghost, pr, rpeEnabled, onChange, onToggle, onDelete, enter, popPr, now, live, plates, bar }) {
+function SetRow({ set, label, ghost, pr, rpeEnabled, onChange, onToggle, onDelete, enter, popPr, now, live }) {
   const sw = useRowSwipe(onDelete);
   const canTick = set.done || ((hasValue(set.reps) || ghost?.reps != null) && (hasValue(set.weight) || ghost?.weight != null));
   // live workout: the next set to log is spotlighted (now); logged sets go quiet (done). Both stay editable.
@@ -108,7 +108,6 @@ function SetRow({ set, label, ghost, pr, rpeEnabled, onChange, onToggle, onDelet
       ${pr && html`<span class="pr-tag ${popPr ? 'pop' : ''}">PR</span>`}</div>
     ${rpeEnabled && html`<${NumberInput} label="RPE" step=${0.5} value=${set.rpe} placeholder="RPE" onChange=${v => onChange({ rpe: v })} />`}
     <button class="chk ${set.done ? 'on' : ''}" disabled=${!canTick} onClick=${onToggle} aria-label=${set.done ? 'Untick set' : 'Log set'}>✓</button>
-    ${plates && html`<${PlateStrip} plates=${plates} bar=${bar} />`}
     <button class="del pointer-only" style="grid-column:1/-1;justify-self:end" tabindex="-1" aria-hidden="true" onClick=${onDelete}>Delete set</button>
   </div>
     <button class="set-del ${sw.armed ? 'armed' : ''}" style=${sw.delStyle} aria-label=${`Delete ${set.isWarmup ? 'warm-up' : `set ${label}`}`}
@@ -116,20 +115,24 @@ function SetRow({ set, label, ghost, pr, rpeEnabled, onChange, onToggle, onDelet
   </div>`;
 }
 
-// Plates for each side of the bar, under the spotlighted set of a barbell exercise (live workouts).
-const PLATE_H = { 45: 40, 35: 34, 25: 28, 10: 22, 5: 17, 2.5: 13 };
-const plateText = (n) => String(n);
-function PlateStrip({ plates: { perSide, short, belowBar }, bar }) {
-  const text = belowBar ? 'Lighter than the bar'
-    : !perSide.length ? 'Just the bar'
-    : perSide.map(plateText).join(' + ');
-  return html`<div class="plates">
-    <div class="plate-bar" aria-hidden="true"><i class="collar"></i>${perSide.map(p => html`<i class="plate" style=${`height:${PLATE_H[p] ?? 20}px`}></i>`)}<i class="sleeve"></i></div>
-    <div class="grow"><div class="label-sm">${belowBar || !perSide.length ? 'Plates' : 'Each side'}</div>
-      <div class="plate-text">${text}${short > 0 ? html` <span class="muted">· ${plateText(short)} lb short</span>` : ''}</div></div>
-    <div class="muted plate-bar-wt">${plateText(bar)} lb bar</div>
-  </div>`;
+// Grey values for each row: last time's set; with no last-time weight, the weight typed in an
+// earlier set (carriedWeight); bodyweight exercises otherwise default to 0 added lb (a set then
+// only needs reps). Warm-ups get none.
+function rowGhosts(entry, ghosts, ex) {
+  let working = 0;
+  const shownWeights = []; // grey weight shown on each row so far, for carriedWeight
+  return entry.sets.map((s, i) => {
+    let ghost = s.isWarmup ? null : (ghosts[working++] ?? null);
+    if (!s.isWarmup && ghost?.weight == null) {
+      const carried = carriedWeight(entry.sets, i, shownWeights);
+      const weight = carried ?? (ex?.isBodyweight ? 0 : null);
+      if (weight != null) ghost = { reps: ghost?.reps ?? null, weight };
+    }
+    shownWeights[i] = ghost?.weight ?? null;
+    return ghost;
+  });
 }
+const entryGhosts = (entry, session, ctx) => (session.isDeload ? (ctx.targets[entry.exerciseId] ?? []) : lastTime(ctx.priorSessions, entry.exerciseId));
 
 function ExerciseCard({ entry, index, session, ctx, onEntry, onRemove, enter, nowSet = -1 }) {
   const current = nowSet >= 0;
@@ -149,7 +152,7 @@ function ExerciseCard({ entry, index, session, ctx, onEntry, onRemove, enter, no
   const { exercisesById, settings, mode } = ctx;
   const ex = exercisesById[entry.exerciseId];
   const canWarm = warmupAllowed(session.entries, index, exercisesById);
-  const ghosts = session.isDeload ? (ctx.targets[entry.exerciseId] ?? []) : lastTime(ctx.priorSessions, entry.exerciseId);
+  const ghosts = rowGhosts(entry, entryGhosts(entry, session, ctx), ex);
   const warmCount = entry.sets.filter(s => s.isWarmup).length;
 
   const setSets = (sets) => onEntry({ ...entry, sets });
@@ -183,22 +186,10 @@ function ExerciseCard({ entry, index, session, ctx, onEntry, onRemove, enter, no
   };
   const nowIndex = nowSet;
   let working = 0;
-  const shownWeights = []; // grey weight shown on each row so far, for carriedWeight
-  const bar = settings.barWeight ?? DEFAULT_BAR;
   const rows = entry.sets.map((s, i) => {
-    // Grey values: last time's set; with no last-time weight, the weight typed in an earlier set
-    // (carriedWeight); bodyweight exercises otherwise default to 0 added lb (a set then only needs reps).
-    let ghost = s.isWarmup ? null : (ghosts[working] ?? null);
-    if (!s.isWarmup && ghost?.weight == null) {
-      const carried = carriedWeight(entry.sets, i, shownWeights);
-      const weight = carried ?? (ex?.isBodyweight ? 0 : null);
-      if (weight != null) ghost = { reps: ghost?.reps ?? null, weight };
-    }
-    shownWeights[i] = ghost?.weight ?? null;
+    const ghost = ghosts[i];
     const label = s.isWarmup ? 'W' : String(++working);
     const earlierSets = entry.sets.slice(0, i).filter(isWorking);
-    const plates = i === nowIndex && mode === 'live' && ex && normalizeExercise(ex).equipment === 'Barbell'
-      ? platesFor(hasValue(s.weight) ? s.weight : ghost?.weight, bar) : null;
     const pr = !session.isDeload && s.done && ex && (() => {
       const f = prFlags(s, ex, ctx.priorSessions, { earlierSets });
       return f.e1rm || f.weight;
@@ -206,7 +197,7 @@ function ExerciseCard({ entry, index, session, ctx, onEntry, onRemove, enter, no
     return html`<${SetRow} key=${rowKey(i)} set=${s} label=${label} ghost=${ghost} pr=${pr} rpeEnabled=${settings.rpeEnabled}
       onChange=${p => patchSet(i, p)} onToggle=${() => { if (!s.done) setTicked(i); toggle(i, ghost); }} popPr=${i === ticked}
       onDelete=${() => remove(i, s.isWarmup ? 'Warm-up' : `Set ${label}`)} enter=${i === entered}
-      now=${i === nowIndex} live=${mode === 'live'} plates=${plates} bar=${bar} />`;
+      now=${i === nowIndex} live=${mode === 'live'} />`;
   });
 
   return html`<div class="card ${enter ? 'enter' : ''} ${current ? 'current' : ''}">
@@ -237,6 +228,7 @@ export function SessionEditor({ sessionId, mode, onFinish, onBack }) {
   const { sessions, programs, exercisesById, settings, actions } = data;
   const session = sessions.find(s => s.id === sessionId);
   const [picking, setPicking] = useState(false);
+  const [platesOpen, setPlatesOpen] = useState(false);
   const [enteredId, setEnteredId] = useState(null); // exercise card just added
   useEffect(() => { if (!enteredId) return; const t = setTimeout(() => setEnteredId(null), 300); return () => clearTimeout(t); }, [enteredId]);
   // The last deleted set, offered back for a few seconds: { exerciseId, index, set, name }.
@@ -260,6 +252,12 @@ export function SessionEditor({ sessionId, mode, onFinish, onBack }) {
   const restore = () => { setEntries(restored); setUndo(null); };
   // Live workout: spotlight the set after the last one ticked (core/session.js spotlight).
   const now = mode === 'live' ? spotlight(session.entries) : null;
+  // The Plates sheet starts at the Now set's weight: typed, else the grey one.
+  const nowEntry = now ? session.entries[now.entry] : null;
+  const nowSetObj = nowEntry?.sets[now.set];
+  const nowEx = nowEntry ? exercisesById[nowEntry.exerciseId] : null;
+  const plateStart = !nowSetObj ? null : hasValue(nowSetObj.weight) ? nowSetObj.weight
+    : (nowSetObj.isWarmup ? null : rowGhosts(nowEntry, entryGhosts(nowEntry, session, ctx), nowEx)[now.set]?.weight ?? null);
 
   const finish = async () => {
     const entries = cleanEntries(session.entries);
@@ -283,6 +281,7 @@ export function SessionEditor({ sessionId, mode, onFinish, onBack }) {
       title=${html`${fmt(sessionVolume(session, exercisesById))}<small class="vol-unit"> lb</small>`}>
       <div class="row">
         <span class="grow label-sm">Volume${length != null && mode !== 'live' ? ` · ${fmtLength(length)}` : ''}</span>
+        ${mode === 'live' && html`<button class="btn link acc-link" onClick=${() => setPlatesOpen(true)}>Plates</button>`}
         <button class="btn link" onClick=${onBack}>${mode === 'live' ? 'Leave' : '‹ History'}</button>
       </div>
     <//>
@@ -295,6 +294,8 @@ export function SessionEditor({ sessionId, mode, onFinish, onBack }) {
       : html`<${Button} kind="danger" class="block" onClick=${remove}>Delete workout<//>`}
     <${ExercisePicker} open=${picking} onClose=${() => setPicking(false)} exclude=${session.entries.map(e => e.exerciseId)}
       onPick=${ex => { setEnteredId(ex.id); setEntries([...session.entries, { exerciseId: ex.id, sets: [blankSet(), blankSet(), blankSet()] }]); setPicking(false); }} />
+    ${mode === 'live' && html`<${PlatesSheet} open=${platesOpen} onClose=${() => setPlatesOpen(false)}
+      start=${plateStart} name=${nowEx ? displayName(nowEx) : null} />`}
     ${restored && html`<div class="undo-bar" role="status" key=${undo.id}>
       <span>${undo.name} deleted</span><button class="btn link" onClick=${restore}>Undo</button>
     </div>`}

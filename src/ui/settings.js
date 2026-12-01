@@ -4,7 +4,6 @@ import { useData } from '../data/store.js';
 import { buildExport, parseImport } from '../core/backup.js';
 import { THEMES, themeById } from '../core/themes.js';
 import { Card, Button, Header } from './components.js';
-import { DEFAULT_BAR } from '../core/plates.js';
 
 const FRACTIONS = [{ label: '½', value: 1 / 2 }, { label: '⅔', value: 2 / 3 }, { label: '¾', value: 3 / 4 }];
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -99,10 +98,6 @@ export function SettingsScreen() {
       <label class="field"><span>Bodyweight (lb) — used for bodyweight exercises</span>
         <${CommitNumber} label="Bodyweight" step=${0.5} value=${settings.bodyweight} placeholder="e.g. 180" allowEmpty min=${1} max=${1000}
           onCommit=${v => save({ bodyweight: v === null ? null : clamp(v, 0, 1000) })} />
-      </label>
-      <label class="field"><span>Bar weight (lb) — for the plate calculator</span>
-        <${CommitNumber} label="Bar weight" step=${2.5} value=${settings.barWeight ?? DEFAULT_BAR} min=${0} max=${200}
-          onCommit=${v => save({ barWeight: clamp(v, 0, 200) })} />
       </label>
       <label class="field"><span>Deload weight (% of last cycle, 50–95)</span>
         <${CommitNumber} label="Deload weight percent" value=${settings.deloadWeightPct} min=${50} max=${95}

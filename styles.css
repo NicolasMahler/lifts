@@ -405,13 +405,28 @@ button.cal-day { padding: 0; background: none; border: 0; color: var(--fg); curs
 /* Reduced motion cuts the fade to nothing, so hold the tint while the row is marked instead. */
 @media (prefers-reduced-motion: reduce) { .list-row.flash::before { opacity: .16; } }
 
-/* Plate calculator, under the spotlighted set of a barbell exercise */
-.set.now .plates { grid-column: 1 / -1; display: flex; align-items: center; gap: 14px; padding: 8px 0 2px 38px; border-top: 1px solid var(--rule); }
-.plate-bar { display: flex; align-items: center; gap: 2px; height: 40px; flex: none; }
-.plate-bar i { display: block; flex: none; }
-.plate-bar .collar { width: 8px; height: 12px; background: var(--muted); }
-.plate-bar .plate { width: 8px; background: var(--fg); }
-.plate-bar .sleeve { width: 22px; height: 5px; background: var(--muted); }
-.plate-text { font-size: 17px; font-weight: 600; letter-spacing: -.01em; }
-.plate-text .muted { font-weight: 400; }
-.plate-bar-wt { font-size: 12px; flex: none; }
+/* Plates sheet (ui/plates.js), opened from Plates in a live workout */
+.btn.link.acc-link { color: var(--accent); text-decoration-color: var(--accent); }
+.pl-weight { display: flex; align-items: center; gap: 12px; margin-top: 16px; }
+.pl-step { width: 56px; height: 56px; flex: none; border: 1px solid var(--rule); background: none; color: var(--fg); font-size: 18px; font-weight: 500; padding: 0; cursor: pointer; }
+.pl-step:disabled { opacity: .35; cursor: default; }
+.pl-total { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+input.pl-input { width: 100%; height: 56px; padding: 0; text-align: center; font-size: 44px; font-weight: 700; letter-spacing: -.03em;
+  background: none; border: 0; border-bottom: 1px solid var(--fg); border-radius: 0; font-variant-numeric: tabular-nums; }
+.pl-bar-lbl { margin-top: 14px; }
+.pl-bars { display: flex; gap: 8px; }
+.pl-seg { flex: 1; min-width: 0; height: 44px; background: none; border: 0; border-bottom: 1px solid var(--rule); color: var(--muted); font-size: 15px; font-weight: 500; padding: 0; cursor: pointer; }
+.pl-seg.on { color: var(--fg); font-weight: 700; border-bottom: 2px solid var(--accent); }
+.pl-copy { display: flex; flex-direction: column; align-items: flex-start; width: 100%; margin-top: 14px; padding: 0; background: none; border: 0; color: var(--fg); text-align: left; cursor: pointer; }
+.pl-copy:disabled { cursor: default; }
+.pl-draw { display: flex; align-items: center; justify-content: center; gap: 2px; width: 100%; height: 104px; margin-bottom: 10px; overflow: hidden;
+  border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+.pl-draw i { display: block; flex: none; }
+.pl-draw .sleeve { width: 26px; height: 8px; background: var(--muted); flex-shrink: 1; min-width: 8px; }
+.pl-draw .collar { width: 10px; height: 18px; background: var(--muted); }
+.pl-draw .shaft { width: 90px; height: 6px; background: var(--muted); flex-shrink: 1; min-width: 16px; }
+.pl-draw .plate { width: 10px; background: var(--fg); }
+.pl-text { font-size: 26px; font-weight: 700; letter-spacing: -.02em; }
+.pl-note { min-height: 19px; }
+.pl-status { min-height: 18px; margin-top: 8px; font-size: 13px; color: var(--muted); }
+.pl-status.acc { color: var(--accent); font-weight: 700; }
