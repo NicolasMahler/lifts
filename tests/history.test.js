@@ -79,3 +79,19 @@ test('earlier sets in the same workout count as prior bests', () => {
 test('first ever session never shows PRs, even beating its own earlier sets', () => {
   assert.deepEqual(prFlags(set(8, 200), bench, [], { earlierSets: [set(8, 195)] }), { e1rm: false, weight: false });
 });
+
+test('last note: the most recent note left on that exercise', async () => {
+  const { lastNote } = await import('../src/core/history.js');
+  const sess = (id, date, entries, extra = {}) => ({ id, date, entries, ...extra });
+  const sessions = [
+    sess('a', '2026-11-01T10:00:00Z', [{ exerciseId: 'row', sets: [], note: 'Seat at 4' }]),
+    sess('b', '2026-11-08T10:00:00Z', [{ exerciseId: 'row', sets: [] }]),                 // no note this time
+    sess('c', '2026-11-10T10:00:00Z', [{ exerciseId: 'row', sets: [], note: '   ' }]),     // blank doesn't count
+    sess('d', '2026-11-05T10:00:00Z', [{ exerciseId: 'bench', sets: [], note: 'Pause on chest' }]),
+    sess('e', '2026-11-12T10:00:00Z', [{ exerciseId: 'row', sets: [], note: 'live one' }], { inProgress: true }),
+  ];
+  assert.equal(lastNote(sessions, 'row', { excludeSessionId: 'e' }), 'Seat at 4');
+  assert.equal(lastNote(sessions, 'bench'), 'Pause on chest');
+  assert.equal(lastNote(sessions, 'squat'), null);
+  assert.equal(lastNote([sess('x', '2026-11-01T10:00:00Z', [{ exerciseId: 'row', sets: [], note: ' Seat at 5 ' }])], 'row'), 'Seat at 5');
+});

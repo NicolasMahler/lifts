@@ -33,3 +33,15 @@ export function prFlags(set, exercise, priorSessions, { earlierSets = [] } = {})
     weight: effectiveWeight(set, exercise) > bestWeight,
   };
 }
+
+// The note shown in grey on an exercise: the most recent non-blank note left on it in a finished
+// workout, so a setting like "seat at 4" carries on until it's replaced. Null when there is none.
+export function lastNote(sessions, exerciseId, { excludeSessionId } = {}) {
+  let best = null;
+  for (const s of sessions) {
+    if (s.inProgress || s.id === excludeSessionId) continue;
+    const note = s.entries.find(e => e.exerciseId === exerciseId)?.note?.trim();
+    if (note && (!best || s.date > best.date)) best = { date: s.date, note };
+  }
+  return best?.note ?? null;
+}

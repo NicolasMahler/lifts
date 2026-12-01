@@ -1,7 +1,7 @@
 // Workout logging (live) and session editing (History). Spec §10–13, mockup layout B.
 import { html, useState, useMemo, useRef, useEffect } from '../../vendor/preact-htm.js';
 import { useData } from '../data/store.js';
-import { lastTime, prFlags } from '../core/history.js';
+import { lastTime, prFlags, lastNote } from '../core/history.js';
 import { deloadTargets } from '../core/deload.js';
 import { warmupAllowed } from '../core/warmup.js';
 import { sessionVolume, isWorking } from '../core/calc.js';
@@ -152,6 +152,16 @@ function ExerciseCard({ entry, index, session, ctx, onEntry, onRemove, enter, no
   const { exercisesById, settings, mode } = ctx;
   const ex = exercisesById[entry.exerciseId];
   const canWarm = warmupAllowed(session.entries, index, exercisesById);
+  // Note: today's, else last time's in grey. The field shows once there is either, or after + Note.
+  const ghostNote = useMemo(() => lastNote(ctx.priorSessions, entry.exerciseId), [ctx.priorSessions, entry.exerciseId]);
+  const [noteOpen, setNoteOpen] = useState(false);
+  const noteRef = useRef(null);
+  const showNote = noteOpen || hasValue(entry.note) || ghostNote != null;
+  // Typing keeps the field open, so clearing the last character doesn't remove the field under the finger.
+  const setNote = (v) => { setNoteOpen(true); const { note, ...rest } = entry; onEntry(v === '' ? rest : { ...rest, note: v }); };
+  // The field is always in the page (collapsed until needed) so + Note can focus it within the tap:
+  // iOS only opens the keyboard for a focus made during the tap itself.
+  const addNote = () => { noteRef.current?.focus(); setNoteOpen(true); };
   const ghosts = rowGhosts(entry, entryGhosts(entry, session, ctx), ex);
   const warmCount = entry.sets.filter(s => s.isWarmup).length;
 
@@ -203,6 +213,10 @@ function ExerciseCard({ entry, index, session, ctx, onEntry, onRemove, enter, no
   return html`<div class="card ${enter ? 'enter' : ''} ${current ? 'current' : ''}">
     <div class="ex-head"><h3>${ex ? displayName(ex) : 'Unknown exercise'}</h3>
       <span class="label-sm">${current && html`<span class="acc">In progress</span> · `}${ex?.primaryMuscle ?? ''}</span></div>
+    <label class="note-field ${showNote ? '' : 'collapsed'}" aria-hidden=${showNote ? null : 'true'}><span class="label-sm">Note</span>
+      <input class="note" type="text" maxlength="200" enterkeyhint="done" ref=${noteRef} tabindex=${showNote ? null : '-1'}
+        value=${entry.note ?? ''} placeholder=${ghostNote ?? 'Seat height, grip, how it felt…'}
+        onInput=${e => setNote(e.currentTarget.value)} onKeyDown=${e => { if (e.key === 'Enter') e.currentTarget.blur(); }} /></label>
     ${ex?.isBodyweight && html`<div class="muted">Weight = added lb${settings.bodyweight == null ? '' : ` · bodyweight ${settings.bodyweight} lb`}</div>`}
     ${ex?.isBodyweight && settings.bodyweight == null && html`<div class="warn">Set your bodyweight in Settings</div>`}
     ${!canWarm && index > 0 && html`<div class="muted">No warm-ups: ${ex?.primaryMuscle} already warmed up earlier</div>`}
@@ -216,6 +230,7 @@ function ExerciseCard({ entry, index, session, ctx, onEntry, onRemove, enter, no
         added(warmCount);
         setSets(sets);
       }}>+ Warm-up</button>`}
+      ${!showNote && html`<button class="btn link" onClick=${addNote}>+ Note</button>`}
       <span class="spacer"></span>
       <button class="btn link ex-remove" onClick=${onRemove}>Remove</button>
     </div>
