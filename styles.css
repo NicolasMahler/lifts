@@ -440,3 +440,12 @@ input.pl-input { width: 100%; height: 56px; padding: 0; text-align: center; font
   background: none; font-size: 15px; outline: none; }
 .note-x { flex: none; width: 44px; height: 40px; margin-right: -12px; padding: 0; border: 0; background: none; color: var(--muted); font-size: 22px; line-height: 1; cursor: pointer; }
 .note-field .note::placeholder { color: var(--muted); font-style: italic; }
+
+/* Workout summary (after Finish workout) */
+.summary .top h1 { font-size: 44px; }
+.sum-compare { margin: 8px 0 0; }
+h2.acc-rule { color: var(--accent); border-bottom-color: var(--accent); }
+.sum-row { display: flex; align-items: baseline; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--faint); }
+.sum-row .grow { flex: 1; min-width: 0; }
+.sum-row .chg { min-width: 64px; text-align: right; color: var(--muted); font-size: 14px; }
+.sum-row .pr-mark { color: var(--accent); font-weight: 700; font-size: 13px; letter-spacing: .08em; }

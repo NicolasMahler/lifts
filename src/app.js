@@ -6,6 +6,7 @@ import { TabBar, Header, ScreenSwap } from './ui/components.js';
 import { TemplatesScreen } from './ui/templates.js';
 import { TodayScreen } from './ui/today.js';
 import { WorkoutScreen } from './ui/workout.js';
+import { WorkoutSummary } from './ui/summary.js';
 import { ProgressScreen } from './ui/progress.js';
 import { SettingsScreen } from './ui/settings.js';
 import { fitScreenHeight } from './ui/viewport.js';
@@ -32,12 +33,14 @@ function Shell() {
   useEffect(() => { applyTheme(settings.theme); }, [settings.theme]);
   const [openTemplateId, setOpenTemplateId] = useState(null);
   const [workoutId, setWorkoutId] = useState(null);
+  const [summaryId, setSummaryId] = useState(null); // the workout just finished, until Back to Today
 
-  const goTab = (t) => { setOpenTemplateId(null); setWorkoutId(null); setTab(t); };
+  const goTab = (t) => { setOpenTemplateId(null); setWorkoutId(null); setSummaryId(null); setTab(t); };
   const startProgram = async (t) => { await actions.saveProgram(createProgram(t, new Date().toISOString())); goTab('Today'); };
 
   let screen;
-  if (workoutId) screen = html`<${WorkoutScreen} sessionId=${workoutId} onFinish=${() => goTab('Today')} onBack=${() => goTab('Today')} />`;
+  if (workoutId) screen = html`<${WorkoutScreen} sessionId=${workoutId} onFinish=${() => { setSummaryId(workoutId); setWorkoutId(null); setTab('Today'); }} onBack=${() => goTab('Today')} />`;
+  else if (summaryId) screen = html`<${WorkoutSummary} sessionId=${summaryId} onDone=${() => goTab('Today')} />`;
   else if (tab === 'Today') screen = html`<${TodayScreen} onStartWorkout=${setWorkoutId} onGoSettings=${() => goTab('Settings')}
     onEditTemplate=${(id) => { setOpenTemplateId(id); setTab('Templates'); }} />`;
   else if (tab === 'Templates') screen = html`<${TemplatesScreen} key=${openTemplateId ?? 'list'} openTemplateId=${openTemplateId} onStartProgram=${startProgram} />`;
@@ -48,8 +51,8 @@ function Shell() {
 
   // Screen identity for ScreenSwap: a workout, or Today's "Edit template", is one level deeper.
   const editingFromToday = tab === 'Templates' && openTemplateId;
-  const navKey = workoutId ? `w:${workoutId}` : editingFromToday ? `t:Templates:${openTemplateId}` : `t:${tab}`;
-  const navDepth = workoutId || editingFromToday ? 1 : 0;
+  const navKey = workoutId ? `w:${workoutId}` : summaryId ? `sum:${summaryId}` : editingFromToday ? `t:Templates:${openTemplateId}` : `t:${tab}`;
+  const navDepth = workoutId || summaryId || editingFromToday ? 1 : 0;
 
   return html`<main class="app">
     <${UpdateBanner} />
