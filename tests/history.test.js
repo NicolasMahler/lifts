@@ -95,3 +95,18 @@ test('last note: the most recent note left on that exercise', async () => {
   assert.equal(lastNote(sessions, 'squat'), null);
   assert.equal(lastNote([sess('x', '2026-11-01T10:00:00Z', [{ exerciseId: 'row', sets: [], note: ' Seat at 5 ' }])], 'row'), 'Seat at 5');
 });
+
+test('last note: a note removed with × stops older notes carrying on', async () => {
+  const { lastNote } = await import('../src/core/history.js');
+  const sess = (id, date, entries) => ({ id, date, entries });
+  const sessions = [
+    sess('a', '2026-11-01T10:00:00Z', [{ exerciseId: 'row', sets: [], note: 'Seat at 4' }]),
+    sess('b', '2026-11-08T10:00:00Z', [{ exerciseId: 'row', sets: [], note: '' }]),   // removed with ×
+    sess('c', '2026-11-10T10:00:00Z', [{ exerciseId: 'row', sets: [] }]),             // no note that time
+  ];
+  assert.equal(lastNote(sessions, 'row'), null);
+  // a newer note after the removal shows again
+  assert.equal(lastNote([...sessions, sess('d', '2026-11-12T10:00:00Z', [{ exerciseId: 'row', sets: [], note: 'Seat at 5' }])], 'row'), 'Seat at 5');
+  // the removal only hides notes older than it
+  assert.equal(lastNote([sessions[1], sess('e', '2026-11-20T10:00:00Z', [{ exerciseId: 'row', sets: [], note: 'Seat at 3' }])], 'row'), 'Seat at 3');
+});

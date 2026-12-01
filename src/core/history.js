@@ -34,14 +34,17 @@ export function prFlags(set, exercise, priorSessions, { earlierSets = [] } = {})
   };
 }
 
-// The note shown in grey on an exercise: the most recent non-blank note left on it in a finished
-// workout, so a setting like "seat at 4" carries on until it's replaced. Null when there is none.
+// The note shown in grey on an exercise: the most recent note left on it in a finished workout,
+// so a setting like "seat at 4" carries on until it's replaced. A note removed with × is saved as
+// '' and stops older notes carrying on; workouts with no note (or only spaces) are skipped.
+// Null when there is none.
 export function lastNote(sessions, exerciseId, { excludeSessionId } = {}) {
   let best = null;
   for (const s of sessions) {
     if (s.inProgress || s.id === excludeSessionId) continue;
-    const note = s.entries.find(e => e.exerciseId === exerciseId)?.note?.trim();
-    if (note && (!best || s.date > best.date)) best = { date: s.date, note };
+    const note = s.entries.find(e => e.exerciseId === exerciseId)?.note;
+    if (typeof note !== 'string' || (note !== '' && !note.trim())) continue;
+    if (!best || s.date > best.date) best = { date: s.date, note: note.trim() };
   }
-  return best?.note ?? null;
+  return best?.note || null;
 }

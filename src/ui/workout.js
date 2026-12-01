@@ -153,12 +153,21 @@ function ExerciseCard({ entry, index, session, ctx, onEntry, onRemove, enter, no
   const ex = exercisesById[entry.exerciseId];
   const canWarm = warmupAllowed(session.entries, index, exercisesById);
   // Note: today's, else last time's in grey. The field shows once there is either, or after + Note.
+  // × removes the note: saved as '' so last time's stops carrying on (core/history.js lastNote).
   const ghostNote = useMemo(() => lastNote(ctx.priorSessions, entry.exerciseId), [ctx.priorSessions, entry.exerciseId]);
   const [noteOpen, setNoteOpen] = useState(false);
-  const noteRef = useRef(null);
-  const showNote = noteOpen || hasValue(entry.note) || ghostNote != null;
+  const noteRef = useRef(null), plusRef = useRef(null);
+  // Removed with × in this workout (or saved that way): last time's note stays hidden, even after
+  // typing a new note and deleting it again.
+  const [removedHere, setRemovedHere] = useState(() => entry.note === '');
+  const removed = removedHere || entry.note === '';
+  const ghost = removed ? null : ghostNote;
+  const showNote = noteOpen || hasValue(entry.note) || ghost != null;
+  const withNote = (note) => { const { note: _, ...rest } = entry; return note === undefined ? rest : { ...rest, note }; };
   // Typing keeps the field open, so clearing the last character doesn't remove the field under the finger.
-  const setNote = (v) => { setNoteOpen(true); const { note, ...rest } = entry; onEntry(v === '' ? rest : { ...rest, note: v }); };
+  // Emptied by hand, last time's note shows again, unless it was removed in this workout.
+  const setNote = (v) => { setNoteOpen(true); onEntry(withNote(v !== '' ? v : removed ? '' : undefined)); };
+  const removeNote = () => { setNoteOpen(false); setRemovedHere(true); onEntry(withNote('')); requestAnimationFrame(() => plusRef.current?.focus()); };
   // The field is always in the page (collapsed until needed) so + Note can focus it within the tap:
   // iOS only opens the keyboard for a focus made during the tap itself.
   const addNote = () => { noteRef.current?.focus(); setNoteOpen(true); };
@@ -213,10 +222,14 @@ function ExerciseCard({ entry, index, session, ctx, onEntry, onRemove, enter, no
   return html`<div class="card ${enter ? 'enter' : ''} ${current ? 'current' : ''}">
     <div class="ex-head"><h3>${ex ? displayName(ex) : 'Unknown exercise'}</h3>
       <span class="label-sm">${current && html`<span class="acc">In progress</span> · `}${ex?.primaryMuscle ?? ''}</span></div>
-    <label class="note-field ${showNote ? '' : 'collapsed'}" aria-hidden=${showNote ? null : 'true'}><span class="label-sm">Note</span>
-      <input class="note" type="text" maxlength="200" enterkeyhint="done" ref=${noteRef} tabindex=${showNote ? null : '-1'}
-        value=${entry.note ?? ''} placeholder=${ghostNote ?? 'Seat height, grip, how it felt…'}
-        onInput=${e => setNote(e.currentTarget.value)} onKeyDown=${e => { if (e.key === 'Enter') e.currentTarget.blur(); }} /></label>
+    <div class="note-field ${showNote ? '' : 'collapsed'}" aria-hidden=${showNote ? null : 'true'}><span class="label-sm">Note</span>
+      <div class="note-line">
+        <input class="note" type="text" maxlength="200" enterkeyhint="done" ref=${noteRef} tabindex=${showNote ? null : '-1'}
+          aria-label=${`Note for ${ex ? displayName(ex) : 'this exercise'}`}
+          value=${entry.note ?? ''} placeholder=${ghost ?? 'Seat height, grip, how it felt…'}
+          onInput=${e => setNote(e.currentTarget.value)} onKeyDown=${e => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
+        ${showNote && html`<button class="note-x" aria-label="Remove note" onClick=${removeNote}>×</button>`}
+      </div></div>
     ${ex?.isBodyweight && html`<div class="muted">Weight = added lb${settings.bodyweight == null ? '' : ` · bodyweight ${settings.bodyweight} lb`}</div>`}
     ${ex?.isBodyweight && settings.bodyweight == null && html`<div class="warn">Set your bodyweight in Settings</div>`}
     ${!canWarm && index > 0 && html`<div class="muted">No warm-ups: ${ex?.primaryMuscle} already warmed up earlier</div>`}
@@ -230,7 +243,7 @@ function ExerciseCard({ entry, index, session, ctx, onEntry, onRemove, enter, no
         added(warmCount);
         setSets(sets);
       }}>+ Warm-up</button>`}
-      ${!showNote && html`<button class="btn link" onClick=${addNote}>+ Note</button>`}
+      ${!showNote && html`<button class="btn link" ref=${plusRef} onClick=${addNote}>+ Note</button>`}
       <span class="spacer"></span>
       <button class="btn link ex-remove" onClick=${onRemove}>Remove</button>
     </div>
