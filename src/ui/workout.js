@@ -194,7 +194,6 @@ function ExerciseCard({ entry, index, session, ctx, onEntry, onRemove, enter, no
     ${rows}
     <div class="row" style="margin-top:4px">
       <button class="btn link" onClick=${() => { added(entry.sets.length); setSets([...entry.sets, blankSet()]); }}>+ Set</button>
-      ${mode === 'live' && entry.sets.length > 0 && html`<button class="btn link" onClick=${() => setSets(entry.sets.slice(0, -1))}>− Set</button>`}
       ${canWarm && html`<button class="btn link" onClick=${() => {
         const sets = entry.sets.slice();
         sets.splice(warmCount, 0, { ...blankSet(), isWarmup: true });
