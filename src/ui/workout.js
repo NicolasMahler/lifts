@@ -11,6 +11,7 @@ import { Button, Header, NumberInput, fmt } from './components.js';
 import { displayName } from '../core/equipment.js';
 import { ExercisePicker } from './exercises.js';
 import { swipeAxis, holdPage, rowOffset, rowRelease, rowArmed } from './swipe.js';
+import { platesFor, DEFAULT_BAR } from '../core/plates.js';
 
 const nowIso = () => new Date().toISOString();
 // An unticked set loses its tick time, so it no longer counts towards the workout's length.
@@ -91,7 +92,7 @@ function useRowSwipe(onDelete) {
   };
 }
 
-function SetRow({ set, label, ghost, pr, rpeEnabled, onChange, onToggle, onDelete, enter, popPr, now, live }) {
+function SetRow({ set, label, ghost, pr, rpeEnabled, onChange, onToggle, onDelete, enter, popPr, now, live, plates, bar }) {
   const sw = useRowSwipe(onDelete);
   const canTick = set.done || ((hasValue(set.reps) || ghost?.reps != null) && (hasValue(set.weight) || ghost?.weight != null));
   // live workout: the next set to log is spotlighted (now); logged sets go quiet (done). Both stay editable.
@@ -107,10 +108,26 @@ function SetRow({ set, label, ghost, pr, rpeEnabled, onChange, onToggle, onDelet
       ${pr && html`<span class="pr-tag ${popPr ? 'pop' : ''}">PR</span>`}</div>
     ${rpeEnabled && html`<${NumberInput} label="RPE" step=${0.5} value=${set.rpe} placeholder="RPE" onChange=${v => onChange({ rpe: v })} />`}
     <button class="chk ${set.done ? 'on' : ''}" disabled=${!canTick} onClick=${onToggle} aria-label=${set.done ? 'Untick set' : 'Log set'}>✓</button>
+    ${plates && html`<${PlateStrip} plates=${plates} bar=${bar} />`}
     <button class="del pointer-only" style="grid-column:1/-1;justify-self:end" tabindex="-1" aria-hidden="true" onClick=${onDelete}>Delete set</button>
   </div>
     <button class="set-del ${sw.armed ? 'armed' : ''}" style=${sw.delStyle} aria-label=${`Delete ${set.isWarmup ? 'warm-up' : `set ${label}`}`}
       onFocus=${() => sw.setOpen(true)} onBlur=${() => sw.setOpen(false)} onClick=${sw.remove}>Delete</button>
+  </div>`;
+}
+
+// Plates for each side of the bar, under the spotlighted set of a barbell exercise (live workouts).
+const PLATE_H = { 45: 40, 35: 34, 25: 28, 10: 22, 5: 17, 2.5: 13 };
+const plateText = (n) => String(n);
+function PlateStrip({ plates: { perSide, short, belowBar }, bar }) {
+  const text = belowBar ? 'Lighter than the bar'
+    : !perSide.length ? 'Just the bar'
+    : perSide.map(plateText).join(' + ');
+  return html`<div class="plates">
+    <div class="plate-bar" aria-hidden="true"><i class="collar"></i>${perSide.map(p => html`<i class="plate" style=${`height:${PLATE_H[p] ?? 20}px`}></i>`)}<i class="sleeve"></i></div>
+    <div class="grow"><div class="label-sm">${belowBar || !perSide.length ? 'Plates' : 'Each side'}</div>
+      <div class="plate-text">${text}${short > 0 ? html` <span class="muted">· ${plateText(short)} lb short</span>` : ''}</div></div>
+    <div class="muted plate-bar-wt">${plateText(bar)} lb bar</div>
   </div>`;
 }
 
@@ -167,6 +184,7 @@ function ExerciseCard({ entry, index, session, ctx, onEntry, onRemove, enter, no
   const nowIndex = nowSet;
   let working = 0;
   const shownWeights = []; // grey weight shown on each row so far, for carriedWeight
+  const bar = settings.barWeight ?? DEFAULT_BAR;
   const rows = entry.sets.map((s, i) => {
     // Grey values: last time's set; with no last-time weight, the weight typed in an earlier set
     // (carriedWeight); bodyweight exercises otherwise default to 0 added lb (a set then only needs reps).
@@ -179,6 +197,8 @@ function ExerciseCard({ entry, index, session, ctx, onEntry, onRemove, enter, no
     shownWeights[i] = ghost?.weight ?? null;
     const label = s.isWarmup ? 'W' : String(++working);
     const earlierSets = entry.sets.slice(0, i).filter(isWorking);
+    const plates = i === nowIndex && mode === 'live' && ex?.equipment === 'Barbell'
+      ? platesFor(hasValue(s.weight) ? s.weight : ghost?.weight, bar) : null;
     const pr = !session.isDeload && s.done && ex && (() => {
       const f = prFlags(s, ex, ctx.priorSessions, { earlierSets });
       return f.e1rm || f.weight;
@@ -186,7 +206,7 @@ function ExerciseCard({ entry, index, session, ctx, onEntry, onRemove, enter, no
     return html`<${SetRow} key=${rowKey(i)} set=${s} label=${label} ghost=${ghost} pr=${pr} rpeEnabled=${settings.rpeEnabled}
       onChange=${p => patchSet(i, p)} onToggle=${() => { if (!s.done) setTicked(i); toggle(i, ghost); }} popPr=${i === ticked}
       onDelete=${() => remove(i, s.isWarmup ? 'Warm-up' : `Set ${label}`)} enter=${i === entered}
-      now=${i === nowIndex} live=${mode === 'live'} />`;
+      now=${i === nowIndex} live=${mode === 'live'} plates=${plates} bar=${bar} />`;
   });
 
   return html`<div class="card ${enter ? 'enter' : ''} ${current ? 'current' : ''}">

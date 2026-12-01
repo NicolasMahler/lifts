@@ -404,3 +404,14 @@ button.cal-day { padding: 0; background: none; border: 0; color: var(--fg); curs
 @keyframes row-flash { 0%, 30% { opacity: .16; } 100% { opacity: 0; } }
 /* Reduced motion cuts the fade to nothing, so hold the tint while the row is marked instead. */
 @media (prefers-reduced-motion: reduce) { .list-row.flash::before { opacity: .16; } }
+
+/* Plate calculator, under the spotlighted set of a barbell exercise */
+.set.now .plates { grid-column: 1 / -1; display: flex; align-items: center; gap: 14px; padding: 8px 0 2px 38px; border-top: 1px solid var(--rule); }
+.plate-bar { display: flex; align-items: center; gap: 2px; height: 40px; flex: none; }
+.plate-bar i { display: block; flex: none; }
+.plate-bar .collar { width: 8px; height: 12px; background: var(--muted); }
+.plate-bar .plate { width: 8px; background: var(--fg); }
+.plate-bar .sleeve { width: 22px; height: 5px; background: var(--muted); }
+.plate-text { font-size: 17px; font-weight: 600; letter-spacing: -.01em; }
+.plate-text .muted { font-weight: 400; }
+.plate-bar-wt { font-size: 12px; flex: none; }
