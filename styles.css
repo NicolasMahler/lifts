@@ -402,3 +402,5 @@ button.cal-day { padding: 0; background: none; border: 0; color: var(--fg); curs
 .list-row.flash::before { content: ""; position: absolute; inset: 0 -10px; z-index: -1; background: var(--accent); opacity: 0; pointer-events: none;
   animation: row-flash 1400ms var(--ease-out); }
 @keyframes row-flash { 0%, 30% { opacity: .16; } 100% { opacity: 0; } }
+/* Reduced motion cuts the fade to nothing, so hold the tint while the row is marked instead. */
+@media (prefers-reduced-motion: reduce) { .list-row.flash::before { opacity: .16; } }

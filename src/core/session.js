@@ -70,12 +70,21 @@ export function restoreSet(entries, { exerciseId, index, set }) {
 }
 
 // Workout length in whole minutes: first tick to last tick (sets stamp doneAt when ticked in a
-// live workout). Null with fewer than two stamped ticks, e.g. workouts logged before stamps existed.
+// live workout), leaving out any gap of more than BREAK_MIN between ticks, so a workout left and
+// resumed later counts only the time spent training. Null with fewer than two stamped ticks,
+// e.g. workouts logged before stamps existed.
+const BREAK_MIN = 30;
 export function workoutLength(session) {
   const times = session.entries.flatMap(e => e.sets)
-    .filter(s => s.done && s.doneAt).map(s => Date.parse(s.doneAt)).filter(t => !Number.isNaN(t));
+    .filter(s => s.done && s.doneAt).map(s => Date.parse(s.doneAt)).filter(t => !Number.isNaN(t))
+    .sort((a, b) => a - b);
   if (times.length < 2) return null;
-  return Math.round((Math.max(...times) - Math.min(...times)) / 60000);
+  let ms = 0;
+  for (let i = 1; i < times.length; i++) {
+    const gap = times[i] - times[i - 1];
+    if (gap <= BREAK_MIN * 60000) ms += gap;
+  }
+  return Math.round(ms / 60000);
 }
 
 export const fmtLength = (min) => (min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}`);

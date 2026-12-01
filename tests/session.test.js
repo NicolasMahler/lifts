@@ -125,7 +125,7 @@ test('workout length runs from the first tick to the last', async () => {
   const { workoutLength, fmtLength } = await import('../src/core/session.js');
   const at = (hm) => `2026-11-30T${hm}:00.000Z`;
   const s = { entries: [
-    { sets: [{ done: true, doneAt: at('18:20') }, { done: true, doneAt: at('18:12') }] },
+    { sets: [{ done: true, doneAt: at('18:40') }, { done: true, doneAt: at('18:12') }] },
     { sets: [{ done: false }, { done: true, doneAt: at('19:10') }] },
   ] };
   assert.equal(workoutLength(s), 58);
@@ -134,6 +134,12 @@ test('workout length runs from the first tick to the last', async () => {
   assert.equal(workoutLength({ entries: [{ sets: [{ done: true, doneAt: at('18:00') }] }] }), null);
   // a stamp left on a set that was later unticked doesn't count
   assert.equal(workoutLength({ entries: [{ sets: [{ done: true, doneAt: at('18:00') }, { done: false, doneAt: at('20:00') }, { done: true, doneAt: at('18:30') }] }] }), 30);
+  // left and resumed the next day: the overnight gap doesn't count
+  const resumed = { entries: [{ sets: [
+    { done: true, doneAt: at('18:00') }, { done: true, doneAt: at('18:20') },
+    { done: true, doneAt: '2026-12-01T08:00:00.000Z' }, { done: true, doneAt: '2026-12-01T08:25:00.000Z' },
+  ] }] };
+  assert.equal(workoutLength(resumed), 45);
   assert.equal(fmtLength(58), '58 min');
   assert.equal(fmtLength(0), '0 min');
   assert.equal(fmtLength(60), '1 h 00');
