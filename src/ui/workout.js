@@ -8,7 +8,7 @@ import { sessionVolume, isWorking } from '../core/calc.js';
 import { completeSession } from '../core/program.js';
 import { blankSet, cleanEntries, carriedWeight, spotlight, restoreSet, workoutLength, fmtLength } from '../core/session.js';
 import { Button, Header, NumberInput, fmt } from './components.js';
-import { displayName } from '../core/equipment.js';
+import { displayName, normalizeExercise } from '../core/equipment.js';
 import { ExercisePicker } from './exercises.js';
 import { swipeAxis, holdPage, rowOffset, rowRelease, rowArmed } from './swipe.js';
 import { PlatesSheet } from './plates.js';
@@ -252,10 +252,12 @@ export function SessionEditor({ sessionId, mode, onFinish, onBack }) {
   const restore = () => { setEntries(restored); setUndo(null); };
   // Live workout: spotlight the set after the last one ticked (core/session.js spotlight).
   const now = mode === 'live' ? spotlight(session.entries) : null;
-  // The Plates sheet starts at the Now set's weight: typed, else the grey one.
+  // The Plates sheet starts at the Now set's weight (typed, else the grey one) when it is a
+  // barbell lift; otherwise it starts empty, since a dumbbell or added weight isn't a bar total.
   const nowEntry = now ? session.entries[now.entry] : null;
-  const nowSetObj = nowEntry?.sets[now.set];
   const nowEx = nowEntry ? exercisesById[nowEntry.exerciseId] : null;
+  const barbellNow = nowEx && normalizeExercise(nowEx).equipment === 'Barbell';
+  const nowSetObj = barbellNow ? nowEntry.sets[now.set] : null;
   const plateStart = !nowSetObj ? null : hasValue(nowSetObj.weight) ? nowSetObj.weight
     : (nowSetObj.isWarmup ? null : rowGhosts(nowEntry, entryGhosts(nowEntry, session, ctx), nowEx)[now.set]?.weight ?? null);
 
@@ -295,7 +297,7 @@ export function SessionEditor({ sessionId, mode, onFinish, onBack }) {
     <${ExercisePicker} open=${picking} onClose=${() => setPicking(false)} exclude=${session.entries.map(e => e.exerciseId)}
       onPick=${ex => { setEnteredId(ex.id); setEntries([...session.entries, { exerciseId: ex.id, sets: [blankSet(), blankSet(), blankSet()] }]); setPicking(false); }} />
     ${mode === 'live' && html`<${PlatesSheet} open=${platesOpen} onClose=${() => setPlatesOpen(false)}
-      start=${plateStart} name=${nowEx ? displayName(nowEx) : null} />`}
+      start=${plateStart} name=${barbellNow ? displayName(nowEx) : null} />`}
     ${restored && html`<div class="undo-bar" role="status" key=${undo.id}>
       <span>${undo.name} deleted</span><button class="btn link" onClick=${restore}>Undo</button>
     </div>`}

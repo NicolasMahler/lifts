@@ -12,9 +12,9 @@ const COPY_MS = 2000;
 
 // 47.5 → "47.5", 235 → "235": no float noise from the ±5 buttons.
 const lb = (n) => String(Math.round(n * 100) / 100);
-// The typed total as a number, or null. Accepts a decimal comma.
+// The typed total as a number, or null. Commas are thousands separators (1,000).
 const parse = (s) => {
-  const t = String(s).trim().replace(',', '.');
+  const t = String(s).trim().replace(/,/g, '');
   if (t === '') return null;
   const n = Number(t);
   return Number.isFinite(n) && n > 0 ? n : null;
@@ -26,7 +26,8 @@ function PlatesBody({ start, name, onClose }) {
   const [text, setText] = useState(start == null ? '' : lb(start));
   const [copied, setCopied] = useState(null); // 'ok' | 'failed' | null
   const timer = useRef(null);
-  useEffect(() => () => clearTimeout(timer.current), []);
+  const alive = useRef(true);
+  useEffect(() => () => { alive.current = false; clearTimeout(timer.current); }, []);
 
   const total = parse(text);
   const res = platesFor(total, bar);
@@ -47,17 +48,21 @@ function PlatesBody({ start, name, onClose }) {
   const copy = async () => {
     if (total == null) return;
     clearTimeout(timer.current);
-    try { await navigator.clipboard.writeText(lb(total)); setCopied('ok'); }
-    catch { setCopied('failed'); }
+    let ok = true;
+    try { await navigator.clipboard.writeText(lb(total)); } catch { ok = false; }
+    if (!alive.current) return; // the sheet closed while copying
+    setCopied(ok ? 'ok' : 'failed');
     timer.current = setTimeout(() => setCopied(null), COPY_MS);
   };
-  const status = copied === 'ok' ? `${lb(total)} copied. Paste it into the weight.`
-    : copied === 'failed' ? 'Couldn’t copy. Type it into the weight instead.'
-    : total != null ? `Tap the bar to copy ${lb(total)}` : '';
+  // Only the copy result goes in the live region; the hint changes on every keystroke.
+  const result = copied === 'ok' ? `${lb(total)} copied. Paste it into the weight.`
+    : copied === 'failed' ? 'Couldn’t copy. Type it into the weight instead.' : '';
+  const hint = total != null ? `Tap the bar to copy ${lb(total)}` : '';
 
   return html`
     <div class="title">Plates</div>
-    <div class="muted">${name ? `Starts at the Now set’s weight (${name}). ` : ''}Change it to anything; nothing is filled in for you.</div>
+    <div class="muted">${name ? `Starts at the Now set’s weight (${name}). Change it to anything; nothing is filled in for you.`
+      : 'Type a total to see the plates for each side. Nothing is filled in for you.'}</div>
     <div class="pl-weight">
       <button class="pl-step" aria-label="5 lb less" disabled=${!(total > 0)} onClick=${() => step(-5)}>−5</button>
       <label class="pl-total">
@@ -71,7 +76,7 @@ function PlatesBody({ start, name, onClose }) {
     <div class="pl-bars" role="group" aria-label="Bar weight">
       ${BARS.map(b => html`<button key=${b} class="pl-seg ${b === bar ? 'on' : ''}" aria-pressed=${b === bar} onClick=${() => pickBar(b)}>${b} lb</button>`)}
     </div>
-    <button class="pl-copy" disabled=${total == null} onClick=${copy} aria-label=${total == null ? 'Copy weight' : `Copy ${lb(total)} lb`}>
+    <button class="pl-copy" disabled=${total == null} onClick=${copy} aria-describedby="pl-hint">
       <span class="pl-draw" aria-hidden="true">
         <i class="sleeve"></i>${per.slice().reverse().map(plate)}<i class="collar"></i><i class="shaft"></i><i class="collar"></i>${per.map(plate)}<i class="sleeve"></i>
       </span>
@@ -79,7 +84,9 @@ function PlatesBody({ start, name, onClose }) {
       <span class="pl-text">${plates}</span>
       <span class="muted pl-note">${note}</span>
     </button>
-    <div class="pl-status ${copied === 'ok' ? 'acc' : ''}" role="status">${status}</div>
+    <div class="pl-status ${copied === 'ok' ? 'acc' : ''}">
+      <span role="status">${result}</span><span id="pl-hint" hidden=${!!result}>${hint}</span>
+    </div>
     <${Button} class="block" onClick=${onClose}>Done<//>`;
 }
 
