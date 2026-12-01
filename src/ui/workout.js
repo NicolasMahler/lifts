@@ -93,10 +93,10 @@ function SetRow({ set, label, ghost, pr, rpeEnabled, onChange, onToggle, onDelet
   const sw = useRowSwipe(onDelete);
   const canTick = set.done || ((hasValue(set.reps) || ghost?.reps != null) && (hasValue(set.weight) || ghost?.weight != null));
   // live workout: the next set to log is spotlighted (now); logged sets go quiet (done). Both stay editable.
-  const cls = [rpeEnabled && 'rpe', enter && 'enter', now && 'now', live && set.done && 'done'].filter(Boolean).join(' ');
+  const cls = [rpeEnabled && 'rpe', now && 'now', live && set.done && 'done'].filter(Boolean).join(' ');
   // Mouse / trackpad can't swipe, so they get a plain "Delete set" link (.pointer-only);
   // keyboard and screen readers use the .set-del button behind the row.
-  return html`<div class="set-swipe ${now ? 'now' : ''} ${sw.open ? 'open' : ''}" ref=${sw.wrapRef} ...${sw.handlers} onClickCapture=${sw.onClickCapture} onFocusCapture=${sw.onFocusCapture}>
+  return html`<div class="set-swipe ${now ? 'now' : ''} ${sw.open ? 'open' : ''} ${enter ? 'enter' : ''}" ref=${sw.wrapRef} ...${sw.handlers} onClickCapture=${sw.onClickCapture} onFocusCapture=${sw.onFocusCapture}>
     <div class="set ${cls}" style=${sw.style}>
     ${now && html`<span class="now-label">Now · ${set.isWarmup ? 'Warm-up' : `Set ${label}`}</span>`}
     <span class="label ${set.isWarmup ? 'w' : ''}">${label}</span>
