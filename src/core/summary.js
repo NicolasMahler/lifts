@@ -17,7 +17,9 @@ const signed = (n, unit) => `${n > 0 ? '+' : '−'}${Math.abs(n)} ${unit}`;
 // '+10 lb' / '−5 lb' when the weight differs, else '+1 rep' / '−2 reps', else 'same'; null with no last time.
 export function setChange(now, last, ex) {
   if (!last) return null;
-  const dw = Math.round((effectiveWeight(now, ex) - effectiveWeight(last, ex)) * 100) / 100;
+  // Bodyweight exercises: the added weight, so a change in bodyweight doesn't read as progress.
+  const lifted = (s) => (ex?.isBodyweight ? (s.weight ?? 0) : effectiveWeight(s, ex));
+  const dw = Math.round((lifted(now) - lifted(last)) * 100) / 100;
   if (dw) return signed(dw, 'lb');
   const dr = (now.reps ?? 0) - (last.reps ?? 0);
   if (dr) return signed(dr, Math.abs(dr) === 1 ? 'rep' : 'reps');

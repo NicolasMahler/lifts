@@ -59,4 +59,8 @@ test('set change: weight first, then reps', () => {
   assert.equal(setChange(set(5, 225), set(5, 225), ex), 'same');
   assert.equal(setChange(set(5, 225), null, ex), null);
   assert.equal(setChange(set(5, 227.5), set(5, 225), ex), '+2.5 lb');
+  // bodyweight exercises compare the added weight, so a change in bodyweight isn't progress
+  const pullup = { id: 'pullup', isBodyweight: true };
+  assert.equal(setChange(set(8, 25, { bodyweightAtTime: 182 }), set(8, 25, { bodyweightAtTime: 180 }), pullup), 'same');
+  assert.equal(setChange(set(8, 30, { bodyweightAtTime: 182 }), set(8, 25, { bodyweightAtTime: 180 }), pullup), '+5 lb');
 });
