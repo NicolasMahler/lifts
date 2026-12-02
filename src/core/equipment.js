@@ -13,7 +13,7 @@ export function normalizeExercise(ex) {
 }
 
 export const displayName = (ex) =>
-  (ex.attachment && ex.attachment !== 'None' ? `${ex.name} · ${ex.attachment}` : ex.name);
+  (ex.attachment && ex.attachment !== 'None' ? `${ex.name} - ${ex.attachment}` : ex.name);
 
 const key = (s) => (s ?? '').trim().toLowerCase();
 
