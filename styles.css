@@ -20,7 +20,7 @@ button, input, select { font: inherit; color: inherit; font-variant-numeric: tab
 .app { min-height: max(100dvh, var(--screen-h, 0px)); } /* --screen-h: iOS launch fix, see src/ui/viewport.js */
 .content { padding: env(safe-area-inset-top) 0 calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 16px); }
 .screen { padding: 0 20px; }
-.top { padding: 27px 0 12px; } /* +5px: iOS 27 fades the strip under the status bar */
+.top { padding: 32px 0 12px; } /* +5px: iOS 27 fades the strip under the status bar */
 .top h1 { margin: 2px 0 0; font-size: 34px; font-weight: 700; letter-spacing: -.035em; line-height: 1.05; }
 .eyebrow, .label-sm { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .14em; }
 .muted { color: var(--muted); font-size: 14px; }
