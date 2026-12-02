@@ -13,7 +13,7 @@ test('vocabularies match the spec', () => {
 });
 
 test('display name adds the attachment', () => {
-  assert.equal(displayName({ name: 'Triceps Pushdown', equipment: 'Cable', attachment: 'Rope' }), 'Triceps Pushdown · Rope');
+  assert.equal(displayName({ name: 'Triceps Pushdown', equipment: 'Cable', attachment: 'Rope' }), 'Triceps Pushdown - Rope');
 });
 
 test('display name leaves out None and missing attachments', () => {
