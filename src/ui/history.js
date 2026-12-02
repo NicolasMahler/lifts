@@ -1,10 +1,11 @@
 // History: completed sessions grouped by program, then cycle. Spec §13.
-import { html, useState, useEffect } from '../../vendor/preact-htm.js';
+import { html, useState, useEffect, useRef } from '../../vendor/preact-htm.js';
 import { useData } from '../data/store.js';
 import { sessionVolume } from '../core/calc.js';
 import { Header, fmt, ScreenSwap } from './components.js';
 import { displayName } from '../core/equipment.js';
 import { SessionEditor } from './workout.js';
+import { useEdgeSwipeBack } from './edgeBack.js';
 import { isDeloadCycle } from '../core/program.js';
 import { workoutLength, fmtLength } from '../core/session.js';
 import { monthGrid, dayKey, addMonths } from '../core/calendar.js';
@@ -17,9 +18,12 @@ export function HistoryScreen() {
   const { sessions } = useData();
   const [openId, setOpenId] = useState(null);
   const open = openId && sessions.some(s => s.id === openId);
+  // In a past workout, swipe from the left edge to come back here.
+  const backRef = useRef(null);
+  useEdgeSwipeBack(backRef, () => setOpenId(null), !!open);
   return html`<${ScreenSwap} k=${open ? `s:${openId}` : 'list'} depth=${open ? 1 : 0}>
     ${open
-      ? html`<${SessionEditor} sessionId=${openId} mode="edit" onBack=${() => setOpenId(null)} onFinish=${() => setOpenId(null)} />`
+      ? html`<div ref=${backRef}><${SessionEditor} sessionId=${openId} mode="edit" onBack=${() => setOpenId(null)} onFinish=${() => setOpenId(null)} /></div>`
       : html`<${HistoryList} onOpen=${setOpenId} />`}
   <//>`;
 }

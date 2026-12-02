@@ -52,3 +52,17 @@ export function rowRelease({ dx, dt, open, reveal, width }) {
   if (ax >= MIN_FLICK_PX && ax / Math.max(dt, 1) >= FLICK_SPEED) return dx < 0 ? 'open' : 'closed';
   return x < -reveal / 2 ? 'open' : 'closed';
 }
+
+// ---- Swipe from the left edge to go back (screens one level deep, e.g. a past workout) ----
+const EDGE_PX = 24;          // a back swipe must start this close to the left edge
+const BACK_FRACTION = 1 / 3; // or be let go past this much of the screen
+
+export const edgeStart = (x) => x <= EDGE_PX;
+
+// On lift: go back if dragged right past a third of the screen, or flicked right.
+export function edgeBackRelease({ dx, dt, width }) {
+  if (dx <= 0) return false;
+  const far = dx >= width * BACK_FRACTION;
+  const flick = dx >= MIN_FLICK_PX && dx / Math.max(dt, 1) >= FLICK_SPEED;
+  return far || flick;
+}

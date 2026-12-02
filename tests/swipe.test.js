@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { swipeStep, swipeAxis, holdPage, rowOffset, rowRelease, rowArmed } from '../src/ui/swipe.js';
+import { swipeStep, swipeAxis, holdPage, rowOffset, rowRelease, rowArmed, edgeStart, edgeBackRelease } from '../src/ui/swipe.js';
 
 const W = 375; // phone width
 
@@ -72,4 +72,26 @@ test('on release a set row deletes past 60% of its width, else opens or closes',
   assert.equal(rel(60, 400, true), 'closed');
   assert.equal(rowArmed(-202, ROW_W), true);
   assert.equal(rowArmed(-200, ROW_W), false);
+});
+
+// --- swipe from the left edge to go back ---
+
+test('edgeStart: only touches that begin at the very left edge', () => {
+  assert.equal(edgeStart(8), true);
+  assert.equal(edgeStart(24), true);
+  assert.equal(edgeStart(40), false);
+});
+
+test('edgeBackRelease: far enough → back; short → spring back', () => {
+  assert.equal(edgeBackRelease({ dx: 150, dt: 500, width: 390 }), true);   // past a third
+  assert.equal(edgeBackRelease({ dx: 100, dt: 500, width: 390 }), false);  // slow and short
+});
+
+test('edgeBackRelease: a quick flick right goes back', () => {
+  assert.equal(edgeBackRelease({ dx: 60, dt: 80, width: 390 }), true);
+  assert.equal(edgeBackRelease({ dx: 20, dt: 20, width: 390 }), false);    // tiny twitch
+});
+
+test('edgeBackRelease: dragging left never goes back', () => {
+  assert.equal(edgeBackRelease({ dx: -200, dt: 100, width: 390 }), false);
 });
