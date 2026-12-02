@@ -27,6 +27,8 @@ const UNDO_MS = 5000;         // how long Undo stays up after a set is deleted
 // all the way (past 60%) to delete it straight away. One open row at a time: touching anywhere
 // else closes it. Keyboard / screen reader: the Delete button is a real button; focusing it
 // slides the row open.
+const WEIGHT_STEP = 5; // lb per tap of −5 / +5
+
 function useRowSwipe(onDelete) {
   const [open, setOpen] = useState(false);
   const [drag, setDrag] = useState(null); // finger dx while swiping, else null
@@ -95,6 +97,11 @@ function useRowSwipe(onDelete) {
 function SetRow({ set, label, ghost, pr, rpeEnabled, onChange, onToggle, onDelete, enter, popPr, now, live }) {
   const sw = useRowSwipe(onDelete);
   const canTick = set.done || ((hasValue(set.reps) || ghost?.reps != null) && (hasValue(set.weight) || ghost?.weight != null));
+  // −5 / +5 on the Now set: from the typed weight, else the grey one (the first tap makes it yours).
+  const stepWeight = (d) => {
+    const from = hasValue(set.weight) ? set.weight : (ghost?.weight ?? 0);
+    onChange({ weight: Math.max(0, from + d) });
+  };
   // live workout: the next set to log is spotlighted (now); logged sets go quiet (done). Both stay editable.
   const cls = [rpeEnabled && 'rpe', now && 'now', live && set.done && 'done'].filter(Boolean).join(' ');
   // Mouse / trackpad can't swipe, so they get a plain "Delete set" link (.pointer-only);
@@ -104,7 +111,13 @@ function SetRow({ set, label, ghost, pr, rpeEnabled, onChange, onToggle, onDelet
     ${now && html`<span class="now-label">Now · ${set.isWarmup ? 'Warm-up' : `Set ${label}`}</span>`}
     <span class="label ${set.isWarmup ? 'w' : ''}">${label}</span>
     <${NumberInput} label="Reps" value=${set.reps} placeholder=${ghost?.reps} onChange=${v => onChange({ reps: v })} />
-    <div class="set-wrap ${pr ? 'is-pr' : ''}"><${NumberInput} label="Weight lb" step=${2.5} value=${set.weight} placeholder=${ghost?.weight} onChange=${v => onChange({ weight: v })} />
+    <div class="set-wrap ${pr ? 'is-pr' : ''}">${now
+      ? html`<div class="wt-step">
+          <button class="wt-btn minus" aria-label="Weight minus 5 lb" onClick=${() => stepWeight(-WEIGHT_STEP)}>−5</button>
+          <${NumberInput} label="Weight lb" value=${set.weight} placeholder=${ghost?.weight} onChange=${v => onChange({ weight: v })} />
+          <button class="wt-btn plus" aria-label="Weight plus 5 lb" onClick=${() => stepWeight(WEIGHT_STEP)}>+5</button>
+        </div>`
+      : html`<${NumberInput} label="Weight lb" value=${set.weight} placeholder=${ghost?.weight} onChange=${v => onChange({ weight: v })} />`}
       ${pr && html`<span class="pr-tag ${popPr ? 'pop' : ''}">PR</span>`}</div>
     ${rpeEnabled && html`<${NumberInput} label="RPE" step=${0.5} value=${set.rpe} placeholder="RPE" onChange=${v => onChange({ rpe: v })} />`}
     <button class="chk ${set.done ? 'on' : ''}" disabled=${!canTick} onClick=${onToggle} aria-label=${set.done ? 'Untick set' : 'Log set'}>✓</button>
