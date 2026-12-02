@@ -27,6 +27,8 @@ const UNDO_MS = 5000;         // how long Undo stays up after a set is deleted
 // all the way (past 60%) to delete it straight away. One open row at a time: touching anywhere
 // else closes it. Keyboard / screen reader: the Delete button is a real button; focusing it
 // slides the row open.
+const TAP_SLACK_PX = 16; // movement allowed in a tap that starts on a number box
+
 function useRowSwipe(onDelete) {
   const [open, setOpen] = useState(false);
   const [drag, setDrag] = useState(null); // finger dx while swiping, else null
@@ -55,12 +57,15 @@ function useRowSwipe(onDelete) {
     // Moving the caret in a field you're typing in never swipes; neither does pressing Delete.
     if (e.target === document.activeElement && e.target.matches('input') || e.target.closest('.set-del')) return;
     const t = e.touches[0];
-    touch.current = { x: t.clientX, y: t.clientY, t: e.timeStamp, axis: null, width: width() };
+    // A tap on a number box that drifts a little is still a tap: it needs more movement to swipe.
+    const slack = e.target.matches('input') ? TAP_SLACK_PX : 0;
+    touch.current = { x: t.clientX, y: t.clientY, t: e.timeStamp, axis: null, width: width(), slack };
   };
   const onTouchMove = (e) => {
     const s = touch.current;
     if (!s || e.touches.length > 1) return;
     const dx = e.touches[0].clientX - s.x, dy = e.touches[0].clientY - s.y;
+    if (!s.axis && Math.max(Math.abs(dx), Math.abs(dy)) < s.slack) return;
     if (!s.axis) s.axis = swipeAxis(dx, dy);
     if (e.cancelable && holdPage(dx, dy, s.axis)) e.preventDefault();
     if (s.axis === 'x') setDrag(dx);

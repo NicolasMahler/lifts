@@ -168,9 +168,16 @@ export function NumberInput({ value, placeholder, onChange, label, class: cls = 
   // elsewhere, e.g. ✓ filled in the grey value) show the value.
   const parsed = parseNumberText(text);
   const shown = parsed === (value ?? null) ? text : (value == null ? '' : String(value));
+  // Tapping in selects the whole number, so typing replaces it (where iOS puts the caret on a
+  // tap depends on which half of a digit you hit). A second tap places the caret as usual.
+  const justFocused = useRef(false);
+  const selectAll = (el) => { if (document.activeElement === el) el.setSelectionRange(0, el.value.length); };
   return html`<input class="num ${cls}" type="text" inputmode="decimal" autocomplete="off" spellcheck="false"
     aria-label=${label} placeholder=${placeholder ?? ''}
     value=${shown}
+    onFocus=${e => { const el = e.currentTarget; justFocused.current = true; setTimeout(() => selectAll(el), 0); }}
+    onMouseUp=${e => { if (justFocused.current) { e.preventDefault(); selectAll(e.currentTarget); } justFocused.current = false; }}
+    onBlur=${() => { justFocused.current = false; }}
     onInput=${e => {
       const t = e.currentTarget.value;
       const v = parseNumberText(t);
