@@ -16,3 +16,7 @@ test('service worker precaches every app file, so offline never hits a missing m
 test('service worker install bypasses the HTTP cache', () => {
   assert.match(sw, /cache:\s*'reload'/);
 });
+
+test("activate only deletes Workout's own old caches, never other apps' on the same origin", () => {
+  assert.match(sw, /k\.startsWith\('st-'\)\s*&&\s*k !== CACHE/);
+});
