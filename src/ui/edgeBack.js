@@ -13,16 +13,25 @@ export function useEdgeSwipeBack(ref, onBack, enabled = true) {
   backRef.current = onBack;
   useEffect(() => {
     if (!enabled) return;
-    let s = null;
+    // Only in the home-screen app: in a Safari tab, Safari's own edge swipe would also fire.
+    const standalone = window.navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+    if (!standalone) return;
+    let s = null, timer = 0, settle = 0;
     const place = (x, ms = 0) => {
       const el = ref.current;
       if (!el) return;
       el.style.transition = ms ? `transform ${ms}ms var(--ease-out), opacity ${ms}ms linear` : 'none';
       el.style.transform = x ? `translateX(${x}px)` : '';
       el.style.opacity = x ? String(1 - Math.min(0.4, x / window.innerWidth / 2)) : '';
+      clearTimeout(settle);
+      if (ms) settle = setTimeout(() => { if (ref.current) ref.current.style.transition = ''; }, ms);
     };
     const start = (e) => {
-      if (e.touches.length !== 1 || !edgeStart(e.touches[0].clientX)) { s = null; return; }
+      // A second finger, or a touch elsewhere, cancels a swipe in progress: put the screen back.
+      if (s) { s = null; place(0, SETTLE_MS); }
+      if (e.touches.length !== 1 || !edgeStart(e.touches[0].clientX)) return;
+      // Not while a sheet or dropdown is open over the screen.
+      if (document.querySelector('.sheet-wrap, .dd-card')) return;
       const t = e.touches[0];
       s = { x: t.clientX, y: t.clientY, t: e.timeStamp, axis: null };
     };
@@ -42,7 +51,7 @@ export function useEdgeSwipeBack(ref, onBack, enabled = true) {
       const dx = (e.changedTouches[0]?.clientX ?? t.x) - t.x;
       if (e.type !== 'touchcancel' && edgeBackRelease({ dx, dt: e.timeStamp - t.t, width: window.innerWidth })) {
         place(window.innerWidth, SETTLE_MS);
-        setTimeout(() => backRef.current(), SETTLE_MS);
+        timer = setTimeout(() => backRef.current(), SETTLE_MS);
       } else place(0, SETTLE_MS);
     };
     document.addEventListener('touchstart', start, { passive: true });
@@ -50,6 +59,7 @@ export function useEdgeSwipeBack(ref, onBack, enabled = true) {
     document.addEventListener('touchend', end);
     document.addEventListener('touchcancel', end);
     return () => {
+      clearTimeout(timer); clearTimeout(settle);
       document.removeEventListener('touchstart', start);
       document.removeEventListener('touchmove', move);
       document.removeEventListener('touchend', end);
