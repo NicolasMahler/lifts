@@ -1,6 +1,7 @@
 // Shared UI building blocks.
 import { html, useState, useRef, useLayoutEffect, useEffect } from '../../vendor/preact-htm.js';
 import { dropdownPlacement } from './placement.js';
+import { parseNumberText } from './numtext.js';
 
 // Custom dropdown: tapping the field opens a card just below it (or above, near the
 // bottom of the screen). options: strings or { value, label }.
@@ -158,11 +159,25 @@ export function Button({ kind = 'primary', disabled, onClick, children, class: c
 }
 
 // Value is a number or null. Empty input → null. Placeholder shows grey "ghost" values.
-export function NumberInput({ value, placeholder, step = 1, onChange, label, class: cls = '' }) {
-  return html`<input class="num ${cls}" type="number" inputmode="decimal" step=${step} min="0"
+// A text box with the decimal keypad (not type="number"): it keeps exactly what you type —
+// "185." stays "185." while you finish "185.5" — and only reports the number. A number box would
+// read "185." as 185 or empty, the re-render would wipe the "." and jump the cursor to the start.
+export function NumberInput({ value, placeholder, onChange, label, class: cls = '' }) {
+  const [text, setText] = useState(value == null ? '' : String(value));
+  // Show what was typed while it still means the stored value; otherwise (the value was changed
+  // elsewhere, e.g. ✓ filled in the grey value) show the value.
+  const parsed = parseNumberText(text);
+  const shown = parsed === (value ?? null) ? text : (value == null ? '' : String(value));
+  return html`<input class="num ${cls}" type="text" inputmode="decimal" autocomplete="off" spellcheck="false"
     aria-label=${label} placeholder=${placeholder ?? ''}
-    value=${value ?? ''}
-    onInput=${e => { const v = e.currentTarget.value; onChange(v === '' ? null : Number(v)); }} />`;
+    value=${shown}
+    onInput=${e => {
+      const t = e.currentTarget.value;
+      const v = parseNumberText(t);
+      if (Number.isNaN(v)) { e.currentTarget.value = shown; return; } // not a number: undo the keystroke
+      setText(t);
+      if (v !== (value ?? null)) onChange(v);
+    }} />`;
 }
 
 export function Stepper({ value, min, max, onChange, label }) {
