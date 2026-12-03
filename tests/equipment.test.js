@@ -108,3 +108,15 @@ test('displayName: an archived twin still counts (old workouts in History stay c
 test('displayName: without the list, the plain name (as before)', () => {
   assert.equal(displayName(lr('b', 'Machine')), 'Lateral Raise');
 });
+
+test('displayName: two cable versions, one without an attachment, says Cable', () => {
+  const all = [{ id: 'a', name: 'Face Pull', equipment: 'Cable', attachment: 'Rope' }, { id: 'b', name: 'Face Pull', equipment: 'Cable', attachment: 'None' }];
+  assert.equal(displayName(all[0], all), 'Face Pull - Rope');
+  assert.equal(displayName(all[1], all), 'Face Pull - Cable');
+});
+
+test('displayName: a leftover attachment on a non-cable record is ignored', () => {
+  const all = [{ id: 'a', name: 'Lateral Raise', equipment: 'Dumbbell', attachment: 'Rope' }, lr('b', 'Machine')];
+  assert.equal(displayName(all[0], all), 'Lateral Raise - Dumbbell');
+  assert.equal(displayName(all[0]), 'Lateral Raise');
+});

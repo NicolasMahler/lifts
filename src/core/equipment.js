@@ -15,18 +15,32 @@ export function normalizeExercise(ex) {
 const key = (s) => (s ?? '').trim().toLowerCase();
 
 // The name to show. A cable attachment is added ("Cable Crunch - Rope"). When `all` (the exercise
-// list, or an id map) is given and another exercise shares the name with different equipment,
-// the equipment is added ("Lateral Raise - Machine" vs "Lateral Raise - Dumbbell"); unique names
-// stay plain. Archived exercises count, so old workouts in History stay unambiguous.
+// list, or an id map) is given and another exercise shares the name as a different version
+// (equipment / attachment), the version is added ("Lateral Raise - Machine" vs "Lateral Raise -
+// Dumbbell"; a cable one without an attachment says "Cable"); unique names stay plain. Archived
+// exercises count, so old workouts in History stay unambiguous.
 export function displayName(ex, all) {
-  if (ex.attachment && ex.attachment !== 'None') return `${ex.name} - ${ex.attachment}`;
-  if (all) {
-    const list = Array.isArray(all) ? all : Object.values(all);
-    const equipment = normalizeExercise(ex).equipment;
-    const shared = list.some(o => o.id !== ex.id && key(o.name) === key(ex.name) && normalizeExercise(o).equipment !== equipment);
-    if (shared) return `${ex.name} - ${equipment}`;
+  const n = normalizeExercise(ex);
+  const attached = n.attachment && n.attachment !== 'None';
+  if (attached) return `${n.name} - ${n.attachment}`;
+  if (all && (sharedNames(all).get(key(n.name))?.size ?? 0) > 1) return `${n.name} - ${n.equipment}`;
+  return n.name;
+}
+
+// name key → set of versions ("Machine|", "Cable|Rope"), built once per exercise list / id map.
+const sharedCache = new WeakMap();
+function sharedNames(all) {
+  let m = sharedCache.get(all);
+  if (m) return m;
+  m = new Map();
+  for (const o of Array.isArray(all) ? all : Object.values(all)) {
+    const n = normalizeExercise(o);
+    const k = key(n.name);
+    if (!m.has(k)) m.set(k, new Set());
+    m.get(k).add(`${n.equipment}|${n.attachment ?? ''}`);
   }
-  return ex.name;
+  sharedCache.set(all, m);
+  return m;
 }
 
 export function isDuplicate(candidate, exercises) {
