@@ -100,6 +100,8 @@ function useRowSwipe(onDelete) {
 
 function SetRow({ set, label, ghost, pr, rpeEnabled, onChange, onToggle, onDelete, enter, popPr, now, live }) {
   const sw = useRowSwipe(onDelete);
+  // Boxes with nothing from history show a grey 0 so they're easy to see; that 0 is only a hint —
+  // it isn't a ghost value, so ✓ stays off until something is typed (no accidental 0 × 0 sets).
   const canTick = set.done || ((hasValue(set.reps) || ghost?.reps != null) && (hasValue(set.weight) || ghost?.weight != null));
   // −5 / +5 on the Now set: from the typed weight, else the grey one (the first tap makes it yours).
   const stepWeight = (d) => {
@@ -114,14 +116,14 @@ function SetRow({ set, label, ghost, pr, rpeEnabled, onChange, onToggle, onDelet
     <div class="set ${cls}" style=${sw.style}>
     ${now && html`<span class="now-label">Now · ${set.isWarmup ? 'Warm-up' : `Set ${label}`}</span>`}
     <span class="label ${set.isWarmup ? 'w' : ''}">${label}</span>
-    <${NumberInput} label="Reps" value=${set.reps} placeholder=${ghost?.reps} onChange=${v => onChange({ reps: v })} />
+    <${NumberInput} label="Reps" value=${set.reps} placeholder=${ghost?.reps ?? 0} onChange=${v => onChange({ reps: v })} />
     <div class="set-wrap ${pr ? 'is-pr' : ''}">${now
       ? html`<div class="wt-step">
           <button class="wt-btn minus" aria-label="Weight minus 5 lb" onClick=${() => stepWeight(-WEIGHT_STEP)}>−5</button>
-          <${NumberInput} label="Weight lb" value=${set.weight} placeholder=${ghost?.weight} onChange=${v => onChange({ weight: v })} />
+          <${NumberInput} label="Weight lb" value=${set.weight} placeholder=${ghost?.weight ?? 0} onChange=${v => onChange({ weight: v })} />
           <button class="wt-btn plus" aria-label="Weight plus 5 lb" onClick=${() => stepWeight(WEIGHT_STEP)}>+5</button>
         </div>`
-      : html`<${NumberInput} label="Weight lb" value=${set.weight} placeholder=${ghost?.weight} onChange=${v => onChange({ weight: v })} />`}
+      : html`<${NumberInput} label="Weight lb" value=${set.weight} placeholder=${ghost?.weight ?? 0} onChange=${v => onChange({ weight: v })} />`}
       ${pr && html`<span class="pr-tag ${popPr ? 'pop' : ''}">PR</span>`}</div>
     ${rpeEnabled && html`<${NumberInput} label="RPE" step=${0.5} value=${set.rpe} placeholder="RPE" onChange=${v => onChange({ rpe: v })} />`}
     <button class="chk ${set.done ? 'on' : ''}" disabled=${!canTick} onClick=${onToggle} aria-label=${set.done ? 'Untick set' : 'Log set'}>✓</button>
