@@ -153,13 +153,32 @@ export function Segs({ options, value, onChange }) {
   </div>`;
 }
 
-// An exercise's name with its version ("- Machine", "- Rope") shown quieter than the name.
+// An exercise's name with its version ("- Machine", "- Rope") shown quieter than the name. When the
+// version doesn't fit after the name and wraps onto its own line, the dash is dropped ("Machine"
+// under the name). Decided with the dash in place and re-checked only when the width changes, so
+// dropping it can't make it fit again and flip back and forth.
 // For aria-labels and plain-text places use displayName() instead.
 export function ExName({ ex, all }) {
-  if (!ex) return 'Unknown exercise';
-  const { name, version } = nameParts(ex, all);
-  // The space sits outside the span so a long name wraps before "- Machine", never inside it.
-  return version ? html`${name} <span class="ex-version">- ${version}</span>` : name;
+  const { name, version } = ex ? nameParts(ex, all) : { name: 'Unknown exercise', version: null };
+  const nameRef = useRef(null), verRef = useRef(null);
+  const [wrapped, setWrapped] = useState(null); // null = measuring (dash shown)
+  useEffect(() => { setWrapped(null); }, [name, version]);
+  useLayoutEffect(() => {
+    if (wrapped !== null || !verRef.current || !nameRef.current) return;
+    const n = nameRef.current.getClientRects(), v = verRef.current.getClientRects();
+    if (!n.length || !v.length) return;
+    setWrapped(v[0].top >= n[n.length - 1].bottom - 2); // starts below the name's last line
+  });
+  useEffect(() => {
+    const box = nameRef.current?.parentElement;
+    if (!box || !version || typeof ResizeObserver === 'undefined') return;
+    let w = box.clientWidth;
+    const ro = new ResizeObserver(() => { if (box.clientWidth !== w) { w = box.clientWidth; setWrapped(null); } });
+    ro.observe(box);
+    return () => ro.disconnect();
+  }, [version]);
+  if (!version) return name;
+  return html`<span ref=${nameRef}>${name}</span> <span class="ex-version" ref=${verRef}>${wrapped ? '' : '- '}${version}</span>`;
 }
 
 export const Card = ({ children, class: cls = '' }) => html`<div class="card ${cls}">${children}</div>`;
