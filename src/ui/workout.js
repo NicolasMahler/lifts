@@ -328,11 +328,18 @@ export function SessionEditor({ sessionId, mode, onFinish, onBack }) {
 
   const nameOf = (id) => (exercisesById[id] ? displayName(exercisesById[id]) : 'this exercise');
   const replacing = picker?.replace != null ? session.entries[picker.replace] : null;
+  // Replace asks before the picker opens (so cancelling has no side effects): sets that are ticked
+  // or have numbers typed in go with the old exercise, the same rule Finish uses to keep a set.
+  const askReplace = (i) => {
+    const e = session.entries[i];
+    const kept = e.sets.filter(x => x.done || hasValue(x.reps) || hasValue(x.weight)).length;
+    if (kept && !confirm(`Replace ${nameOf(e.exerciseId)}? Its ${kept} ${kept === 1 ? 'set' : 'sets'} with numbers will be removed.`)) return;
+    setPicker({ replace: i });
+  };
   const pick = (ex) => {
     if (replacing) {
       // Replace: the new exercise takes the old one's place, with the same number of empty sets.
-      const logged = replacing.sets.filter(x => x.done).length;
-      if (logged && !confirm(`Replace ${nameOf(replacing.exerciseId)} with ${displayName(ex)}? Its ${logged} logged ${logged === 1 ? 'set' : 'sets'} will be removed.`)) return;
+      setUndo(null); // a pending "set deleted · Undo" belonged to the old exercise
       setEnteredId(ex.id);
       setEntries(session.entries.map((e, k) => (k === picker.replace ? replaceEntry(e, ex.id) : e)));
     } else {
@@ -355,7 +362,7 @@ export function SessionEditor({ sessionId, mode, onFinish, onBack }) {
     ${session.entries.map((entry, i) => html`<${ExerciseCard} key=${entry.exerciseId} entry=${entry} index=${i} session=${session} ctx=${ctx} enter=${entry.exerciseId === enteredId} nowSet=${now?.entry === i ? now.set : -1}
       onEntry=${ne => setEntries(session.entries.map((e, k) => (k === i ? ne : e)))}
       onRemove=${() => confirm(`Remove ${nameOf(entry.exerciseId)} from this workout?`) && setEntries(session.entries.filter((_, k) => k !== i))}
-      onReplace=${() => setPicker({ replace: i })} />`)}
+      onReplace=${() => askReplace(i)} />`)}
     <${Button} kind="ghost" class="block" onClick=${() => setPicker('add')}>+ Exercise<//>
     ${mode === 'live'
       ? html`<${Button} class="block" onClick=${finish}>Finish workout<//>`
