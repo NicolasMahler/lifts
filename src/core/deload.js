@@ -1,7 +1,7 @@
 // Deload targets for the final cycle. Spec §12.
 import { roundTo, isWorking } from './calc.js';
 import { lastTime } from './history.js';
-import { programDay } from './program.js';
+import { programDay } from './programDay.js';
 
 export function deloadTargets(program, sessions, dayId, settings) {
   const day = programDay(program, program.cycleCount, dayId); // the deload cycle, with its replacements

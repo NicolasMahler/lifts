@@ -211,12 +211,41 @@ test('replaceExercise program: every day for the rest of the program', () => {
   }
 });
 
-test('replaceExercise: a day that already has the new exercise is left alone (no duplicates)', () => {
+test('replaceExercise: a day that already has the new exercise drops the old one (no duplicates)', () => {
   const p0 = createProgram({ id: 't3', name: 'X', cycleCount: 4, days: [exDay('A', [['bench'], ['db-bench']])] }, NOW);
   for (const scope of ['cycle', 'program']) {
     const p = replaceExercise(p0, { from: 'bench', to: 'db-bench', scope, cycle: 1 });
-    assert.deepEqual(exIds(programDay(p, 1, 'A')), ['bench', 'db-bench']);
+    assert.deepEqual(exIds(programDay(p, 1, 'A')), ['db-bench']);
   }
+});
+
+test('replaceExercise cycle: repeated replaces end on the last pick; replacing back undoes it', () => {
+  let p = replaceExercise(twoUpper(), { from: 'bench', to: 'db-bench', scope: 'cycle', cycle: 1 });
+  p = replaceExercise(p, { from: 'db-bench', to: 'cable-fly', scope: 'cycle', cycle: 1 });
+  assert.deepEqual(exIds(programDay(p, 1, 'U2')), ['incline', 'cable-fly']);
+  p = replaceExercise(p, { from: 'cable-fly', to: 'bench', scope: 'cycle', cycle: 1 });
+  assert.deepEqual(exIds(programDay(p, 1, 'U2')), ['incline', 'bench']);
+  p = replaceExercise(p, { from: 'bench', to: 'db-bench', scope: 'cycle', cycle: 1 });
+  assert.deepEqual(exIds(programDay(p, 1, 'U2')), ['incline', 'db-bench']);
+});
+
+test('replaceExercise program: earlier cycle swaps do not override the new days', () => {
+  let p = replaceExercise(twoUpper(), { from: 'bench', to: 'db-bench', scope: 'cycle', cycle: 1 });
+  p = replaceExercise(p, { from: 'row', to: 'bench', scope: 'program', cycle: 1 });
+  // U1 was [bench, row]; it already has bench, so row is dropped rather than doubled, and the
+  // old cycle swap of bench no longer hides the bench just picked
+  assert.deepEqual(exIds(programDay(p, 1, 'U1')), ['bench']);
+  // a swap into the replaced exercise now points at the new one
+  let q = replaceExercise(twoUpper(), { from: 'bench', to: 'db-bench', scope: 'cycle', cycle: 1 });
+  q = replaceExercise(q, { from: 'db-bench', to: 'cable-fly', scope: 'program', cycle: 1 });
+  assert.deepEqual(exIds(programDay(q, 1, 'U2')), ['incline', 'cable-fly']);
+});
+
+test('usesExercise: looks at the days as they are this cycle', () => {
+  const p = replaceExercise(twoUpper(), { from: 'bench', to: 'db-bench', scope: 'cycle', cycle: 1 });
+  assert.equal(usesExercise(p, 'db-bench', 1), true);
+  assert.equal(usesExercise(p, 'db-bench', 2), false);
+  assert.equal(usesExercise(p, 'bench', 2), true);
 });
 
 test('programDay: programs saved before replacements existed work as before', () => {
@@ -227,6 +256,6 @@ test('programDay: programs saved before replacements existed work as before', ()
 });
 
 test('usesExercise: whether any program day has it', () => {
-  assert.equal(usesExercise(twoUpper(), 'bench'), true);
-  assert.equal(usesExercise(twoUpper(), 'squat'), false);
+  assert.equal(usesExercise(twoUpper(), 'bench', 1), true);
+  assert.equal(usesExercise(twoUpper(), 'squat', 1), false);
 });

@@ -23,10 +23,6 @@ const REVEAL = DEL_W + GAP;   // how far an open row sits left
 const REMOVE_MS = 150;        // a deleted row slides out this long before it goes
 const UNDO_MS = 5000;         // how long Undo stays up after a set is deleted
 
-// Swipe a set row left to show Delete behind it (live workouts and past sessions alike); swipe
-// all the way (past 60%) to delete it straight away. One open row at a time: touching anywhere
-// else closes it. Keyboard / screen reader: the Delete button is a real button; focusing it
-// slides the row open.
 // How far a Replace reaches (asked after picking, in a live workout). Templates are never changed.
 const REPLACE_SCOPES = [
   { scope: 'day', label: 'This workout only', sub: 'Just today' },
@@ -35,6 +31,11 @@ const REPLACE_SCOPES = [
 ];
 const WEIGHT_STEP = 5; // lb per tap of −5 / +5
 const TAP_SLACK_PX = 16; // movement allowed in a tap that starts on a number box
+
+// Swipe a set row left to show Delete behind it (live workouts and past sessions alike); swipe
+// all the way (past 60%) to delete it straight away. One open row at a time: touching anywhere
+// else closes it. Keyboard / screen reader: the Delete button is a real button; focusing it
+// slides the row open.
 
 function useRowSwipe(onDelete) {
   const [open, setOpen] = useState(false);
@@ -354,12 +355,13 @@ export function SessionEditor({ sessionId, mode, onFinish, onBack }) {
     const { i, from, ex } = scopeAsk;
     setScopeAsk(null);
     replaceHere(i, ex);
-    if (scope !== 'day') await actions.saveProgram(replaceExercise(program, { from, to: ex.id, scope, cycle: session.cycle }));
+    // A failed save shows the app's save-error banner; today's workout is already changed.
+    if (scope !== 'day') await actions.saveProgram(replaceExercise(program, { from, to: ex.id, scope, cycle: session.cycle })).catch(() => {});
   };
   const pick = (ex) => {
     if (replacing) {
       const from = replacing.exerciseId;
-      if (mode === 'live' && program && usesExercise(program, from)) setScopeAsk({ i: picker.replace, from, ex });
+      if (mode === 'live' && program && usesExercise(program, from, session.cycle)) setScopeAsk({ i: picker.replace, from, ex });
       else replaceHere(picker.replace, ex);
     } else {
       setEnteredId(ex.id);

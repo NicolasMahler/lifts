@@ -6,7 +6,7 @@ const FILES = [
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
   'vendor/preact-htm.js', 'vendor/chart.umd.js',
   'src/app.js',
-  'src/core/ids.js', 'src/core/calc.js', 'src/core/seed.js', 'src/core/warmup.js', 'src/core/program.js',
+  'src/core/ids.js', 'src/core/calc.js', 'src/core/seed.js', 'src/core/warmup.js', 'src/core/program.js', 'src/core/programDay.js',
   'src/core/history.js', 'src/core/deload.js', 'src/core/stats.js', 'src/core/backup.js', 'src/core/session.js',
   'src/core/equipment.js', 'src/core/themes.js', 'src/core/calendar.js', 'src/core/plates.js', 'src/core/summary.js',
   'src/data/db.js', 'src/data/store.js',
