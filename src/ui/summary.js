@@ -35,7 +35,7 @@ export function WorkoutSummary({ sessionId, onDone }) {
 
   const program = programs.find(p => p.id === session.programId);
   const dayName = program?.days.find(d => d.id === session.dayId)?.name ?? 'Workout';
-  const name = (id) => (exercisesById[id] ? displayName(exercisesById[id]) : 'Unknown');
+  const name = (id) => (exercisesById[id] ? displayName(exercisesById[id], exercisesById) : 'Unknown');
   const n = sum.records.length;
 
   return html`<div class="screen summary">

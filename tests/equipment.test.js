@@ -78,3 +78,33 @@ test('copy has a new id and the same details', () => {
   for (const k of ['name', 'primaryMuscle', 'secondaryMuscles', 'equipment', 'attachment', 'isBodyweight']) assert.deepEqual(c[k], rope[k], k);
   assert.equal(c.archived, false);
 });
+
+// --- names that are shared by more than one exercise get the equipment ---
+const lr = (id, equipment, extra = {}) => ({ id, name: 'Lateral Raise', equipment, ...extra });
+
+test('displayName: two exercises with the same name show their equipment', () => {
+  const all = [lr('a', 'Dumbbell'), lr('b', 'Machine'), { id: 'c', name: 'Bench Press', equipment: 'Barbell' }];
+  assert.equal(displayName(all[0], all), 'Lateral Raise - Dumbbell');
+  assert.equal(displayName(all[1], all), 'Lateral Raise - Machine');
+  assert.equal(displayName(all[2], all), 'Bench Press'); // unique name: unchanged
+});
+
+test('displayName: works with an id map too, and ignores case and spaces', () => {
+  const byId = { a: lr('a', 'Dumbbell'), b: { id: 'b', name: ' lateral raise ', equipment: 'Machine' } };
+  assert.equal(displayName(byId.a, byId), 'Lateral Raise - Dumbbell');
+});
+
+test('displayName: a cable attachment still wins; a cable without one says Cable', () => {
+  const all = [lr('a', 'Dumbbell'), lr('b', 'Cable', { attachment: 'Single handle' }), lr('c', 'Cable', { attachment: 'None' })];
+  assert.equal(displayName(all[1], all), 'Lateral Raise - Single handle');
+  assert.equal(displayName(all[2], all), 'Lateral Raise - Cable');
+});
+
+test('displayName: an archived twin still counts (old workouts in History stay clear)', () => {
+  const all = [lr('a', 'Dumbbell', { archived: true }), lr('b', 'Machine')];
+  assert.equal(displayName(all[1], all), 'Lateral Raise - Machine');
+});
+
+test('displayName: without the list, the plain name (as before)', () => {
+  assert.equal(displayName(lr('b', 'Machine')), 'Lateral Raise');
+});

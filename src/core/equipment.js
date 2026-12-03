@@ -12,10 +12,22 @@ export function normalizeExercise(ex) {
   return { ...ex, equipment, attachment, isBodyweight: equipment === 'Bodyweight' };
 }
 
-export const displayName = (ex) =>
-  (ex.attachment && ex.attachment !== 'None' ? `${ex.name} - ${ex.attachment}` : ex.name);
-
 const key = (s) => (s ?? '').trim().toLowerCase();
+
+// The name to show. A cable attachment is added ("Cable Crunch - Rope"). When `all` (the exercise
+// list, or an id map) is given and another exercise shares the name with different equipment,
+// the equipment is added ("Lateral Raise - Machine" vs "Lateral Raise - Dumbbell"); unique names
+// stay plain. Archived exercises count, so old workouts in History stay unambiguous.
+export function displayName(ex, all) {
+  if (ex.attachment && ex.attachment !== 'None') return `${ex.name} - ${ex.attachment}`;
+  if (all) {
+    const list = Array.isArray(all) ? all : Object.values(all);
+    const equipment = normalizeExercise(ex).equipment;
+    const shared = list.some(o => o.id !== ex.id && key(o.name) === key(ex.name) && normalizeExercise(o).equipment !== equipment);
+    if (shared) return `${ex.name} - ${equipment}`;
+  }
+  return ex.name;
+}
 
 export function isDuplicate(candidate, exercises) {
   const c = normalizeExercise(candidate);

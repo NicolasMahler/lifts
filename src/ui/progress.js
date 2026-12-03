@@ -92,7 +92,7 @@ function ExerciseView() {
   const bestE1rm = Math.max(...series.filter(p => !p.isDeload && p.e1rm != null).map(p => p.e1rm), 0);
 
   return html`<div class="card">
-    <${Dropdown} label="Exercise" value=${exId} options=${withHistory.map(e => ({ value: e.id, label: displayName(e) }))} onChange=${setId} />
+    <${Dropdown} label="Exercise" value=${exId} options=${withHistory.map(e => ({ value: e.id, label: displayName(e, exercises) }))} onChange=${setId} />
     ${latest && html`<div class="muted" style="margin-top:8px">Est. 1RM · <b style="color:var(--text)">${fmt(latest.e1rm)} lb</b>
       ${latest.e1rm === bestE1rm && series.filter(p => !p.isDeload && p.e1rm != null).length > 1 ? html`<span class="pill pr">Best</span>` : ''}</div>`}
     ${!available.includes('Est. 1RM') && html`<div class="muted" style="margin-top:8px">Est. 1RM needs sets of 12 reps or fewer, so it isn't shown for this exercise.</div>`}

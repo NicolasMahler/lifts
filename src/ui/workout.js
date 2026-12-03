@@ -239,12 +239,12 @@ function ExerciseCard({ entry, index, session, ctx, onEntry, onRemove, onReplace
   });
 
   return html`<div class="card ${enter ? 'enter' : ''} ${current ? 'current' : ''}">
-    <div class="ex-head"><h3>${ex ? displayName(ex) : 'Unknown exercise'}</h3>
+    <div class="ex-head"><h3>${ex ? displayName(ex, exercisesById) : 'Unknown exercise'}</h3>
       <span class="label-sm">${current && html`<span class="acc">In progress</span> · `}${ex?.primaryMuscle ?? ''}</span></div>
     <div class="note-field ${showNote ? '' : 'collapsed'}" aria-hidden=${showNote ? null : 'true'}><span class="label-sm">Note</span>
       <div class="note-line">
         <input class="note" type="text" maxlength="200" enterkeyhint="done" ref=${noteRef} tabindex=${showNote ? null : '-1'}
-          aria-label=${`Note for ${ex ? displayName(ex) : 'this exercise'}`}
+          aria-label=${`Note for ${ex ? displayName(ex, exercisesById) : 'this exercise'}`}
           value=${entry.note ?? ''} placeholder=${ghost ?? 'Seat height, grip, how it felt…'}
           onInput=${e => setNote(e.currentTarget.value)} onKeyDown=${e => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
         ${showNote && html`<button class="note-x" aria-label="Remove note" onClick=${removeNote}>×</button>`}
@@ -326,7 +326,7 @@ export function SessionEditor({ sessionId, mode, onFinish, onBack }) {
     onBack();
   };
 
-  const nameOf = (id) => (exercisesById[id] ? displayName(exercisesById[id]) : 'this exercise');
+  const nameOf = (id) => (exercisesById[id] ? displayName(exercisesById[id], exercisesById) : 'this exercise');
   const replacing = picker?.replace != null ? session.entries[picker.replace] : null;
   // Replace asks before the picker opens (so cancelling has no side effects): sets that are ticked
   // or have numbers typed in go with the old exercise, the same rule Finish uses to keep a set.
@@ -370,7 +370,7 @@ export function SessionEditor({ sessionId, mode, onFinish, onBack }) {
     <${ExercisePicker} open=${!!picker} onClose=${() => setPicker(null)} exclude=${session.entries.map(e => e.exerciseId)}
       title=${replacing ? `Replace ${nameOf(replacing.exerciseId)}` : 'Add exercise'} onPick=${pick} />
     ${mode === 'live' && html`<${PlatesSheet} open=${platesOpen} onClose=${() => setPlatesOpen(false)}
-      start=${plateStart} name=${barbellNow ? displayName(nowEx) : null} />`}
+      start=${plateStart} name=${barbellNow ? displayName(nowEx, exercisesById) : null} />`}
     ${restored && html`<div class="undo-bar" role="status" key=${undo.id}>
       <span>${undo.name} deleted</span><button class="btn link" onClick=${restore}>Undo</button>
     </div>`}

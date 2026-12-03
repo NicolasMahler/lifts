@@ -64,7 +64,7 @@ export function exercisesWithData(sessions, exercises) {
   for (const s of completed(sessions)) {
     for (const e of s.entries) if (e.sets.some(isWorking)) logged.add(e.exerciseId);
   }
-  return exercises.filter(e => logged.has(e.id)).sort((a, b) => displayName(a).localeCompare(displayName(b)));
+  return exercises.filter(e => logged.has(e.id)).sort((a, b) => displayName(a, exercises).localeCompare(displayName(b, exercises)));
 }
 
 export function musclesWithData(sessions, exercisesById) {

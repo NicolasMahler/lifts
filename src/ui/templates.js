@@ -46,7 +46,7 @@ function DayEditor({ day, index, onChange, onMove, onDelete, onAddExercise, exer
           <div class="ex-drag-list ${dl.listCls}" ref=${dl.listRef}>
           ${day.exercises.map((x, i) => {
             const r = dl.row(i);
-            const name = exercisesById[x.exerciseId] ? displayName(exercisesById[x.exerciseId]) : 'Unknown exercise';
+            const name = exercisesById[x.exerciseId] ? displayName(exercisesById[x.exerciseId], exercisesById) : 'Unknown exercise';
             return html`<div class="list-row ex-drag-row ${r.cls}" key=${exIds[i]} data-id=${exIds[i]} style=${r.style}>
             <div class="grow">${name}
               <div class="muted">${x.defaultSets} sets to start</div></div>

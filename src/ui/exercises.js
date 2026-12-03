@@ -6,7 +6,7 @@ import { uid } from '../core/ids.js';
 import { EQUIPMENT, ATTACHMENTS, normalizeExercise, displayName, isDuplicate, copyExercise } from '../core/equipment.js';
 import { Sheet, Button, Dropdown } from './components.js';
 
-const byDisplayName = (a, b) => displayName(a).localeCompare(displayName(b));
+const byDisplayName = (all) => (a, b) => displayName(a, all).localeCompare(displayName(b, all));
 const searchText = (e) => {
   const n = normalizeExercise(e);
   return `${n.name} ${n.primaryMuscle} ${n.equipment} ${n.attachment ?? ''}`.toLowerCase();
@@ -89,7 +89,7 @@ export function ExercisePicker({ open, onPick, onClose, exclude = [], title = 'A
   const list = useMemo(() => exercises
     .filter(e => !e.archived)
     .filter(e => matches(e, q))
-    .sort(byDisplayName), [exercises, q, excludeKey]);
+    .sort(byDisplayName(exercises)), [exercises, q, excludeKey]);
   const close = () => { setQ(''); setEditing(null); onClose(); };
 
   // Fixed-height sheet: title and search stay put at the top while the list below filters,
@@ -106,7 +106,7 @@ export function ExercisePicker({ open, onPick, onClose, exclude = [], title = 'A
             <button class="opt" onClick=${() => setEditing({ record: undefined, isCopy: false })}><b>+ New exercise</b></button>
             ${list.map(e => html`<div class="opt-row">
               <button class="opt" disabled=${exclude.includes(e.id)} onClick=${() => { setQ(''); onPick(e); }}>
-                <b>${displayName(e)}</b><span class="muted">${subtitle(e)}${exclude.includes(e.id) ? ' · already added' : ''}</span>
+                <b>${displayName(e, exercises)}</b><span class="muted">${subtitle(e)}${exclude.includes(e.id) ? ' · already added' : ''}</span>
               </button>
               <${CopyButton} onClick=${() => setEditing({ record: copyExercise(e), isCopy: true })} />
             </div>`)}
@@ -127,7 +127,7 @@ export function ExerciseLibrary({ search, onSearch }) {
   const list = useMemo(() => exercises
     .filter(e => showArchived || !e.archived)
     .filter(e => matches(e, q))
-    .sort(byDisplayName), [exercises, showArchived, q]);
+    .sort(byDisplayName(exercises)), [exercises, showArchived, q]);
   const hiddenArchived = !showArchived && exercises.some(e => e.archived);
 
   return html`<div>
@@ -137,7 +137,7 @@ export function ExerciseLibrary({ search, onSearch }) {
     <label class="row" style="margin:12px 0"><input type="checkbox" checked=${showArchived} onChange=${e => setShowArchived(e.currentTarget.checked)} /> <span class="muted">Show archived</span></label>
     <div class="card">
       ${list.map(e => html`<div class="list-row tap" onClick=${() => setEditing({ record: e, isCopy: false })}>
-        <div class="grow"><div>${displayName(e)}${e.archived ? html`<span class="pill">archived</span>` : ''}</div>
+        <div class="grow"><div>${displayName(e, exercises)}${e.archived ? html`<span class="pill">archived</span>` : ''}</div>
           <div class="muted">${subtitle(e)}${e.secondaryMuscles.length ? ` · ${e.secondaryMuscles.join(', ')}` : ''}</div></div>
         <${CopyButton} onClick=${() => setEditing({ record: copyExercise(e), isCopy: true })} />
       </div>`)}

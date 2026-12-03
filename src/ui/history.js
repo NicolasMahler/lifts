@@ -61,7 +61,7 @@ function HistoryList({ onOpen: setOpenId }) {
           <div class="muted">Cycle ${c}${program && isDeloadCycle(program, c) ? html` <span class="pill deload">Deload</span>` : ''}</div>
           ${list.filter(s => s.cycle === c).map(s => html`<div class="list-row tap ${flash?.id === s.id ? 'flash' : ''}" key=${flash?.id === s.id ? `${s.id}:${flash.n}` : s.id} id=${`s-${s.id}`} onClick=${() => setOpenId(s.id)}>
             <div class="grow"><div>${dayName(s)}${s.isDeload ? html`<span class="pill deload">Deload</span>` : ''}</div>
-              <div class="muted">${lengthOf(s)}${fmtDate(s.date)} · ${s.entries.map(e => (exercisesById[e.exerciseId] ? displayName(exercisesById[e.exerciseId]) : 'Unknown')).join(', ') || 'nothing logged'}</div></div>
+              <div class="muted">${lengthOf(s)}${fmtDate(s.date)} · ${s.entries.map(e => (exercisesById[e.exerciseId] ? displayName(exercisesById[e.exerciseId], exercisesById) : 'Unknown')).join(', ') || 'nothing logged'}</div></div>
             <span class="muted">${fmt(sessionVolume(s, exercisesById))} lb ›</span>
           </div>`)}
         </div>`)}
