@@ -5,6 +5,7 @@ import { sessionVolume } from '../core/calc.js';
 import { Header, fmt, ScreenSwap } from './components.js';
 import { displayName } from '../core/equipment.js';
 import { SessionEditor } from './workout.js';
+import { WorkoutSummary } from './summary.js';
 import { useEdgeSwipeBack } from './edgeBack.js';
 import { isDeloadCycle } from '../core/program.js';
 import { workoutLength, fmtLength } from '../core/session.js';
@@ -13,18 +14,24 @@ import { monthGrid, dayKey, addMonths } from '../core/calendar.js';
 const byDateDesc = (a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0);
 const fmtDate = (iso) => new Date(iso).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 
-// List of past workouts; opening one slides it in (ScreenSwap), back slides the list back.
+// List of past workouts. Opening one shows its summary; Edit workout opens the editor. Each step
+// slides in (ScreenSwap); back (link or a swipe from the left edge) goes one step back.
 export function HistoryScreen() {
   const { sessions } = useData();
   const [openId, setOpenId] = useState(null);
+  const [editing, setEditing] = useState(false);
   const open = openId && sessions.some(s => s.id === openId);
-  // In a past workout, swipe from the left edge to come back here.
+  const openSession = (id) => { setEditing(false); setOpenId(id); };
+  const back = () => (editing ? setEditing(false) : setOpenId(null));
   const backRef = useRef(null);
-  useEdgeSwipeBack(backRef, () => setOpenId(null), !!open);
-  return html`<${ScreenSwap} k=${open ? `s:${openId}` : 'list'} depth=${open ? 1 : 0}>
-    ${open
-      ? html`<div ref=${backRef}><${SessionEditor} sessionId=${openId} mode="edit" onBack=${() => setOpenId(null)} onFinish=${() => setOpenId(null)} /></div>`
-      : html`<${HistoryList} onOpen=${setOpenId} />`}
+  useEdgeSwipeBack(backRef, back, !!open);
+  const k = !open ? 'list' : editing ? `e:${openId}` : `s:${openId}`;
+  return html`<${ScreenSwap} k=${k} depth=${!open ? 0 : editing ? 2 : 1}>
+    ${!open ? html`<${HistoryList} onOpen=${openSession} />`
+      : editing ? html`<div ref=${backRef}><${SessionEditor} sessionId=${openId} mode="edit" backLabel="‹ Summary"
+          onBack=${() => setEditing(false)} onFinish=${() => setEditing(false)} /></div>`
+      : html`<div ref=${backRef}><${WorkoutSummary} sessionId=${openId} history=${true}
+          onDone=${() => setOpenId(null)} onEdit=${() => setEditing(true)} /></div>`}
   <//>`;
 }
 

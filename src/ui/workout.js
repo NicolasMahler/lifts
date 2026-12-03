@@ -279,7 +279,7 @@ function ExerciseCard({ entry, index, session, ctx, onEntry, onRemove, onReplace
 }
 
 // mode 'live': in-progress workout with Finish. mode 'edit': a past session from History.
-export function SessionEditor({ sessionId, mode, onFinish, onBack }) {
+export function SessionEditor({ sessionId, mode, onFinish, onBack, backLabel = '‹ History' }) {
   const data = useData();
   const { sessions, programs, templates, exercisesById, settings, actions } = data;
   const session = sessions.find(s => s.id === sessionId);
@@ -382,7 +382,7 @@ export function SessionEditor({ sessionId, mode, onFinish, onBack }) {
       <div class="row">
         <span class="grow label-sm">Volume${length != null && mode !== 'live' ? ` · ${fmtLength(length)}` : ''}</span>
         ${mode === 'live' && html`<button class="btn link acc-link" onClick=${() => setPlatesOpen(true)}>Plates</button>`}
-        <button class="btn link" onClick=${onBack}>${mode === 'live' ? 'Leave' : '‹ History'}</button>
+        <button class="btn link" onClick=${onBack}>${mode === 'live' ? 'Leave' : backLabel}</button>
       </div>
     <//>
     ${session.entries.map((entry, i) => html`<${ExerciseCard} key=${entry.exerciseId} entry=${entry} index=${i} session=${session} ctx=${ctx} enter=${entry.exerciseId === enteredId} nowSet=${now?.entry === i ? now.set : -1}
