@@ -4,8 +4,7 @@ import { html, useMemo } from '../../vendor/preact-htm.js';
 import { useData } from '../data/store.js';
 import { workoutSummary } from '../core/summary.js';
 import { fmtLength } from '../core/session.js';
-import { displayName } from '../core/equipment.js';
-import { Button, Header, fmt } from './components.js';
+import { Button, Header, fmt, ExName } from './components.js';
 
 const shortDate = (iso) => new Date(iso).toLocaleDateString('en-US', { day: 'numeric', month: 'short' });
 const num = (n) => String(Math.round(n * 100) / 100);
@@ -35,7 +34,6 @@ export function WorkoutSummary({ sessionId, onDone }) {
 
   const program = programs.find(p => p.id === session.programId);
   const dayName = program?.days.find(d => d.id === session.dayId)?.name ?? 'Workout';
-  const name = (id) => (exercisesById[id] ? displayName(exercisesById[id], exercisesById) : 'Unknown');
   const n = sum.records.length;
 
   return html`<div class="screen summary">
@@ -48,10 +46,10 @@ export function WorkoutSummary({ sessionId, onDone }) {
     </div>
     <p class="muted sum-compare">${compareLine(sum.previous, dayName)}</p>
     ${n > 0 && html`<h2 class="acc-rule">${n} new record${n === 1 ? '' : 's'}</h2>
-      ${sum.records.map(r => html`<div class="sum-row"><span class="grow">${name(r.exerciseId)}</span>
+      ${sum.records.map(r => html`<div class="sum-row"><span class="grow"><${ExName} ex=${exercisesById[r.exerciseId]} all=${exercisesById} /></span>
         <b>${fmtSet(r.set, exercisesById[r.exerciseId])}</b><span class="pr-mark">PR</span></div>`)}`}
     ${sum.bests.length > 0 && html`<h2>Best set vs last time</h2>
-      ${sum.bests.map(b => html`<div class="sum-row"><span class="grow">${name(b.exerciseId)}</span>
+      ${sum.bests.map(b => html`<div class="sum-row"><span class="grow"><${ExName} ex=${exercisesById[b.exerciseId]} all=${exercisesById} /></span>
         <span>${fmtSet(b.set, exercisesById[b.exerciseId])}</span><span class="chg">${b.change ?? 'first time'}</span></div>`)}`}
     <${Button} class="block" onClick=${onDone}>Back to Today<//>
   </div>`;

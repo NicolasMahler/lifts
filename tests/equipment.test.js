@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { EQUIPMENT, ATTACHMENTS, normalizeExercise, displayName, isDuplicate, copyExercise } from '../src/core/equipment.js';
+import { EQUIPMENT, ATTACHMENTS, normalizeExercise, displayName, nameParts, isDuplicate, copyExercise } from '../src/core/equipment.js';
 
 const rope = {
   id: 'pd-rope', name: 'Triceps Pushdown', primaryMuscle: 'Triceps', secondaryMuscles: [],
@@ -119,4 +119,11 @@ test('displayName: a leftover attachment on a non-cable record is ignored', () =
   const all = [{ id: 'a', name: 'Lateral Raise', equipment: 'Dumbbell', attachment: 'Rope' }, lr('b', 'Machine')];
   assert.equal(displayName(all[0], all), 'Lateral Raise - Dumbbell');
   assert.equal(displayName(all[0]), 'Lateral Raise');
+});
+
+test('nameParts: the name and its version separately', () => {
+  const all = [lr('a', 'Dumbbell'), lr('b', 'Machine')];
+  assert.deepEqual(nameParts(all[1], all), { name: 'Lateral Raise', version: 'Machine' });
+  assert.deepEqual(nameParts({ name: 'Cable Crunch', equipment: 'Cable', attachment: 'Rope' }), { name: 'Cable Crunch', version: 'Rope' });
+  assert.deepEqual(nameParts({ name: 'Bench Press', equipment: 'Barbell' }, all), { name: 'Bench Press', version: null });
 });

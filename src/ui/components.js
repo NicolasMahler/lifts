@@ -2,6 +2,7 @@
 import { html, useState, useRef, useLayoutEffect, useEffect } from '../../vendor/preact-htm.js';
 import { dropdownPlacement } from './placement.js';
 import { parseNumberText } from './numtext.js';
+import { nameParts } from '../core/equipment.js';
 
 // Custom dropdown: tapping the field opens a card just below it (or above, near the
 // bottom of the screen). options: strings or { value, label }.
@@ -150,6 +151,15 @@ export function Segs({ options, value, onChange }) {
   return html`<div class="segs slide ${bar?.ready ? 'ready' : ''}" ref=${ref} style=${style}>
     ${options.map(o => html`<button class=${o === value ? 'on' : ''} aria-pressed=${o === value} onClick=${() => onChange(o)}>${o}</button>`)}
   </div>`;
+}
+
+// An exercise's name with its version ("- Machine", "- Rope") shown quieter than the name.
+// For aria-labels and plain-text places use displayName() instead.
+export function ExName({ ex, all }) {
+  if (!ex) return 'Unknown exercise';
+  const { name, version } = nameParts(ex, all);
+  // The space sits outside the span so a long name wraps before "- Machine", never inside it.
+  return version ? html`${name} <span class="ex-version">- ${version}</span>` : name;
 }
 
 export const Card = ({ children, class: cls = '' }) => html`<div class="card ${cls}">${children}</div>`;

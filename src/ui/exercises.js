@@ -4,7 +4,7 @@ import { useData } from '../data/store.js';
 import { MUSCLES } from '../core/seed.js';
 import { uid } from '../core/ids.js';
 import { EQUIPMENT, ATTACHMENTS, normalizeExercise, displayName, isDuplicate, copyExercise } from '../core/equipment.js';
-import { Sheet, Button, Dropdown } from './components.js';
+import { Sheet, Button, Dropdown, ExName } from './components.js';
 
 const byDisplayName = (all) => (a, b) => displayName(a, all).localeCompare(displayName(b, all));
 const searchText = (e) => {
@@ -106,7 +106,7 @@ export function ExercisePicker({ open, onPick, onClose, exclude = [], title = 'A
             <button class="opt" onClick=${() => setEditing({ record: undefined, isCopy: false })}><b>+ New exercise</b></button>
             ${list.map(e => html`<div class="opt-row">
               <button class="opt" disabled=${exclude.includes(e.id)} onClick=${() => { setQ(''); onPick(e); }}>
-                <b>${displayName(e, exercises)}</b><span class="muted">${subtitle(e)}${exclude.includes(e.id) ? ' · already added' : ''}</span>
+                <b><${ExName} ex=${e} all=${exercises} /></b><span class="muted">${subtitle(e)}${exclude.includes(e.id) ? ' · already added' : ''}</span>
               </button>
               <${CopyButton} onClick=${() => setEditing({ record: copyExercise(e), isCopy: true })} />
             </div>`)}
@@ -137,7 +137,7 @@ export function ExerciseLibrary({ search, onSearch }) {
     <label class="row" style="margin:12px 0"><input type="checkbox" checked=${showArchived} onChange=${e => setShowArchived(e.currentTarget.checked)} /> <span class="muted">Show archived</span></label>
     <div class="card">
       ${list.map(e => html`<div class="list-row tap" onClick=${() => setEditing({ record: e, isCopy: false })}>
-        <div class="grow"><div>${displayName(e, exercises)}${e.archived ? html`<span class="pill">archived</span>` : ''}</div>
+        <div class="grow"><div><${ExName} ex=${e} all=${exercises} />${e.archived ? html`<span class="pill">archived</span>` : ''}</div>
           <div class="muted">${subtitle(e)}${e.secondaryMuscles.length ? ` · ${e.secondaryMuscles.join(', ')}` : ''}</div></div>
         <${CopyButton} onClick=${() => setEditing({ record: copyExercise(e), isCopy: true })} />
       </div>`)}

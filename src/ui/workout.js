@@ -7,7 +7,7 @@ import { warmupAllowed } from '../core/warmup.js';
 import { sessionVolume, isWorking } from '../core/calc.js';
 import { completeSession } from '../core/program.js';
 import { blankSet, cleanEntries, carriedWeight, spotlight, replaceEntry, restoreSet, workoutLength, fmtLength } from '../core/session.js';
-import { Button, Header, NumberInput, fmt } from './components.js';
+import { Button, Header, NumberInput, fmt, ExName } from './components.js';
 import { displayName, normalizeExercise } from '../core/equipment.js';
 import { ExercisePicker } from './exercises.js';
 import { swipeAxis, holdPage, rowOffset, rowRelease, rowArmed } from './swipe.js';
@@ -239,7 +239,7 @@ function ExerciseCard({ entry, index, session, ctx, onEntry, onRemove, onReplace
   });
 
   return html`<div class="card ${enter ? 'enter' : ''} ${current ? 'current' : ''}">
-    <div class="ex-head"><h3>${ex ? displayName(ex, exercisesById) : 'Unknown exercise'}</h3>
+    <div class="ex-head"><h3><${ExName} ex=${ex} all=${exercisesById} /></h3>
       <span class="label-sm">${current && html`<span class="acc">In progress</span> · `}${ex?.primaryMuscle ?? ''}</span></div>
     <div class="note-field ${showNote ? '' : 'collapsed'}" aria-hidden=${showNote ? null : 'true'}><span class="label-sm">Note</span>
       <div class="note-line">

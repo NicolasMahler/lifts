@@ -2,7 +2,7 @@
 import { html, useState, useRef, useEffect, useLayoutEffect } from '../../vendor/preact-htm.js';
 import { useData } from '../data/store.js';
 import { uid } from '../core/ids.js';
-import { Button, Header, Stepper, Sheet, ScreenSwap } from './components.js';
+import { Button, Header, Stepper, Sheet, ScreenSwap, ExName } from './components.js';
 import { displayName } from '../core/equipment.js';
 import { ExercisePicker, ExerciseLibrary } from './exercises.js';
 import { swipeAxis, swipeStep, holdPage } from './swipe.js';
@@ -48,7 +48,7 @@ function DayEditor({ day, index, onChange, onMove, onDelete, onAddExercise, exer
             const r = dl.row(i);
             const name = exercisesById[x.exerciseId] ? displayName(exercisesById[x.exerciseId], exercisesById) : 'Unknown exercise';
             return html`<div class="list-row ex-drag-row ${r.cls}" key=${exIds[i]} data-id=${exIds[i]} style=${r.style}>
-            <div class="grow">${name}
+            <div class="grow"><${ExName} ex=${exercisesById[x.exerciseId]} all=${exercisesById} />
               <div class="muted">${x.defaultSets} sets to start</div></div>
             <${Stepper} label="Default sets" value=${x.defaultSets} min=${1} max=${10}
               onChange=${v => setEx(day.exercises.map((y, k) => (k === i ? { ...y, defaultSets: v } : y)))} />

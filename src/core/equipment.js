@@ -20,11 +20,17 @@ const key = (s) => (s ?? '').trim().toLowerCase();
 // Dumbbell"; a cable one without an attachment says "Cable"); unique names stay plain. Archived
 // exercises count, so old workouts in History stay unambiguous.
 export function displayName(ex, all) {
+  const { name, version } = nameParts(ex, all);
+  return version ? `${name} - ${version}` : name;
+}
+
+// The same, in two parts, so screens can show the version quieter than the name:
+// { name: 'Lateral Raise', version: 'Machine' } (version null when there is none).
+export function nameParts(ex, all) {
   const n = normalizeExercise(ex);
-  const attached = n.attachment && n.attachment !== 'None';
-  if (attached) return `${n.name} - ${n.attachment}`;
-  if (all && (sharedNames(all).get(key(n.name))?.size ?? 0) > 1) return `${n.name} - ${n.equipment}`;
-  return n.name;
+  if (n.attachment && n.attachment !== 'None') return { name: n.name, version: n.attachment };
+  if (all && (sharedNames(all).get(key(n.name))?.size ?? 0) > 1) return { name: n.name, version: n.equipment };
+  return { name: n.name, version: null };
 }
 
 // name key → set of versions ("Machine|", "Cable|Rope"), built once per exercise list / id map.
