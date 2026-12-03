@@ -6,7 +6,7 @@ import { deloadTargets } from '../core/deload.js';
 import { warmupAllowed } from '../core/warmup.js';
 import { sessionVolume, isWorking } from '../core/calc.js';
 import { completeSession } from '../core/program.js';
-import { blankSet, cleanEntries, carriedWeight, spotlight, restoreSet, workoutLength, fmtLength } from '../core/session.js';
+import { blankSet, cleanEntries, carriedWeight, spotlight, replaceEntry, restoreSet, workoutLength, fmtLength } from '../core/session.js';
 import { Button, Header, NumberInput, fmt } from './components.js';
 import { displayName, normalizeExercise } from '../core/equipment.js';
 import { ExercisePicker } from './exercises.js';
@@ -153,7 +153,7 @@ function rowGhosts(entry, ghosts, ex) {
 }
 const entryGhosts = (entry, session, ctx) => (session.isDeload ? (ctx.targets[entry.exerciseId] ?? []) : lastTime(ctx.priorSessions, entry.exerciseId));
 
-function ExerciseCard({ entry, index, session, ctx, onEntry, onRemove, enter, nowSet = -1 }) {
+function ExerciseCard({ entry, index, session, ctx, onEntry, onRemove, onReplace, enter, nowSet = -1 }) {
   const current = nowSet >= 0;
   // Rows are keyed by index (sets have no ids). A row just added by + Set / + Warm-up gets a
   // new generation in its key, so it mounts fresh and only it animates in.
@@ -264,6 +264,7 @@ function ExerciseCard({ entry, index, session, ctx, onEntry, onRemove, enter, no
       }}>+ Warm-up</button>`}
       ${!showNote && html`<button class="btn link" ref=${plusRef} onClick=${addNote}>+ Note</button>`}
       <span class="spacer"></span>
+      <button class="btn link ex-remove" onClick=${onReplace}>Replace</button>
       <button class="btn link ex-remove" onClick=${onRemove}>Remove</button>
     </div>
   </div>`;
@@ -274,7 +275,8 @@ export function SessionEditor({ sessionId, mode, onFinish, onBack }) {
   const data = useData();
   const { sessions, programs, exercisesById, settings, actions } = data;
   const session = sessions.find(s => s.id === sessionId);
-  const [picking, setPicking] = useState(false);
+  // The exercise picker: null = closed, 'add' = + Exercise, { replace: i } = swap exercise i.
+  const [picker, setPicker] = useState(null);
   const [platesOpen, setPlatesOpen] = useState(false);
   const [enteredId, setEnteredId] = useState(null); // exercise card just added
   useEffect(() => { if (!enteredId) return; const t = setTimeout(() => setEnteredId(null), 300); return () => clearTimeout(t); }, [enteredId]);
@@ -324,6 +326,22 @@ export function SessionEditor({ sessionId, mode, onFinish, onBack }) {
     onBack();
   };
 
+  const nameOf = (id) => (exercisesById[id] ? displayName(exercisesById[id]) : 'this exercise');
+  const replacing = picker?.replace != null ? session.entries[picker.replace] : null;
+  const pick = (ex) => {
+    if (replacing) {
+      // Replace: the new exercise takes the old one's place, with the same number of empty sets.
+      const logged = replacing.sets.filter(x => x.done).length;
+      if (logged && !confirm(`Replace ${nameOf(replacing.exerciseId)} with ${displayName(ex)}? Its ${logged} logged ${logged === 1 ? 'set' : 'sets'} will be removed.`)) return;
+      setEnteredId(ex.id);
+      setEntries(session.entries.map((e, k) => (k === picker.replace ? replaceEntry(e, ex.id) : e)));
+    } else {
+      setEnteredId(ex.id);
+      setEntries([...session.entries, { exerciseId: ex.id, sets: [blankSet(), blankSet(), blankSet()] }]);
+    }
+    setPicker(null);
+  };
+
   const length = workoutLength(session);
   return html`<div class="screen ${restored ? 'has-undo' : ''}">
     <${Header} eyebrow=${`${dayName} — Cycle ${session.cycle} / ${program?.cycleCount ?? '?'}${session.isDeload ? ' · Deload' : ''}${mode === 'live' ? '' : ` — ${new Date(session.date).toLocaleDateString()}`}`}
@@ -336,13 +354,14 @@ export function SessionEditor({ sessionId, mode, onFinish, onBack }) {
     <//>
     ${session.entries.map((entry, i) => html`<${ExerciseCard} key=${entry.exerciseId} entry=${entry} index=${i} session=${session} ctx=${ctx} enter=${entry.exerciseId === enteredId} nowSet=${now?.entry === i ? now.set : -1}
       onEntry=${ne => setEntries(session.entries.map((e, k) => (k === i ? ne : e)))}
-      onRemove=${() => confirm(`Remove ${exercisesById[entry.exerciseId] ? displayName(exercisesById[entry.exerciseId]) : 'this exercise'} from this workout?`) && setEntries(session.entries.filter((_, k) => k !== i))} />`)}
-    <${Button} kind="ghost" class="block" onClick=${() => setPicking(true)}>+ Exercise<//>
+      onRemove=${() => confirm(`Remove ${nameOf(entry.exerciseId)} from this workout?`) && setEntries(session.entries.filter((_, k) => k !== i))}
+      onReplace=${() => setPicker({ replace: i })} />`)}
+    <${Button} kind="ghost" class="block" onClick=${() => setPicker('add')}>+ Exercise<//>
     ${mode === 'live'
       ? html`<${Button} class="block" onClick=${finish}>Finish workout<//>`
       : html`<${Button} kind="danger" class="block" onClick=${remove}>Delete workout<//>`}
-    <${ExercisePicker} open=${picking} onClose=${() => setPicking(false)} exclude=${session.entries.map(e => e.exerciseId)}
-      onPick=${ex => { setEnteredId(ex.id); setEntries([...session.entries, { exerciseId: ex.id, sets: [blankSet(), blankSet(), blankSet()] }]); setPicking(false); }} />
+    <${ExercisePicker} open=${!!picker} onClose=${() => setPicker(null)} exclude=${session.entries.map(e => e.exerciseId)}
+      title=${replacing ? `Replace ${nameOf(replacing.exerciseId)}` : 'Add exercise'} onPick=${pick} />
     ${mode === 'live' && html`<${PlatesSheet} open=${platesOpen} onClose=${() => setPlatesOpen(false)}
       start=${plateStart} name=${barbellNow ? displayName(nowEx) : null} />`}
     ${restored && html`<div class="undo-bar" role="status" key=${undo.id}>

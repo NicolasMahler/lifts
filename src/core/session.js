@@ -41,6 +41,13 @@ export function spotlight(entries) {
   return (lastE >= 0 && firstUnticked(lastE, lastS + 1)) || firstUnticked(0, 0);
 }
 
+// Replace an exercise mid-workout: the new one takes its place with as many empty working sets
+// as the old one had (at least one). Logged sets, warm-ups and the note belonged to the old one.
+export function replaceEntry(entry, exerciseId) {
+  const n = Math.max(1, entry.sets.filter(s => !s.isWarmup).length);
+  return { exerciseId, sets: Array.from({ length: n }, blankSet) };
+}
+
 export function buildSession({ program, next, sessions, settings, now }) {
   const targets = next.isDeload ? deloadTargets(program, sessions, next.day.id, settings) : {};
   return {

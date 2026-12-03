@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildSession, carriedWeight, spotlight } from '../src/core/session.js';
+import { buildSession, carriedWeight, spotlight, replaceEntry } from '../src/core/session.js';
 
 const NOW = '2026-11-29T10:00:00.000Z';
 const SETTINGS = { deloadWeightPct: 80, deloadSetFraction: 2 / 3, bodyweight: null };
@@ -145,4 +145,20 @@ test('workout length runs from the first tick to the last', async () => {
   assert.equal(fmtLength(60), '1 h 00');
   assert.equal(fmtLength(72), '1 h 12');
   assert.equal(fmtLength(125), '2 h 05');
+});
+
+// --- replaceEntry: swap an exercise in a live workout ---
+const W = (done = false, isWarmup = false) => ({ reps: done ? 8 : null, weight: done ? 135 : null, isWarmup, done });
+
+test('replaceEntry: new exercise, same number of working sets, all empty', () => {
+  const e = replaceEntry({ exerciseId: 'bench', sets: [W(true, true), W(true), W(), W()], note: 'grip wide' }, 'db-bench');
+  assert.equal(e.exerciseId, 'db-bench');
+  assert.equal(e.sets.length, 3);                       // 3 working sets; the warm-up isn't carried over
+  assert.ok(e.sets.every(s => !s.done && s.reps == null && s.weight == null && !s.isWarmup));
+  assert.equal(e.note, undefined);                      // a note was about the old exercise
+});
+
+test('replaceEntry: at least one set', () => {
+  assert.equal(replaceEntry({ exerciseId: 'a', sets: [] }, 'b').sets.length, 1);
+  assert.equal(replaceEntry({ exerciseId: 'a', sets: [W(false, true)] }, 'b').sets.length, 1);
 });

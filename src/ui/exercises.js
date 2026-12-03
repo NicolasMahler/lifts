@@ -81,7 +81,7 @@ const CopyButton = ({ onClick }) =>
 
 // Searchable sheet. `exclude` ids (already in that day/workout) can't be picked again,
 // but stay listed so they can be copied — e.g. "pushdown, now with rope".
-export function ExercisePicker({ open, onPick, onClose, exclude = [] }) {
+export function ExercisePicker({ open, onPick, onClose, exclude = [], title = 'Add exercise' }) {
   const { exercises } = useData();
   const [q, setQ] = useState('');
   const [editing, setEditing] = useState(null); // null = list, { record, isCopy }
@@ -100,7 +100,7 @@ export function ExercisePicker({ open, onPick, onClose, exclude = [] }) {
           <${ExerciseEditor} key=${editing.record?.id ?? 'new'} exercise=${editing.record} isCopy=${editing.isCopy}
             onDone=${(ex) => { setEditing(null); if (ex) { setQ(''); onPick(ex); } }} />
         </div>`
-      : html`<div class="title">Add exercise</div>
+      : html`<div class="title">${title}</div>
           <input class="text" style="margin:10px 0" placeholder="Search name, muscle, equipment, attachment" value=${q} onInput=${e => setQ(e.currentTarget.value)} />
           <div class="sheet-scroll">
             <button class="opt" onClick=${() => setEditing({ record: undefined, isCopy: false })}><b>+ New exercise</b></button>
