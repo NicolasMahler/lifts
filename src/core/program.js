@@ -24,6 +24,38 @@ export function createProgram(template, now) {
 // Templates and programs saved before the option existed have no field: they keep the deload.
 export const isDeloadCycle = (program, cycle) => program.deload !== false && cycle === program.cycleCount;
 
+// ---- Replacing an exercise beyond today's workout ----
+// 'cycle': stored in exerciseSwaps[cycle] ({ from: to }) and applied by programDay for that cycle only.
+// 'program': the program's own days are changed (all remaining cycles). Templates are never touched.
+// A day that already has the new exercise keeps the old one (no duplicates).
+const swapIn = (exercises, from, to) => (exercises.some(x => x.exerciseId === to) ? exercises
+  : exercises.map(x => (x.exerciseId === from ? { ...x, exerciseId: to } : x)));
+
+// The day as it is in `cycle`: the program's day with that cycle's replacements applied.
+export function programDay(program, cycle, dayId) {
+  const day = program.days.find(d => d.id === dayId);
+  const swaps = program.exerciseSwaps?.[cycle];
+  if (!day || !swaps) return day;
+  let exercises = day.exercises;
+  for (const [from, to] of Object.entries(swaps)) exercises = swapIn(exercises, from, to);
+  return exercises === day.exercises ? day : { ...day, exercises };
+}
+
+export const usesExercise = (program, exerciseId) =>
+  program.days.some(d => d.exercises.some(x => x.exerciseId === exerciseId));
+
+export function replaceExercise(program, { from, to, scope, cycle }) {
+  if (scope === 'cycle') {
+    const swaps = { ...(program.exerciseSwaps ?? {}) };
+    swaps[cycle] = { ...(swaps[cycle] ?? {}), [from]: to };
+    return { ...program, exerciseSwaps: swaps };
+  }
+  if (scope === 'program') {
+    return { ...program, days: program.days.map(d => ({ ...d, exercises: swapIn(d.exercises, from, to) })) };
+  }
+  return program;
+}
+
 export function cycleOrder(program, cycle) {
   return program.cycleOrderOverrides[cycle] ?? program.days.map(d => d.id);
 }
@@ -32,7 +64,7 @@ export function nextUp(program) {
   if (program.status === 'finished') return null;
   const { cycle, dayIndex } = program.position;
   const dayId = cycleOrder(program, cycle)[dayIndex];
-  return { cycle, dayIndex, day: program.days.find(d => d.id === dayId), isDeload: isDeloadCycle(program, cycle) };
+  return { cycle, dayIndex, day: programDay(program, cycle, dayId), isDeload: isDeloadCycle(program, cycle) };
 }
 
 export function advance(program, outcome, now, sessionId) {

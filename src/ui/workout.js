@@ -5,9 +5,9 @@ import { lastTime, prFlags, lastNote } from '../core/history.js';
 import { deloadTargets } from '../core/deload.js';
 import { warmupAllowed } from '../core/warmup.js';
 import { sessionVolume, isWorking } from '../core/calc.js';
-import { completeSession } from '../core/program.js';
+import { completeSession, replaceExercise, usesExercise } from '../core/program.js';
 import { blankSet, cleanEntries, carriedWeight, spotlight, replaceEntry, restoreSet, workoutLength, fmtLength } from '../core/session.js';
-import { Button, Header, NumberInput, fmt, ExName } from './components.js';
+import { Button, Header, NumberInput, fmt, ExName, Sheet } from './components.js';
 import { displayName, normalizeExercise } from '../core/equipment.js';
 import { ExercisePicker } from './exercises.js';
 import { swipeAxis, holdPage, rowOffset, rowRelease, rowArmed } from './swipe.js';
@@ -27,6 +27,12 @@ const UNDO_MS = 5000;         // how long Undo stays up after a set is deleted
 // all the way (past 60%) to delete it straight away. One open row at a time: touching anywhere
 // else closes it. Keyboard / screen reader: the Delete button is a real button; focusing it
 // slides the row open.
+// How far a Replace reaches (asked after picking, in a live workout). Templates are never changed.
+const REPLACE_SCOPES = [
+  { scope: 'day', label: 'This workout only', sub: 'Just today' },
+  { scope: 'cycle', label: 'This cycle', sub: 'Every day this cycle that has it; back to normal next cycle' },
+  { scope: 'program', label: 'Rest of this program', sub: 'Every day that has it, for all remaining cycles' },
+];
 const WEIGHT_STEP = 5; // lb per tap of −5 / +5
 const TAP_SLACK_PX = 16; // movement allowed in a tap that starts on a number box
 
@@ -277,6 +283,7 @@ export function SessionEditor({ sessionId, mode, onFinish, onBack }) {
   const session = sessions.find(s => s.id === sessionId);
   // The exercise picker: null = closed, 'add' = + Exercise, { replace: i } = swap exercise i.
   const [picker, setPicker] = useState(null);
+  const [scopeAsk, setScopeAsk] = useState(null); // Replace: { i, from, ex } while asking how far it goes
   const [platesOpen, setPlatesOpen] = useState(false);
   const [enteredId, setEnteredId] = useState(null); // exercise card just added
   useEffect(() => { if (!enteredId) return; const t = setTimeout(() => setEnteredId(null), 300); return () => clearTimeout(t); }, [enteredId]);
@@ -336,12 +343,24 @@ export function SessionEditor({ sessionId, mode, onFinish, onBack }) {
     if (kept && !confirm(`Replace ${nameOf(e.exerciseId)}? Its ${kept} ${kept === 1 ? 'set' : 'sets'} with numbers will be removed.`)) return;
     setPicker({ replace: i });
   };
+  // Swap it in this workout: the new exercise takes the old one's place, with as many empty sets.
+  const replaceHere = (i, ex) => {
+    setUndo(null); // a pending "set deleted · Undo" belonged to the old exercise
+    setEnteredId(ex.id);
+    setEntries(session.entries.map((e, k) => (k === i ? replaceEntry(e, ex.id) : e)));
+  };
+  // After picking: in a live workout whose program uses the old exercise, ask how far the change goes.
+  const applyScope = async (scope) => {
+    const { i, from, ex } = scopeAsk;
+    setScopeAsk(null);
+    replaceHere(i, ex);
+    if (scope !== 'day') await actions.saveProgram(replaceExercise(program, { from, to: ex.id, scope, cycle: session.cycle }));
+  };
   const pick = (ex) => {
     if (replacing) {
-      // Replace: the new exercise takes the old one's place, with the same number of empty sets.
-      setUndo(null); // a pending "set deleted · Undo" belonged to the old exercise
-      setEnteredId(ex.id);
-      setEntries(session.entries.map((e, k) => (k === picker.replace ? replaceEntry(e, ex.id) : e)));
+      const from = replacing.exerciseId;
+      if (mode === 'live' && program && usesExercise(program, from)) setScopeAsk({ i: picker.replace, from, ex });
+      else replaceHere(picker.replace, ex);
     } else {
       setEnteredId(ex.id);
       setEntries([...session.entries, { exerciseId: ex.id, sets: [blankSet(), blankSet(), blankSet()] }]);
@@ -369,6 +388,12 @@ export function SessionEditor({ sessionId, mode, onFinish, onBack }) {
       : html`<${Button} kind="danger" class="block" onClick=${remove}>Delete workout<//>`}
     <${ExercisePicker} open=${!!picker} onClose=${() => setPicker(null)} exclude=${session.entries.map(e => e.exerciseId)}
       title=${replacing ? `Replace ${nameOf(replacing.exerciseId)}` : 'Add exercise'} onPick=${pick} />
+    <${Sheet} open=${!!scopeAsk} onClose=${() => setScopeAsk(null)}>
+      ${scopeAsk && html`<div class="title">Replace ${nameOf(scopeAsk.from)}</div>
+        <div class="muted">with ${displayName(scopeAsk.ex, exercisesById)}</div>
+        ${REPLACE_SCOPES.map(o => html`<button class="opt" onClick=${() => applyScope(o.scope)}><b>${o.label}</b><span class="muted">${o.sub}</span></button>`)}
+        <${Button} kind="ghost" class="block" onClick=${() => setScopeAsk(null)}>Cancel<//>`}
+    <//>
     ${mode === 'live' && html`<${PlatesSheet} open=${platesOpen} onClose=${() => setPlatesOpen(false)}
       start=${plateStart} name=${barbellNow ? displayName(nowEx, exercisesById) : null} />`}
     ${restored && html`<div class="undo-bar" role="status" key=${undo.id}>

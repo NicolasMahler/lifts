@@ -1,9 +1,10 @@
 // Deload targets for the final cycle. Spec §12.
 import { roundTo, isWorking } from './calc.js';
 import { lastTime } from './history.js';
+import { programDay } from './program.js';
 
 export function deloadTargets(program, sessions, dayId, settings) {
-  const day = program.days.find(d => d.id === dayId);
+  const day = programDay(program, program.cycleCount, dayId); // the deload cycle, with its replacements
   if (!day) return {};
   const prevSession = sessions.find(s =>
     s.programId === program.id && s.cycle === program.cycleCount - 1 && s.dayId === dayId && !s.inProgress);
