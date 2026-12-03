@@ -4,9 +4,8 @@ import { html, useMemo } from '../../vendor/preact-htm.js';
 import { useData } from '../data/store.js';
 import { workoutSummary } from '../core/summary.js';
 import { fmtLength } from '../core/session.js';
-import { Button, Header, fmt, ExName } from './components.js';
+import { Button, Header, fmt, ExName, fmtDay } from './components.js';
 
-const fmtDay = (iso) => new Date(iso).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 const shortDate = (iso) => new Date(iso).toLocaleDateString('en-US', { day: 'numeric', month: 'short' });
 const num = (n) => String(Math.round(n * 100) / 100);
 // "235 × 5"; bodyweight exercises: "BW × 10" or "BW+25 × 8" (the typed weight is added lb).

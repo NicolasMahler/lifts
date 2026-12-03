@@ -2,7 +2,7 @@
 import { html, useState, useEffect, useRef } from '../../vendor/preact-htm.js';
 import { useData } from '../data/store.js';
 import { sessionVolume } from '../core/calc.js';
-import { Header, fmt, ScreenSwap } from './components.js';
+import { Header, fmt, ScreenSwap, fmtDay } from './components.js';
 import { displayName } from '../core/equipment.js';
 import { SessionEditor } from './workout.js';
 import { WorkoutSummary } from './summary.js';
@@ -12,7 +12,6 @@ import { workoutLength, fmtLength } from '../core/session.js';
 import { monthGrid, dayKey, addMonths } from '../core/calendar.js';
 
 const byDateDesc = (a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0);
-const fmtDate = (iso) => new Date(iso).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 
 // List of past workouts. Opening one shows its summary; Edit workout opens the editor. Each step
 // slides in (ScreenSwap); back (link or a swipe from the left edge) goes one step back.
@@ -29,7 +28,7 @@ export function HistoryScreen() {
   return html`<${ScreenSwap} k=${k} depth=${!open ? 0 : editing ? 2 : 1}>
     ${!open ? html`<${HistoryList} onOpen=${openSession} />`
       : editing ? html`<div ref=${backRef}><${SessionEditor} sessionId=${openId} mode="edit" backLabel="‹ Summary"
-          onBack=${() => setEditing(false)} onFinish=${() => setEditing(false)} /></div>`
+          onBack=${() => setEditing(false)} /></div>`
       : html`<div ref=${backRef}><${WorkoutSummary} sessionId=${openId} history=${true}
           onDone=${() => setOpenId(null)} onEdit=${() => setEditing(true)} /></div>`}
   <//>`;
@@ -63,12 +62,12 @@ function HistoryList({ onOpen: setOpenId }) {
       const cycles = [...new Set(list.map(s => s.cycle))].sort((a, b) => b - a);
       const dayName = (s) => program?.days.find(d => d.id === s.dayId)?.name ?? 'Workout';
       return html`<div>
-        <h2>${program?.name ?? 'Deleted program'} <span class="muted" style="font-weight:400">· started ${program ? fmtDate(program.startedAt) : ''}</span></h2>
+        <h2>${program?.name ?? 'Deleted program'} <span class="muted" style="font-weight:400">· started ${program ? fmtDay(program.startedAt) : ''}</span></h2>
         ${cycles.map(c => html`<div class="card">
           <div class="muted">Cycle ${c}${program && isDeloadCycle(program, c) ? html` <span class="pill deload">Deload</span>` : ''}</div>
           ${list.filter(s => s.cycle === c).map(s => html`<div class="list-row tap ${flash?.id === s.id ? 'flash' : ''}" key=${flash?.id === s.id ? `${s.id}:${flash.n}` : s.id} id=${`s-${s.id}`} onClick=${() => setOpenId(s.id)}>
             <div class="grow"><div>${dayName(s)}${s.isDeload ? html`<span class="pill deload">Deload</span>` : ''}</div>
-              <div class="muted">${lengthOf(s)}${fmtDate(s.date)} · ${s.entries.map(e => (exercisesById[e.exerciseId] ? displayName(exercisesById[e.exerciseId], exercisesById) : 'Unknown')).join(', ') || 'nothing logged'}</div></div>
+              <div class="muted">${lengthOf(s)}${fmtDay(s.date)} · ${s.entries.map(e => (exercisesById[e.exerciseId] ? displayName(exercisesById[e.exerciseId], exercisesById) : 'Unknown')).join(', ') || 'nothing logged'}</div></div>
             <span class="muted">${fmt(sessionVolume(s, exercisesById))} lb ›</span>
           </div>`)}
         </div>`)}
@@ -116,7 +115,7 @@ function MonthCalendar({ sessions, nameOf, onPick }) {
         const list = byDay[key];
         const cls = `cal-day ${key === todayKey ? 'today' : ''}`;
         return list
-          ? html`<button class=${cls} aria-label=${`${list.map(nameOf).join(' and ')}, ${fmtDate(list[0].date)}`} onClick=${() => onPick(list[0].id)}>${d}<i></i></button>`
+          ? html`<button class=${cls} aria-label=${`${list.map(nameOf).join(' and ')}, ${fmtDay(list[0].date)}`} onClick=${() => onPick(list[0].id)}>${d}<i></i></button>`
           : html`<span class=${cls}>${d}</span>`;
       })}
     </div>

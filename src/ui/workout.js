@@ -279,7 +279,7 @@ function ExerciseCard({ entry, index, session, ctx, onEntry, onRemove, onReplace
 }
 
 // mode 'live': in-progress workout with Finish. mode 'edit': a past session from History.
-export function SessionEditor({ sessionId, mode, onFinish, onBack, backLabel = '‹ History' }) {
+export function SessionEditor({ sessionId, mode, onFinish, onBack, backLabel = '‹ Back' }) {
   const data = useData();
   const { sessions, programs, templates, exercisesById, settings, actions } = data;
   const session = sessions.find(s => s.id === sessionId);

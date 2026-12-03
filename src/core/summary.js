@@ -1,5 +1,7 @@
-// What the summary after Finish workout shows: time, volume, sets, how it compares with the last
-// time this day was done, new records, and each exercise's best set against last time.
+// What a workout summary shows — right after Finish workout, and for any past workout opened from
+// History: time, volume, sets, how it compares with the last time this day was done BEFORE it
+// (prior = sessions dated earlier, so old workouts compare correctly), new records, and each
+// exercise's best set against last time.
 import { isWorking, effectiveWeight, e1rm, sessionVolume } from './calc.js';
 import { lastTime, prFlags } from './history.js';
 import { workoutLength } from './session.js';

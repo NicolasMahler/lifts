@@ -230,4 +230,7 @@ export const Header = ({ eyebrow, title, children }) => html`<header class="top"
   ${children}
 </header>`;
 
+// "Thu, Dec 3" — History's list and a past workout's summary title.
+export const fmtDay = (iso) => new Date(iso).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+
 export const fmt = (n) => Math.round(n).toLocaleString('en-US');
