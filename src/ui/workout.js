@@ -5,7 +5,7 @@ import { lastTime, prFlags, lastNote } from '../core/history.js';
 import { deloadTargets } from '../core/deload.js';
 import { warmupAllowed } from '../core/warmup.js';
 import { sessionVolume, isWorking } from '../core/calc.js';
-import { completeSession, replaceExercise, usesExercise } from '../core/program.js';
+import { completeSession, dayHasExercise, replaceInProgram, replaceInTemplate } from '../core/program.js';
 import { blankSet, cleanEntries, carriedWeight, spotlight, replaceEntry, restoreSet, workoutLength, fmtLength } from '../core/session.js';
 import { Button, Header, NumberInput, fmt, ExName, Sheet } from './components.js';
 import { displayName, normalizeExercise } from '../core/equipment.js';
@@ -23,11 +23,12 @@ const REVEAL = DEL_W + GAP;   // how far an open row sits left
 const REMOVE_MS = 150;        // a deleted row slides out this long before it goes
 const UNDO_MS = 5000;         // how long Undo stays up after a set is deleted
 
-// How far a Replace reaches (asked after picking, in a live workout). Templates are never changed.
+// How far a Replace reaches (asked after picking, in a live workout). Always this day only — never
+// other days that happen to have the same exercise.
 const REPLACE_SCOPES = [
-  { scope: 'day', label: 'This workout only', sub: 'Just today' },
-  { scope: 'cycle', label: 'This cycle', sub: 'Every day this cycle that has it; back to normal next cycle' },
-  { scope: 'program', label: 'Rest of this program', sub: 'Every day that has it, for all remaining cycles' },
+  { scope: 'workout', label: 'This workout', sub: 'Just today' },
+  { scope: 'program', label: 'This program', sub: 'This day, for every remaining cycle' },
+  { scope: 'template', label: 'The program fully', sub: 'This day in the template too, so future programs get it' },
 ];
 const WEIGHT_STEP = 5; // lb per tap of −5 / +5
 const TAP_SLACK_PX = 16; // movement allowed in a tap that starts on a number box
@@ -280,7 +281,7 @@ function ExerciseCard({ entry, index, session, ctx, onEntry, onRemove, onReplace
 // mode 'live': in-progress workout with Finish. mode 'edit': a past session from History.
 export function SessionEditor({ sessionId, mode, onFinish, onBack }) {
   const data = useData();
-  const { sessions, programs, exercisesById, settings, actions } = data;
+  const { sessions, programs, templates, exercisesById, settings, actions } = data;
   const session = sessions.find(s => s.id === sessionId);
   // The exercise picker: null = closed, 'add' = + Exercise, { replace: i } = swap exercise i.
   const [picker, setPicker] = useState(null);
@@ -350,18 +351,22 @@ export function SessionEditor({ sessionId, mode, onFinish, onBack }) {
     setEnteredId(ex.id);
     setEntries(session.entries.map((e, k) => (k === i ? replaceEntry(e, ex.id) : e)));
   };
-  // After picking: in a live workout whose program uses the old exercise, ask how far the change goes.
+  // After picking: in a live workout whose program day has the old exercise, ask how far it goes.
   const applyScope = async (scope) => {
     const { i, from, ex } = scopeAsk;
     setScopeAsk(null);
     replaceHere(i, ex);
+    if (scope === 'workout') return;
+    const change = { dayId: session.dayId, from, to: ex.id };
     // A failed save shows the app's save-error banner; today's workout is already changed.
-    if (scope !== 'day') await actions.saveProgram(replaceExercise(program, { from, to: ex.id, scope, cycle: session.cycle })).catch(() => {});
+    await actions.saveProgram(replaceInProgram(program, change)).catch(() => {});
+    const template = templates.find(t => t.id === program.templateId);
+    if (scope === 'template' && template) await actions.saveTemplate(replaceInTemplate(template, change)).catch(() => {});
   };
   const pick = (ex) => {
     if (replacing) {
       const from = replacing.exerciseId;
-      if (mode === 'live' && program && usesExercise(program, from, session.cycle)) setScopeAsk({ i: picker.replace, from, ex });
+      if (mode === 'live' && program && dayHasExercise(program, session.cycle, session.dayId, from)) setScopeAsk({ i: picker.replace, from, ex });
       else replaceHere(picker.replace, ex);
     } else {
       setEnteredId(ex.id);
@@ -393,7 +398,7 @@ export function SessionEditor({ sessionId, mode, onFinish, onBack }) {
     <${Sheet} open=${!!scopeAsk} onClose=${() => setScopeAsk(null)}>
       ${scopeAsk && html`<div class="title">Replace ${nameOf(scopeAsk.from)}</div>
         <div class="muted">with ${displayName(scopeAsk.ex, exercisesById)}</div>
-        ${REPLACE_SCOPES.map(o => html`<button class="opt" onClick=${() => applyScope(o.scope)}><b>${o.label}</b><span class="muted">${o.sub}</span></button>`)}
+        ${REPLACE_SCOPES.filter(o => o.scope !== 'template' || templates.some(t => t.id === program?.templateId)).map(o => html`<button class="opt" onClick=${() => applyScope(o.scope)}><b>${o.label}</b><span class="muted">${o.sub}</span></button>`)}
         <${Button} kind="ghost" class="block" onClick=${() => setScopeAsk(null)}>Cancel<//>`}
     <//>
     ${mode === 'live' && html`<${PlatesSheet} open=${platesOpen} onClose=${() => setPlatesOpen(false)}

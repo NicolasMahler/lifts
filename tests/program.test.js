@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createProgram, cycleOrder, nextUp, advance, skip, swap, completeSession, endProgram, isDeloadCycle, replaceExercise, programDay, usesExercise } from '../src/core/program.js';
+import { createProgram, cycleOrder, nextUp, advance, skip, swap, completeSession, endProgram, isDeloadCycle, programDay, dayHasExercise, replaceInProgram, replaceInTemplate } from '../src/core/program.js';
 
 const NOW = '2026-11-29T10:00:00.000Z';
 const day = (id) => ({ id, name: `Day ${id}`, isRest: false, exercises: [{ exerciseId: 'bench-press', defaultSets: 3 }] });
@@ -182,80 +182,43 @@ test('ending a program drops empty rows from the kept workout, like Finish does'
   assert.deepEqual(keepSession.entries, [{ exerciseId: 'bench-press', sets: [ticked] }]);
 });
 
-// --- replacing an exercise for this cycle / the rest of the program ---
+// --- replacing an exercise for this program / its template (same day only) ---
 const exDay = (id, exs) => ({ id, name: `Day ${id}`, isRest: false, exercises: exs.map(([exerciseId, defaultSets = 3]) => ({ exerciseId, defaultSets })) });
-const twoUpper = () => createProgram({ id: 't2', name: 'UU', cycleCount: 4, days: [exDay('U1', [['bench', 4], ['row']]), exDay('U2', [['incline'], ['bench']])] }, NOW);
+const uuTemplate = () => ({ id: 't2', name: 'UU', cycleCount: 4, days: [exDay('U1', [['bench', 4], ['row']]), exDay('U2', [['incline'], ['bench']])] });
 const exIds = (d) => d.exercises.map(x => x.exerciseId);
 
-test('replaceExercise cycle: every day of that cycle uses the new exercise, keeping its sets', () => {
-  const p = replaceExercise(twoUpper(), { from: 'bench', to: 'db-bench', scope: 'cycle', cycle: 1 });
-  assert.deepEqual(exIds(programDay(p, 1, 'U1')), ['db-bench', 'row']);
-  assert.equal(programDay(p, 1, 'U1').exercises[0].defaultSets, 4);
-  assert.deepEqual(exIds(programDay(p, 1, 'U2')), ['incline', 'db-bench']);
-  // next cycle is back to normal, and the program's own days are untouched
-  assert.deepEqual(exIds(programDay(p, 2, 'U1')), ['bench', 'row']);
-  assert.deepEqual(exIds(p.days[0]), ['bench', 'row']);
-});
-
-test('nextUp shows the cycle replacement', () => {
-  let p = replaceExercise(twoUpper(), { from: 'bench', to: 'db-bench', scope: 'cycle', cycle: 1 });
-  p = advance(p, 'done', NOW);
-  assert.deepEqual(exIds(nextUp(p).day), ['incline', 'db-bench']);
-});
-
-test('replaceExercise program: every day for the rest of the program', () => {
-  const p = replaceExercise(twoUpper(), { from: 'bench', to: 'db-bench', scope: 'program', cycle: 1 });
+test('replaceInProgram: only that day, every remaining cycle, keeping its sets', () => {
+  const p = replaceInProgram(createProgram(uuTemplate(), NOW), { dayId: 'U1', from: 'bench', to: 'db-bench' });
   for (const c of [1, 2, 4]) {
     assert.deepEqual(exIds(programDay(p, c, 'U1')), ['db-bench', 'row']);
-    assert.deepEqual(exIds(programDay(p, c, 'U2')), ['incline', 'db-bench']);
+    assert.deepEqual(exIds(programDay(p, c, 'U2')), ['incline', 'bench']); // other day untouched
   }
+  assert.equal(programDay(p, 1, 'U1').exercises[0].defaultSets, 4);
 });
 
-test('replaceExercise: a day that already has the new exercise drops the old one (no duplicates)', () => {
-  const p0 = createProgram({ id: 't3', name: 'X', cycleCount: 4, days: [exDay('A', [['bench'], ['db-bench']])] }, NOW);
-  for (const scope of ['cycle', 'program']) {
-    const p = replaceExercise(p0, { from: 'bench', to: 'db-bench', scope, cycle: 1 });
-    assert.deepEqual(exIds(programDay(p, 1, 'A')), ['db-bench']);
-  }
+test('replaceInTemplate: the same day of the template (future programs)', () => {
+  const t = replaceInTemplate(uuTemplate(), { dayId: 'U1', from: 'bench', to: 'db-bench' });
+  assert.deepEqual(exIds(t.days[0]), ['db-bench', 'row']);
+  assert.deepEqual(exIds(t.days[1]), ['incline', 'bench']);
+  assert.deepEqual(exIds(createProgram(t, NOW).days[0]), ['db-bench', 'row']);
 });
 
-test('replaceExercise cycle: repeated replaces end on the last pick; replacing back undoes it', () => {
-  let p = replaceExercise(twoUpper(), { from: 'bench', to: 'db-bench', scope: 'cycle', cycle: 1 });
-  p = replaceExercise(p, { from: 'db-bench', to: 'cable-fly', scope: 'cycle', cycle: 1 });
-  assert.deepEqual(exIds(programDay(p, 1, 'U2')), ['incline', 'cable-fly']);
-  p = replaceExercise(p, { from: 'cable-fly', to: 'bench', scope: 'cycle', cycle: 1 });
-  assert.deepEqual(exIds(programDay(p, 1, 'U2')), ['incline', 'bench']);
-  p = replaceExercise(p, { from: 'bench', to: 'db-bench', scope: 'cycle', cycle: 1 });
+test('replace: a day that already has the new exercise drops the old one (no duplicates)', () => {
+  const p = createProgram({ id: 't3', name: 'X', cycleCount: 4, days: [exDay('A', [['bench'], ['db-bench']])] }, NOW);
+  assert.deepEqual(exIds(replaceInProgram(p, { dayId: 'A', from: 'bench', to: 'db-bench' }).days[0]), ['db-bench']);
+});
+
+test('dayHasExercise: whether that day (as it is this cycle) has it', () => {
+  const p = createProgram(uuTemplate(), NOW);
+  assert.equal(dayHasExercise(p, 1, 'U1', 'bench'), true);
+  assert.equal(dayHasExercise(p, 1, 'U1', 'incline'), false);
+  assert.equal(dayHasExercise(p, 1, 'nope', 'bench'), false);
+});
+
+test('programDay: per-cycle swaps saved by st-v46 still apply for their cycle', () => {
+  const p = { ...createProgram(uuTemplate(), NOW), exerciseSwaps: { 1: { bench: 'db-bench' } } };
   assert.deepEqual(exIds(programDay(p, 1, 'U2')), ['incline', 'db-bench']);
-});
-
-test('replaceExercise program: earlier cycle swaps do not override the new days', () => {
-  let p = replaceExercise(twoUpper(), { from: 'bench', to: 'db-bench', scope: 'cycle', cycle: 1 });
-  p = replaceExercise(p, { from: 'row', to: 'bench', scope: 'program', cycle: 1 });
-  // U1 was [bench, row]; it already has bench, so row is dropped rather than doubled, and the
-  // old cycle swap of bench no longer hides the bench just picked
-  assert.deepEqual(exIds(programDay(p, 1, 'U1')), ['bench']);
-  // a swap into the replaced exercise now points at the new one
-  let q = replaceExercise(twoUpper(), { from: 'bench', to: 'db-bench', scope: 'cycle', cycle: 1 });
-  q = replaceExercise(q, { from: 'db-bench', to: 'cable-fly', scope: 'program', cycle: 1 });
-  assert.deepEqual(exIds(programDay(q, 1, 'U2')), ['incline', 'cable-fly']);
-});
-
-test('usesExercise: looks at the days as they are this cycle', () => {
-  const p = replaceExercise(twoUpper(), { from: 'bench', to: 'db-bench', scope: 'cycle', cycle: 1 });
-  assert.equal(usesExercise(p, 'db-bench', 1), true);
-  assert.equal(usesExercise(p, 'db-bench', 2), false);
-  assert.equal(usesExercise(p, 'bench', 2), true);
-});
-
-test('programDay: programs saved before replacements existed work as before', () => {
-  const p = twoUpper();
-  delete p.exerciseSwaps;
-  assert.deepEqual(exIds(programDay(p, 1, 'U1')), ['bench', 'row']);
-  assert.equal(programDay(p, 1, 'nope'), undefined);
-});
-
-test('usesExercise: whether any program day has it', () => {
-  assert.equal(usesExercise(twoUpper(), 'bench', 1), true);
-  assert.equal(usesExercise(twoUpper(), 'squat', 1), false);
+  assert.deepEqual(exIds(programDay(p, 2, 'U2')), ['incline', 'bench']);
+  const old = createProgram(uuTemplate(), NOW); delete old.exerciseSwaps;
+  assert.deepEqual(exIds(programDay(old, 1, 'U1')), ['bench', 'row']);
 });

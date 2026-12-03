@@ -25,7 +25,7 @@ export function createProgram(template, now) {
 // Templates and programs saved before the option existed have no field: they keep the deload.
 export const isDeloadCycle = (program, cycle) => program.deload !== false && cycle === program.cycleCount;
 
-export { programDay, usesExercise, replaceExercise } from './programDay.js';
+export { programDay, dayHasExercise, replaceInProgram, replaceInTemplate } from './programDay.js';
 
 export function cycleOrder(program, cycle) {
   return program.cycleOrderOverrides[cycle] ?? program.days.map(d => d.id);
