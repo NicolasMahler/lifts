@@ -127,7 +127,7 @@ function SetRow({ set, label, ghost, pr, rpeEnabled, onChange, onToggle, onDelet
     <div class="set-wrap ${pr ? 'is-pr' : ''}">${now
       ? html`<div class="wt-step">
           <button class="wt-btn minus" aria-label="Weight minus 5 lb" onClick=${() => stepWeight(-WEIGHT_STEP)}>−5</button>
-          <${NumberInput} label="Weight lb" value=${set.weight} placeholder=${ghost?.weight ?? 0} onChange=${v => onChange({ weight: v })} />
+          <${NumberInput} fit label="Weight lb" value=${set.weight} placeholder=${ghost?.weight ?? 0} onChange=${v => onChange({ weight: v })} />
           <button class="wt-btn plus" aria-label="Weight plus 5 lb" onClick=${() => stepWeight(WEIGHT_STEP)}>+5</button>
         </div>`
       : html`<${NumberInput} label="Weight lb" value=${set.weight} placeholder=${ghost?.weight ?? 0} onChange=${v => onChange({ weight: v })} />`}

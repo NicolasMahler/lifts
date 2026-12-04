@@ -236,16 +236,16 @@ label.field > span { display: block; font-size: 10px; color: var(--muted); margi
 .set.done input.num { font-size: 17px; }
 .set.done .chk.on { background: none; border-color: transparent; color: var(--accent); }
 
-/* Now set: −5 / +5 hugging the weight (owner picked A1 on https://claude.ai/artifact/Y5sktWHMC3YZpT4igSnpL4).
-   The number stays under the "lb" heading; −5 tucks into the empty end of the reps column.
-   Sized for up to 3 digits plus a half (187.5). */
-.wt-step { display: flex; align-items: center; margin-left: -38px; }
-.wt-btn { flex: none; width: 38px; height: 44px; padding: 0 4px; border: 0; background: none; color: var(--accent);
+/* Now set: −5 / +5 hugging the weight (owner picked A1 on https://claude.ai/artifact/Y5sktWHMC3YZpT4igSnpL4,
+   then asked for them closer still). The field is as wide as its number (NumberInput fit), so
+   the buttons sit right against it; −5 tucks into the empty set-label column. */
+.wt-step { display: flex; align-items: center; margin-left: -32px; }
+.wt-btn { flex: none; width: 32px; height: 44px; padding: 0 3px; border: 0; background: none; color: var(--accent);
   font-size: 15px; font-weight: 700; cursor: pointer; transition: opacity var(--dur-fast) linear; }
 .wt-btn.minus { text-align: right; }
 .wt-btn.plus { text-align: left; }
 .wt-btn:active { opacity: .55; transition-duration: 0s; }
-.set.now .wt-step input.num { flex: none; width: 4.6ch; padding: 0; text-align: center; }
+.set.now .wt-step input.num { flex: none; min-width: 2ch; padding: 0; text-align: center; } /* width: NumberInput fit */
 
 /* An exercise's version ("- Machine", "- Rope"): quieter than the name it follows (ExName). */
 .ex-version { font-weight: 400; font-size: .82em; color: var(--muted); letter-spacing: 0; white-space: nowrap; }

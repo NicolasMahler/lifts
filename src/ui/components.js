@@ -191,7 +191,11 @@ export function Button({ kind = 'primary', disabled, onClick, children, class: c
 // A text box with the decimal keypad (not type="number"): it keeps exactly what you type —
 // "185." stays "185." while you finish "185.5" — and only reports the number. A number box would
 // read "185." as 185 or empty, the re-render would wipe the "." and jump the cursor to the start.
-export function NumberInput({ value, placeholder, onChange, label, class: cls = '' }) {
+// Width in ch for a number: digits are 1ch (tabular), a point about half.
+const fitWidth = (t) => t.replace(/\./g, '').length + (t.includes('.') ? 0.45 : 0) + 0.15;
+
+// fit: the field is as wide as its number (or placeholder), so buttons beside it can hug it.
+export function NumberInput({ value, placeholder, onChange, label, class: cls = '', fit = false }) {
   const [text, setText] = useState(value == null ? '' : String(value));
   // Show what was typed while it still means the stored value; otherwise (the value was changed
   // elsewhere, e.g. ✓ filled in the grey value) show the value.
@@ -203,6 +207,7 @@ export function NumberInput({ value, placeholder, onChange, label, class: cls = 
   const selectAll = (el) => { if (document.activeElement === el) el.setSelectionRange(0, el.value.length); };
   return html`<input class="num ${cls}" type="text" inputmode="decimal" autocomplete="off" spellcheck="false"
     aria-label=${label} placeholder=${placeholder ?? ''}
+    style=${fit ? `width:${fitWidth(String(shown || placeholder || '0'))}ch` : undefined}
     value=${shown}
     onFocus=${e => { const el = e.currentTarget; justFocused.current = true; setTimeout(() => selectAll(el), 0); }}
     onMouseUp=${e => { if (justFocused.current) { e.preventDefault(); selectAll(e.currentTarget); } justFocused.current = false; }}
