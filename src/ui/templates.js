@@ -279,8 +279,8 @@ export function ProgramEditor({ program, onDone }) {
     <${Header} title="Edit program">
       <button class="btn link" onClick=${onDone}>‹ Today</button>
     <//>
-    <p class="program-banner">Changes here apply from your next workout until <b>${program.name}</b> ends.
-      ${template ? 'The template stays as it is.' : ''} Workouts you've logged don't change.</p>
+    <p class="program-banner">Changes here apply from your next workout until <b>${program.name}</b> ends.${' '}
+      ${template && !toTemplate ? 'The template stays as it is. ' : ''}${template && toTemplate ? 'The template gets them too. ' : ''}Workouts you've logged don't change.</p>
     <${DaysEditor} days=${days} setDays=${setDays} />
     ${template && html`<label class="row setting-row">
       <span class="grow">Also update the template</span>
