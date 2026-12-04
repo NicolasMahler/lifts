@@ -2,17 +2,19 @@
 import { html, useState, useRef, useEffect, useLayoutEffect } from '../../vendor/preact-htm.js';
 import { useData } from '../data/store.js';
 import { uid } from '../core/ids.js';
-import { Button, Header, Stepper, Sheet, ScreenSwap, ExName } from './components.js';
-import { displayName } from '../core/equipment.js';
+import { Button, Header, Stepper, Sheet, ScreenSwap } from './components.js';
 import { ExercisePicker, ExerciseLibrary } from './exercises.js';
 import { swipeAxis, swipeStep, holdPage } from './swipe.js';
 import { moveItem } from './reorder.js';
 import { useDragReorder } from './dragList.js';
+import { ExerciseList, DaysLibrary, SavedDayEditor, HANDLE_ICON } from './days.js';
+import { linkedSource, dayDiffers, pasteDay, savedDayFrom, copyName, addedHere } from '../core/days.js';
 
 const MIN_CYCLES = 6, MAX_CYCLES = 12;
+// The halves of the tab's title switch (owner: "Programs | Days | Exercises").
+const HALVES = [['templates', 'Programs'], ['days', 'Days'], ['exercises', 'Exercises']];
 
 const newTemplate = () => ({ id: uid(), name: '', cycleCount: 8, deload: true, days: [] });
-const HANDLE_ICON = html`<svg aria-hidden="true" width="20" height="14" viewBox="0 0 20 14"><path d="M2 2h16M2 7h16M2 12h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`;
 const dayLabel = (d) => d.name || (d.isRest ? 'Rest' : 'Untitled');
 const newDay = (isRest, n) => ({ id: uid(), name: isRest ? 'Rest' : `Day ${n}`, isRest, exercises: [] });
 const move = (list, i, d) => {
@@ -24,16 +26,28 @@ const move = (list, i, d) => {
 };
 
 function DayEditor({ day, index, onChange, onMove, onDelete, onAddExercise, exercisesById, first, last }) {
+  const { days: savedDays, actions } = useData();
+  // The day as it was before a paste; "Undo paste" is offered while the day is still exactly as pasted.
+  const [beforePaste, setBeforePaste] = useState(null);
   const setEx = (exercises) => onChange({ ...day, exercises });
-  // Exercises reorder by dragging their handle, like the Reorder days sheet (dragList.js).
-  // Row ids: the exercise id, made unique if a day somehow lists one twice (old backups).
-  const seen = {};
-  const exIds = day.exercises.map(x => { seen[x.exerciseId] = (seen[x.exerciseId] ?? 0) + 1; return seen[x.exerciseId] > 1 ? `${x.exerciseId}#${seen[x.exerciseId]}` : x.exerciseId; });
-  const dl = useDragReorder({ ids: exIds, rowSelector: '.ex-drag-row',
-    onMove: (from, to) => setEx(moveItem(day.exercises, from, to)) });
+  // A day pasted from (or saved as) a saved day remembers it; it's marked, and when its exercises
+  // differ, the change can go back to the saved day, into a new one, or stay here only.
+  const source = linkedSource(day, savedDays);
+  const differs = !!source && dayDiffers(day, source);
+  const paste = (sd) => { setBeforePaste(day); onChange(pasteDay(day, sd)); };
+  const undoPaste = () => { onChange(beforePaste); setBeforePaste(null); };
+  const saveAsNew = async () => {
+    const sd = savedDayFrom({ ...day, name: copyName(day.name.trim() || 'Untitled', savedDays) }, uid());
+    await actions.saveDay(sd);
+    setBeforePaste(null);
+    onChange({ ...day, sourceDayId: sd.id });
+  };
+  const updateSaved = () => actions.saveDay({ ...source, exercises: day.exercises.map(x => ({ ...x })) });
+  const keepHere = () => { const { sourceDayId, ...rest } = day; onChange(rest); };
+  const empty = !day.isRest && day.exercises.length === 0;
   return html`<div class="day-card">
     <div class="day-card-head">
-      <span class="label-sm">Day ${index + 1}${day.isRest ? ' · Rest' : ''}</span>
+      <span class="label-sm">Day ${index + 1}${day.isRest ? ' · Rest' : ''}${source && html`<span class="acc"> · Saved day${differs ? ' · changed here' : ''}</span>`}</span>
       <span class="spacer"></span>
       <button class="btn ghost sm pointer-only" disabled=${first} onClick=${() => onMove(-1)} aria-label="Move day earlier">←</button>
       <button class="btn ghost sm pointer-only" disabled=${last} onClick=${() => onMove(1)} aria-label="Move day later">→</button>
@@ -42,24 +56,26 @@ function DayEditor({ day, index, onChange, onMove, onDelete, onAddExercise, exer
     ${day.isRest
       ? html`<div class="muted" style="margin-top:12px">Rest day — nothing to log.</div>`
       : html`<div style="margin-top:6px">
-          ${day.exercises.length === 0 && html`<div class="muted" style="padding:12px 0">No exercises yet.</div>`}
-          <div class="ex-drag-list ${dl.listCls}" ref=${dl.listRef}>
-          ${day.exercises.map((x, i) => {
-            const r = dl.row(i);
-            const name = exercisesById[x.exerciseId] ? displayName(exercisesById[x.exerciseId], exercisesById) : 'Unknown exercise';
-            return html`<div class="list-row ex-drag-row ${r.cls}" key=${exIds[i]} data-id=${exIds[i]} style=${r.style}>
-            <div class="grow"><${ExName} ex=${exercisesById[x.exerciseId]} all=${exercisesById} />
-              <div class="muted">${x.defaultSets} sets to start</div></div>
-            <${Stepper} label="Default sets" value=${x.defaultSets} min=${1} max=${10}
-              onChange=${v => setEx(day.exercises.map((y, k) => (k === i ? { ...y, defaultSets: v } : y)))} />
-            <button class="del" onClick=${() => setEx(day.exercises.filter((_, k) => k !== i))} aria-label=${`Remove ${name}`}>✕</button>
-            <button class="sr-only mv-up" disabled=${i === 0} onClick=${() => dl.step(i, -1, '.mv-up')}>Move ${name} up</button>
-            <button class="sr-only mv-down" disabled=${i === day.exercises.length - 1} onClick=${() => dl.step(i, 1, '.mv-down')}>Move ${name} down</button>
-            <button class="handle" aria-label=${`Drag ${name} to reorder. Arrow keys move it.`} ...${dl.handle(i)}>${HANDLE_ICON}</button>
-          </div>`;
-          })}
+          ${empty && html`<div class="muted" style="padding:12px 0">No exercises yet.</div>`}
+          <${ExerciseList} exercises=${day.exercises} exercisesById=${exercisesById} onChange=${setEx}
+            tagged=${differs ? addedHere(day, source) : null} />
+          <div class="row">
+            <button class="btn link" onClick=${onAddExercise}>+ Exercise</button>
+            ${beforePaste && source && !differs && html`<button class="btn link ex-remove" onClick=${undoPaste}>Undo paste</button>`}
           </div>
-          <button class="btn link" onClick=${onAddExercise}>+ Exercise</button>
+          ${empty && savedDays.length > 0 && html`<div class="paste-days">
+            <div class="label-sm">Or paste a saved day</div>
+            <div class="paste-chips">${[...savedDays].sort((a, b) => a.name.localeCompare(b.name)).map(sd => html`<button class="chip" onClick=${() => paste(sd)}>${sd.name || 'Untitled'}</button>`)}</div>
+          </div>`}
+          ${!empty && !source && html`<div class="row"><button class="btn link" onClick=${saveAsNew}>Save as day</button></div>`}
+          ${differs && html`<div class="day-diff">
+            <div class="muted">This day differs from the saved “${source.name}”.</div>
+            <div class="row">
+              <button class="btn link" onClick=${updateSaved}>Update saved day</button>
+              <button class="btn link" onClick=${saveAsNew}>Save as new day</button>
+              <button class="btn link ex-remove" onClick=${keepHere}>Keep here only</button>
+            </div>
+          </div>`}
         </div>`}
     <div><button class="btn link" style="color:var(--danger)" onClick=${onDelete}>Delete day</button></div>
   </div>`;
@@ -282,23 +298,29 @@ function TemplateEditor({ template, onDone, onStartProgram }) {
 // The tab has two halves, Templates and Exercises, switched by the underlined control at the top.
 export function TemplatesScreen({ onStartProgram, openTemplateId }) {
   const { templates } = useData();
+  // view: 'list' | 'new' | { edit: templateId } | { day: savedDayId | 'new' }
   const [view, setView] = useState(openTemplateId ? { edit: openTemplateId } : 'list');
-  const [half, setHalf] = useState('templates'); // 'templates' | 'exercises'
+  const [half, setHalf] = useState('templates'); // 'templates' | 'days' | 'exercises'
   // Kept here (not in the list) so the search survives opening a template and coming back.
   const [exSearch, setExSearch] = useState({ q: '', showArchived: false });
 
-  // Opening a template slides the editor in; back slides the list back (ScreenSwap).
+  // Opening a template or a saved day slides its editor in; back slides the list back (ScreenSwap).
   const editing = view === 'new' || view.edit;
+  const dayOpen = view?.day;
   let body;
   if (editing) {
     const t = view.edit ? templates.find(x => x.id === view.edit) : null;
     body = html`<${TemplateEditor} key=${view.edit ?? 'new'} template=${t} onDone=${() => setView('list')} onStartProgram=${onStartProgram} />`;
+  } else if (dayOpen) {
+    body = html`<${SavedDayEditor} key=${view.day} dayId=${view.day} onDone=${() => setView('list')} />`;
   } else body = html`<div class="screen">
-    <h1 class="title-switch" style=${`--i:${half === 'exercises' ? 1 : 0}`}>
-      ${[['templates', 'Templates'], ['exercises', 'Exercises']].map(([k, label]) => html`<button
+    <h1 class="title-switch three" style=${`--i:${HALVES.findIndex(([k]) => k === half)}`}>
+      ${HALVES.map(([k, label]) => html`<button
         aria-pressed=${half === k} class=${half === k ? 'on' : ''} onClick=${() => setHalf(k)}>${label}</button>`)}
     </h1>
-    ${half === 'exercises' ? html`<${ExerciseLibrary} search=${exSearch} onSearch=${setExSearch} />` : html`
+    ${half === 'exercises' ? html`<${ExerciseLibrary} search=${exSearch} onSearch=${setExSearch} />`
+      : half === 'days' ? html`<${DaysLibrary} onOpen=${id => setView({ day: id })} />`
+      : html`
       ${templates.length === 0 && html`<p class="muted">No templates yet. A template is your list of days, repeated for 6–12 cycles.</p>`}
       ${templates.length > 0 && html`<div class="card">
         ${templates.map(t => html`<div class="list-row tap" onClick=${() => setView({ edit: t.id })}>
@@ -309,5 +331,6 @@ export function TemplatesScreen({ onStartProgram, openTemplateId }) {
       </div>`}
       <${Button} class="block" onClick=${() => setView('new')}>+ New template<//>`}
   </div>`;
-  return html`<${ScreenSwap} k=${editing ? `edit:${view.edit ?? 'new'}` : 'list'} depth=${editing ? 1 : 0}>${body}<//>`;
+  const k = editing ? `edit:${view.edit ?? 'new'}` : dayOpen ? `day:${view.day}` : 'list';
+  return html`<${ScreenSwap} k=${k} depth=${editing || dayOpen ? 1 : 0}>${body}<//>`;
 }

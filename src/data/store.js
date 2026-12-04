@@ -17,8 +17,8 @@ const upsert = (list, obj) => {
 };
 
 async function loadAll() {
-  const [loaded, templates, programs, sessions, settings] = await Promise.all([
-    db.getAll('exercises'), db.getAll('templates'), db.getAll('programs'), db.getAll('sessions'), db.getSettings(),
+  const [loaded, templates, programs, sessions, days, settings] = await Promise.all([
+    db.getAll('exercises'), db.getAll('templates'), db.getAll('programs'), db.getAll('sessions'), db.getAll('days'), db.getSettings(),
   ]);
   // One-time fill of equipment on starters seeded before equipment existed.
   const filled = backfillStarters(loaded, STARTER_EXERCISES);
@@ -26,7 +26,7 @@ async function loadAll() {
   for (const e of filled) await db.put('exercises', e).catch(() => {});
   const byId = Object.fromEntries(filled.map(e => [e.id, e]));
   const exercises = loaded.map(e => byId[e.id] ?? e);
-  return { exercises, templates, programs, sessions, settings };
+  return { exercises, templates, programs, sessions, days, settings };
 }
 
 export function DataProvider({ children }) {
@@ -54,6 +54,11 @@ export function DataProvider({ children }) {
     saveTemplate: saveIn('templates', 'templates'),
     saveProgram: saveIn('programs', 'programs'),
     saveSession: saveIn('sessions', 'sessions'),
+    saveDay: saveIn('days', 'days'),
+    deleteDay: async (id) => {
+      setData(d => ({ ...d, days: d.days.filter(x => x.id !== id) }));
+      await write(() => db.remove('days', id));
+    },
     deleteTemplate: async (id) => {
       setData(d => ({ ...d, templates: d.templates.filter(t => t.id !== id) }));
       await write(() => db.remove('templates', id));

@@ -9,7 +9,7 @@ export function buildExport(data, now) {
   return {
     app: APP, version: VERSION, exportedAt: now,
     exercises: data.exercises, templates: data.templates, programs: data.programs,
-    sessions: data.sessions, settings: data.settings,
+    sessions: data.sessions, days: data.days ?? [], settings: data.settings,
   };
 }
 
@@ -23,8 +23,11 @@ export function parseImport(text) {
   if (!isObj(file) || file.app !== APP) throw new Error("This isn't a Strength Tracker backup");
   if (file.version !== VERSION) throw new Error(`Unsupported backup version: ${file.version}`);
   if (!ARRAYS.every(k => Array.isArray(file[k])) || !isObj(file.settings)) throw new Error('This backup is incomplete');
-  const intact = ARRAYS.every(k => file[k].every(isRecord)) && file.sessions.every(isSession);
+  // Saved days arrived later: a backup made before them has none (an empty library).
+  const days = file.days ?? [];
+  const intact = ARRAYS.every(k => file[k].every(isRecord)) && file.sessions.every(isSession)
+    && Array.isArray(days) && days.every(isRecord);
   if (!intact) throw new Error('This backup is damaged');
   const { exercises, templates, programs, sessions } = file;
-  return { exercises, templates, programs, sessions, settings: { ...DEFAULT_SETTINGS, ...file.settings } };
+  return { exercises, templates, programs, sessions, days, settings: { ...DEFAULT_SETTINGS, ...file.settings } };
 }

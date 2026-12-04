@@ -4,8 +4,9 @@
 import { STARTER_EXERCISES, DEFAULT_SETTINGS } from '../core/seed.js';
 
 const DB_NAME = 'strength-tracker';
-const DB_VERSION = 1;
-export const STORES = ['exercises', 'templates', 'programs', 'sessions'];
+// v2 (2026-12): + 'days' (saved days).
+const DB_VERSION = 2;
+export const STORES = ['exercises', 'templates', 'programs', 'sessions', 'days'];
 const SETTINGS_STORE = 'settings';
 const SETTINGS_KEY = 'settings';
 
@@ -26,11 +27,13 @@ export function openDB() {
   dbPromise = new Promise((resolve, reject) => {
     const open = indexedDB.open(DB_NAME, DB_VERSION);
     let fresh = false;
-    open.onupgradeneeded = () => {
+    open.onupgradeneeded = (e) => {
       const db = open.result;
       for (const s of STORES) if (!db.objectStoreNames.contains(s)) db.createObjectStore(s, { keyPath: 'id' });
       if (!db.objectStoreNames.contains(SETTINGS_STORE)) db.createObjectStore(SETTINGS_STORE);
-      fresh = true;
+      // Only a brand-new database is "fresh" (seed + default settings). An upgrade (e.g. v1 → v2
+      // adding 'days') must not reseed or reset the owner's settings.
+      fresh = e.oldVersion === 0;
     };
     open.onsuccess = async () => {
       const db = open.result;
@@ -93,7 +96,7 @@ export const replaceAll = (data) => run([...STORES, SETTINGS_STORE], 'readwrite'
     for (const s of STORES) {
       const os = tx.objectStore(s);
       os.clear();
-      for (const obj of data[s]) os.put(obj);
+      for (const obj of data[s] ?? []) os.put(obj);
     }
     tx.objectStore(SETTINGS_STORE).put({ ...DEFAULT_SETTINGS, ...data.settings }, SETTINGS_KEY);
   } catch (e) {
