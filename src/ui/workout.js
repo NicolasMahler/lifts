@@ -124,7 +124,6 @@ function SetRow({ set, label, ghost, pr, rpeEnabled, onChange, onToggle, onDelet
     <div class="set ${cls}" style=${sw.style}>
     ${now && html`<span class="now-label">Now · ${set.isWarmup ? 'Warm-up' : `Set ${label}`}</span>`}
     <span class="label ${set.isWarmup ? 'w' : ''}">${label}</span>
-    <${NumberInput} label="Reps" value=${set.reps} placeholder=${ghost?.reps ?? 0} onChange=${v => onChange({ reps: v })} />
     <div class="set-wrap ${pr ? 'is-pr' : ''}">${now
       ? html`<div class="wt-step">
           <button class="wt-btn minus" aria-label="Weight minus 5 lb" onClick=${() => stepWeight(-WEIGHT_STEP)}>−5</button>
@@ -133,6 +132,7 @@ function SetRow({ set, label, ghost, pr, rpeEnabled, onChange, onToggle, onDelet
         </div>`
       : html`<${NumberInput} label="Weight lb" value=${set.weight} placeholder=${ghost?.weight ?? 0} onChange=${v => onChange({ weight: v })} />`}
       ${pr && html`<span class="pr-tag ${popPr ? 'pop' : ''}">PR</span>`}</div>
+    <${NumberInput} label="Reps" value=${set.reps} placeholder=${ghost?.reps ?? 0} onChange=${v => onChange({ reps: v })} />
     ${rpeEnabled && html`<${NumberInput} label="RPE" step=${0.5} value=${set.rpe} placeholder="RPE" onChange=${v => onChange({ rpe: v })} />`}
     <button class="chk ${set.done ? 'on' : ''}" disabled=${!canTick} onClick=${onToggle} aria-label=${set.done ? 'Untick set' : 'Log set'}>✓</button>
     <button class="del pointer-only" style="grid-column:1/-1;justify-self:end" tabindex="-1" aria-hidden="true" onClick=${onDelete}>Delete set</button>
@@ -260,7 +260,7 @@ function ExerciseCard({ entry, index, session, ctx, onEntry, onRemove, onReplace
     ${ex?.isBodyweight && html`<div class="muted">Weight = added lb${settings.bodyweight == null ? '' : ` · bodyweight ${settings.bodyweight} lb`}</div>`}
     ${ex?.isBodyweight && settings.bodyweight == null && html`<div class="warn">Set your bodyweight in Settings</div>`}
     ${!canWarm && index > 0 && html`<div class="muted">No warm-ups: ${ex?.primaryMuscle} already warmed up earlier</div>`}
-    <div class="set hdr ${settings.rpeEnabled ? 'rpe' : ''}"><span>Set</span><span>Reps</span><span>lb</span>${settings.rpeEnabled && html`<span>RPE</span>`}<span></span></div>
+    <div class="set hdr ${settings.rpeEnabled ? 'rpe' : ''}"><span>Set</span><span>lb</span><span>Reps</span>${settings.rpeEnabled && html`<span>RPE</span>`}<span></span></div>
     ${rows}
     <div class="row" style="margin-top:4px">
       <button class="btn link" onClick=${() => { added(entry.sets.length); setSets([...entry.sets, blankSet()]); }}>+ Set</button>
