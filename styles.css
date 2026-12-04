@@ -475,3 +475,7 @@ h2.acc-rule { color: var(--accent); border-bottom-color: var(--accent); }
 .sum-row .grow { flex: 1; min-width: 0; }
 .sum-row .chg { min-width: 64px; text-align: right; color: var(--muted); font-size: 14px; }
 .sum-row .pr-mark { color: var(--accent); font-weight: 700; font-size: 13px; letter-spacing: .08em; }
+
+/* Edit this program (from Today): what the edit touches, said once above the days. */
+.program-banner { margin: 4px 0 8px; padding: 10px 0 10px 12px; border-left: 2px solid var(--accent); color: var(--muted); font-size: 14px; }
+.program-banner b { color: var(--fg); font-weight: 600; }

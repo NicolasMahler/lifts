@@ -3,7 +3,8 @@ import { html, useState } from '../../vendor/preact-htm.js';
 import { useData } from '../data/store.js';
 import { createProgram, nextUp, advance, skip, swap, cycleOrder, endProgram } from '../core/program.js';
 import { buildSession } from '../core/session.js';
-import { Card, Button, Header, Sheet } from './components.js';
+import { Card, Button, Header, Sheet, ScreenSwap } from './components.js';
+import { ProgramEditor } from './templates.js';
 
 const DAY_MS = 86400000;
 const nowIso = () => new Date().toISOString();
@@ -34,7 +35,7 @@ function daysSinceDay(program, sessions, dayId) {
   return last ? Math.floor((Date.now() - new Date(last)) / DAY_MS) : null;
 }
 
-function ProgramToday({ program, onStartWorkout, onEnd }) {
+function ProgramToday({ program, onStartWorkout, onEnd, onEdit }) {
   const { actions, templates, sessions, settings, inProgressSession } = useData();
   const [swapOpen, setSwapOpen] = useState(false);
   const [target, setTarget] = useState(null);
@@ -45,7 +46,7 @@ function ProgramToday({ program, onStartWorkout, onEnd }) {
   const resumable = inProgressSession?.programId === program.id ? inProgressSession : null;
   const log = program.dayLog.filter(l => l.cycle === next.cycle);
   const totalPositions = program.cycleCount * program.days.length;
-  const pct = Math.round((program.dayLog.length / totalPositions) * 100);
+  const pct = Math.min(100, Math.round((program.dayLog.length / totalPositions) * 100));
   const since = next.day.isRest ? null : daysSinceDay(program, sessions, next.day.id);
 
   const start = async () => {
@@ -76,7 +77,7 @@ function ProgramToday({ program, onStartWorkout, onEnd }) {
     <ol class="today-seq">${order.map((id, i) => {
       const entry = log.find(l => l.dayIndex === i);
       const cls = entry ? (entry.outcome === 'skipped' ? 'skipped' : 'done') : i === next.dayIndex ? 'now' : '';
-      return html`<li class=${cls}><span>${String(i + 1).padStart(2, '0')}</span> ${byId[id]?.name}${i === next.dayIndex ? ' ←' : ''}</li>`;
+      return html`<li class=${cls}><span>${String(i + 1).padStart(2, '0')}</span> ${byId[id]?.name ?? 'Removed day'}${i === next.dayIndex ? ' ←' : ''}</li>`;
     })}</ol>
     ${next.day.isRest
       ? html`<${Button} class="block" onClick=${() => actions.saveProgram(advance(program, 'rest', nowIso()))}>Rest day done<//>`
@@ -84,6 +85,9 @@ function ProgramToday({ program, onStartWorkout, onEnd }) {
     <div class="today-minor">
       <button class="btn link" disabled=${!!resumable} onClick=${() => actions.saveProgram(skip(program, nowIso()))}>Skip</button>
       <button class="btn link" disabled=${!!resumable || !later.length} onClick=${() => setSwapOpen(true)}>Swap</button>
+    </div>
+    <div class="today-minor">
+      <button class="btn link" disabled=${!!resumable} onClick=${onEdit}>Edit this program</button>
     </div>
     <${Sheet} open=${swapOpen} onClose=${() => { setSwapOpen(false); setTarget(null); }}>
       ${!target
@@ -112,6 +116,7 @@ function StartList({ title, onStart }) {
 export function TodayScreen({ onStartWorkout, onGoSettings, onEditTemplate }) {
   const { programs, activeProgram, templates, actions, inProgressSession } = useData();
   const [choosing, setChoosing] = useState(false);
+  const [editing, setEditing] = useState(false);
   const startProgram = (t) => actions.saveProgram(createProgram(t, nowIso())).then(() => setChoosing(false));
   const endProgramNow = async () => {
     const live = inProgressSession?.programId === activeProgram.id ? inProgressSession : null;
@@ -128,7 +133,10 @@ export function TodayScreen({ onStartWorkout, onGoSettings, onEditTemplate }) {
 
   let body;
   if (activeProgram) {
-    body = html`<${ProgramToday} program=${activeProgram} onStartWorkout=${onStartWorkout} onEnd=${endProgramNow} />`;
+    if (editing) {
+      return html`<${ScreenSwap} k="edit" depth=${1}><${ProgramEditor} program=${activeProgram} onDone=${() => setEditing(false)} /><//>`;
+    }
+    body = html`<${ProgramToday} program=${activeProgram} onStartWorkout=${onStartWorkout} onEnd=${endProgramNow} onEdit=${() => setEditing(true)} />`;
   } else {
     const last = [...programs].sort((a, b) => (a.finishedAt ?? '') < (b.finishedAt ?? '') ? 1 : -1)[0];
     const lastTemplate = last && templates.find(t => t.id === last.templateId);
@@ -142,9 +150,9 @@ export function TodayScreen({ onStartWorkout, onGoSettings, onEditTemplate }) {
       : html`<${StartList} title=${last ? 'Choose a template' : 'No program running'} onStart=${startProgram} />`;
   }
 
-  return html`<div class="screen">
+  return html`<${ScreenSwap} k="today" depth=${0}><div class="screen">
     <${BackupReminder} onGoSettings=${onGoSettings} />
     ${!activeProgram && html`<${Header} title="Today" />`}
     ${body}
-  </div>`;
+  </div><//>`;
 }

@@ -8,6 +8,7 @@ import { swipeAxis, swipeStep, holdPage } from './swipe.js';
 import { moveItem } from './reorder.js';
 import { useDragReorder } from './dragList.js';
 import { ExerciseList, DaysLibrary, SavedDayEditor, HANDLE_ICON } from './days.js';
+import { editProgramDays } from '../core/program.js';
 import { linkedSource, dayDiffers, pasteDay, savedDayFrom, copyName, addedHere } from '../core/days.js';
 
 const MIN_CYCLES = 6, MAX_CYCLES = 12;
@@ -229,22 +230,74 @@ function ReorderSheet({ open, days, onDone, onClose }) {
   <//>`;
 }
 
-function TemplateEditor({ template, onDone, onStartProgram }) {
-  const { actions, exercisesById, activeProgram } = useData();
-  const [draft, setDraft] = useState(() => structuredClone(template ?? newTemplate()));
-  const [saved, setSaved] = useState(!!template);
-  const set = (patch) => { setDraft(d => ({ ...d, ...patch })); setSaved(false); };
-  const setDays = (days) => set({ days });
-  const trainingCount = draft.days.filter(d => !d.isRest).length;
-  const valid = draft.name.trim() && trainingCount > 0;
+const hasTraining = (days) => days.some(d => !d.isRest);
+
+// "Days in order": add, reorder, and the day carousel. Shared by the template and program editors.
+function DaysEditor({ days, setDays }) {
+  const { exercisesById } = useData();
   const [focusId, setFocusId] = useState(null);
   const [reordering, setReordering] = useState(false);
   const [reorderKey, setReorderKey] = useState(0); // fresh sheet state on every open
   const addDay = (isRest) => {
-    const d = newDay(isRest, trainingCount + 1);
-    setDays([...draft.days, d]);
+    const d = newDay(isRest, days.filter(x => !x.isRest).length + 1);
+    setDays([...days, d]);
     setFocusId(d.id);
   };
+  return html`
+    <div class="days-head">
+      <h2>Days in order</h2>
+      ${days.length > 1 && html`<button class="btn link" onClick=${() => { setReorderKey(k => k + 1); setReordering(true); }}>Reorder</button>`}
+    </div>
+    <div class="row day-add">
+      <${Button} kind="ghost" class="grow" onClick=${() => addDay(false)}>+ Training day<//>
+      <${Button} kind="ghost" class="grow" onClick=${() => addDay(true)}>+ Rest day<//>
+    </div>
+    <${DayCarousel} days=${days} setDays=${setDays} exercisesById=${exercisesById}
+      focusId=${focusId} onFocused=${() => setFocusId(null)} />
+    <${ReorderSheet} key=${reorderKey} open=${reordering} days=${days} onClose=${() => setReordering(false)}
+      onDone=${order => {
+        if (order.some((d, i) => d.id !== days[i].id)) setDays(order);
+        setReordering(false);
+      }} />`;
+}
+
+// Today's "Edit this program": the running program's days, from the next workout until it ends.
+// The template stays as it is unless "Also update the template" is ticked.
+export function ProgramEditor({ program, onDone }) {
+  const { actions, templates } = useData();
+  const template = templates.find(t => t.id === program.templateId);
+  const [days, setDaysState] = useState(() => structuredClone(program.days));
+  const [toTemplate, setToTemplate] = useState(false);
+  const [saved, setSaved] = useState(true);
+  const setDays = (d) => { setDaysState(d); setSaved(false); };
+  const save = async () => {
+    await actions.saveProgram(editProgramDays(program, days, new Date().toISOString()));
+    if (toTemplate && template) await actions.saveTemplate({ ...template, days: structuredClone(days) });
+    onDone();
+  };
+  return html`<div class="screen">
+    <${Header} title="Edit program">
+      <button class="btn link" onClick=${onDone}>‹ Today</button>
+    <//>
+    <p class="program-banner">Changes here apply from your next workout until <b>${program.name}</b> ends.
+      ${template ? 'The template stays as it is.' : ''} Workouts you've logged don't change.</p>
+    <${DaysEditor} days=${days} setDays=${setDays} />
+    ${template && html`<label class="row setting-row">
+      <span class="grow">Also update the template</span>
+      <input type="checkbox" checked=${toTemplate} onChange=${e => { setToTemplate(e.currentTarget.checked); setSaved(false); }} />
+    </label>`}
+    <${Button} class="block" disabled=${saved || !hasTraining(days)} onClick=${save}>Save program<//>
+    ${!hasTraining(days) && html`<p class="muted">A program needs at least one training day.</p>`}
+  </div>`;
+}
+
+function TemplateEditor({ template, onDone, onStartProgram }) {
+  const { actions, activeProgram } = useData();
+  const [draft, setDraft] = useState(() => structuredClone(template ?? newTemplate()));
+  const [saved, setSaved] = useState(!!template);
+  const set = (patch) => { setDraft(d => ({ ...d, ...patch })); setSaved(false); };
+  const setDays = (days) => set({ days });
+  const valid = draft.name.trim() && hasTraining(draft.days);
 
   const save = async () => {
     const t = { ...draft, name: draft.name.trim() };
@@ -274,21 +327,7 @@ function TemplateEditor({ template, onDone, onStartProgram }) {
       <span class="grow">Deload</span>
       <input type="checkbox" checked=${draft.deload !== false} onChange=${e => set({ deload: e.currentTarget.checked })} />
     </label>
-    <div class="days-head">
-      <h2>Days in order</h2>
-      ${draft.days.length > 1 && html`<button class="btn link" onClick=${() => { setReorderKey(k => k + 1); setReordering(true); }}>Reorder</button>`}
-    </div>
-    <div class="row day-add">
-      <${Button} kind="ghost" class="grow" onClick=${() => addDay(false)}>+ Training day<//>
-      <${Button} kind="ghost" class="grow" onClick=${() => addDay(true)}>+ Rest day<//>
-    </div>
-    <${DayCarousel} days=${draft.days} setDays=${setDays} exercisesById=${exercisesById}
-      focusId=${focusId} onFocused=${() => setFocusId(null)} />
-    <${ReorderSheet} key=${reorderKey} open=${reordering} days=${draft.days} onClose=${() => setReordering(false)}
-      onDone=${order => {
-        if (order.some((d, i) => d.id !== draft.days[i].id)) setDays(order);
-        setReordering(false);
-      }} />
+    <${DaysEditor} days=${draft.days} setDays=${setDays} />
     <${Button} class="block" disabled=${!valid || saved} onClick=${save}>${saved ? 'Saved' : 'Save template'}<//>
     <${Button} kind="ghost" class="block" disabled=${!valid || !!activeProgram}
       onClick=${async () => onStartProgram(await save())}>Start program<//>

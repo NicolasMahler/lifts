@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createProgram, cycleOrder, nextUp, advance, skip, swap, completeSession, endProgram, isDeloadCycle, programDay, dayHasExercise, replaceInProgram, replaceInTemplate } from '../src/core/program.js';
+import { createProgram, cycleOrder, nextUp, advance, skip, swap, completeSession, endProgram, isDeloadCycle, programDay, dayHasExercise, replaceInProgram, replaceInTemplate, editProgramDays } from '../src/core/program.js';
 
 const NOW = '2026-11-29T10:00:00.000Z';
 const day = (id) => ({ id, name: `Day ${id}`, isRest: false, exercises: [{ exerciseId: 'bench-press', defaultSets: 3 }] });
@@ -221,4 +221,51 @@ test('programDay: per-cycle swaps saved by st-v46 still apply for their cycle', 
   assert.deepEqual(exIds(programDay(p, 2, 'U2')), ['incline', 'bench']);
   const old = createProgram(uuTemplate(), NOW); delete old.exerciseSwaps;
   assert.deepEqual(exIds(programDay(old, 1, 'U1')), ['bench', 'row']);
+});
+
+test('editProgramDays: new exercises from the next workout; the template is untouched', () => {
+  const t = makeTemplate();
+  const p = advanceN(createProgram(t, NOW), 1); // A done, B next
+  const days = p.days.map(d => (d.id === 'B' ? { ...d, exercises: [{ exerciseId: 'squat', defaultSets: 4 }] } : d));
+  const q = editProgramDays(p, days, NOW);
+  assert.equal(nextUp(q).day.exercises[0].exerciseId, 'squat');
+  assert.deepEqual(q.position, { cycle: 1, dayIndex: 1 });
+  assert.equal(t.days[1].exercises[0].exerciseId, 'bench-press');
+  assert.deepEqual(q.cycleOrderOverrides, {});
+});
+
+test('editProgramDays: days already done this cycle keep their places, the rest follow the new order', () => {
+  const p = advanceN(createProgram(makeTemplate(6, ['A', 'B', 'C', 'D']), NOW), 2); // A, B done
+  const q = editProgramDays(p, ['D', 'A', 'C', 'B'].map(day), NOW);
+  assert.deepEqual(cycleOrder(q, 1), ['A', 'B', 'D', 'C']);
+  assert.equal(nextUp(q).day.id, 'D');
+  assert.deepEqual(cycleOrder(q, 2), ['D', 'A', 'C', 'B']);
+});
+
+test('editProgramDays: a removed day that was done stays in this cycle; added days join', () => {
+  const p = advanceN(createProgram(makeTemplate(), NOW), 1); // A done
+  const q = editProgramDays(p, ['B', 'C', 'E'].map(day), NOW);
+  assert.deepEqual(cycleOrder(q, 1), ['A', 'B', 'C', 'E']);
+  assert.equal(nextUp(q).day.id, 'B');
+  assert.deepEqual(cycleOrder(q, 2), ['B', 'C', 'E']);
+});
+
+test('editProgramDays: nothing left this cycle moves on (or finishes on the last cycle)', () => {
+  const p = advanceN(createProgram(makeTemplate(2), NOW), 2); // A, B done; C next
+  const q = editProgramDays(p, ['A', 'B'].map(day), NOW);
+  assert.deepEqual(q.position, { cycle: 2, dayIndex: 0 });
+  assert.equal(nextUp(q).day.id, 'A');
+  const last = advanceN(createProgram(makeTemplate(2), NOW), 5); // cycle 2, C next
+  const done = editProgramDays(last, ['A', 'B'].map(day), NOW);
+  assert.equal(done.status, 'finished');
+  assert.equal(done.finishedAt, NOW);
+});
+
+test('editProgramDays: a cycle-only swap made earlier is kept for the days already done', () => {
+  let p = advanceN(createProgram(makeTemplate(), NOW), 0);
+  p = swap(p, makeTemplate(), 'C', 'cycle').program; // C, B, A this cycle
+  p = advance(p, 'done', NOW); // C done
+  const q = editProgramDays(p, ['A', 'B', 'C'].map(day), NOW);
+  assert.deepEqual(cycleOrder(q, 1), ['C', 'A', 'B']);
+  assert.equal(nextUp(q).day.id, 'A');
 });

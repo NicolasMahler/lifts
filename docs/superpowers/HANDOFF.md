@@ -22,6 +22,10 @@ Owner builds a personal iPhone strength-tracking PWA ("Lifts"). Live: https://ni
 - st-v32: on the iPhone — does tapping the Plates bar copy and paste into a set's weight? Does + Note open the keyboard? Do workout lengths in History look right?
 - `main` is all published. (An unpublished `feat/empty-fields` idea — italic ghost numbers, underlined empty fields — was dropped by the owner on 2026-11-30 as superseded by st-v22–24.)
 
+## To do (owner asked, not started)
+- Opening the current workout should scroll to the current set (the "Now" row), not the top. (2026-12-04)
+- Hold-to-spin wheel for weight/reps — parked ("leave the wheels for now"), see st-v51.
+
 ## Published so far (latest first)
 - **st-v51** (2026-12-04) — −5 / +5 hug the now-set weight (owner: closer): `NumberInput fit` sizes the field to its number (min 2ch), buttons 32px. Owner is weighing a hold-to-spin wheel (iPhone alarm style, lb | reps) — mock https://claude.ai/artifact/WKk6PdeKoG7uqGA9WvXpHk — "leave the wheels for now". Risk if built: long-press on an iOS text field brings up the magnifier.
 - **st-v50** (2026-12-04) — Owner: saved days are just templates, so no usage tracking (removed "In N templates", the editor's "Used in N" note, Update saved day's confirm, `templatesUsing`). Workout set rows read **Set · lb · Reps** (weight × reps is always the order; also the History session editor, same `SetRow`).

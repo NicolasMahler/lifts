@@ -121,3 +121,24 @@ export function swap(program, template, targetDayId, scope) {
 
   throw new Error(`Unknown swap scope: ${scope}`);
 }
+
+// "Edit this program" (from Today): the program gets new days from the next workout on.
+// This cycle, the days already done or skipped keep their places (even if removed now), so the
+// log still lines up; the rest of the cycle follows the new order. Later cycles use the new days.
+// If nothing is left this cycle, the program moves on to the next cycle (or finishes).
+export function editProgramDays(program, days, now) {
+  if (program.status === 'finished') return program;
+  const { cycle, dayIndex } = program.position;
+  const past = cycleOrder(program, cycle).slice(0, dayIndex);
+  const pastSet = new Set(past);
+  const ids = days.map(d => d.id);
+  const order = [...past, ...ids.filter(id => !pastSet.has(id))];
+  const overrides = Object.fromEntries(Object.entries(program.cycleOrderOverrides).filter(([c]) => Number(c) < cycle));
+  if (order.length !== ids.length || order.some((id, i) => id !== ids[i])) overrides[cycle] = order;
+  const next = { ...program, days, cycleOrderOverrides: overrides };
+  if (dayIndex < order.length) return next;
+  if (cycle < program.cycleCount) {
+    return { ...next, position: { cycle: cycle + 1, dayIndex: 0 } };
+  }
+  return { ...next, status: 'finished', finishedAt: now };
+}
