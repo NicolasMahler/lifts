@@ -5,7 +5,7 @@ import { lastTime, prFlags, lastNote } from '../core/history.js';
 import { deloadTargets } from '../core/deload.js';
 import { warmupAllowed } from '../core/warmup.js';
 import { sessionVolume, isWorking } from '../core/calc.js';
-import { completeSession, dayHasExercise, replaceInProgram, replaceInTemplate } from '../core/program.js';
+import { completeSession, dayNameOf, dayHasExercise, replaceInProgram, replaceInTemplate } from '../core/program.js';
 import { blankSet, cleanEntries, carriedWeight, spotlight, replaceEntry, restoreSet, workoutLength, fmtLength } from '../core/session.js';
 import { Button, Header, NumberInput, fmt, ExName, Sheet } from './components.js';
 import { displayName, normalizeExercise } from '../core/equipment.js';
@@ -303,7 +303,7 @@ export function SessionEditor({ sessionId, mode, onFinish, onBack, backLabel = '
 
   const save = (patch) => actions.saveSession({ ...session, ...patch });
   const setEntries = (entries) => save({ entries });
-  const dayName = program?.days.find(d => d.id === session.dayId)?.name ?? 'Workout';
+  const dayName = dayNameOf(program, session.dayId) ?? 'Workout';
   const ctx = { exercisesById, settings, mode, priorSessions, targets, onSetDeleted: (u) => setUndo({ ...u, id: Date.now() }) };
   // Undo puts the set back where it was; no Undo once its exercise has been removed.
   const restored = undo && restoreSet(session.entries, undo);

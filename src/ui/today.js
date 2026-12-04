@@ -1,7 +1,7 @@
 // Today screen. Spec §11, §13 (cards: backup reminder → cycle strip → next up).
 import { html, useState } from '../../vendor/preact-htm.js';
 import { useData } from '../data/store.js';
-import { createProgram, nextUp, advance, skip, swap, cycleOrder, endProgram } from '../core/program.js';
+import { createProgram, nextUp, advance, skip, swap, cycleOrder, endProgram, totalPositions, dayNameOf } from '../core/program.js';
 import { buildSession } from '../core/session.js';
 import { Card, Button, Header, Sheet, ScreenSwap } from './components.js';
 import { ProgramEditor } from './templates.js';
@@ -45,8 +45,7 @@ function ProgramToday({ program, onStartWorkout, onEnd, onEdit }) {
   const later = order.slice(next.dayIndex + 1).map(id => byId[id]);
   const resumable = inProgressSession?.programId === program.id ? inProgressSession : null;
   const log = program.dayLog.filter(l => l.cycle === next.cycle);
-  const totalPositions = program.cycleCount * program.days.length;
-  const pct = Math.min(100, Math.round((program.dayLog.length / totalPositions) * 100));
+  const pct = Math.min(100, Math.round((program.dayLog.length / totalPositions(program)) * 100));
   const since = next.day.isRest ? null : daysSinceDay(program, sessions, next.day.id);
 
   const start = async () => {
@@ -77,7 +76,7 @@ function ProgramToday({ program, onStartWorkout, onEnd, onEdit }) {
     <ol class="today-seq">${order.map((id, i) => {
       const entry = log.find(l => l.dayIndex === i);
       const cls = entry ? (entry.outcome === 'skipped' ? 'skipped' : 'done') : i === next.dayIndex ? 'now' : '';
-      return html`<li class=${cls}><span>${String(i + 1).padStart(2, '0')}</span> ${byId[id]?.name ?? 'Removed day'}${i === next.dayIndex ? ' ←' : ''}</li>`;
+      return html`<li class=${cls}><span>${String(i + 1).padStart(2, '0')}</span> ${byId[id]?.name ?? dayNameOf(program, id) ?? 'Removed day'}${i === next.dayIndex ? ' ←' : ''}</li>`;
     })}</ol>
     ${next.day.isRest
       ? html`<${Button} class="block" onClick=${() => actions.saveProgram(advance(program, 'rest', nowIso()))}>Rest day done<//>`

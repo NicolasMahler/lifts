@@ -9,6 +9,7 @@ import { moveItem } from './reorder.js';
 import { useDragReorder } from './dragList.js';
 import { ExerciseList, DaysLibrary, SavedDayEditor, HANDLE_ICON } from './days.js';
 import { editProgramDays } from '../core/program.js';
+import { useEdgeSwipeBack } from './edgeBack.js';
 import { linkedSource, dayDiffers, pasteDay, savedDayFrom, copyName, addedHere } from '../core/days.js';
 
 const MIN_CYCLES = 6, MAX_CYCLES = 12;
@@ -270,12 +271,18 @@ export function ProgramEditor({ program, onDone }) {
   const [toTemplate, setToTemplate] = useState(false);
   const [saved, setSaved] = useState(true);
   const setDays = (d) => { setDaysState(d); setSaved(false); };
+  const backRef = useRef(null);
+  useEdgeSwipeBack(backRef, onDone);
   const save = async () => {
-    await actions.saveProgram(editProgramDays(program, days, new Date().toISOString()));
+    const next = editProgramDays(program, days, new Date().toISOString());
+    if (next.status === 'finished' && !confirm(`No days are left in this cycle, so this ends "${program.name}". Save anyway?`)) return;
+    if (next.status !== 'finished' && next.position.cycle !== program.position.cycle
+      && !confirm(`No days are left in cycle ${program.position.cycle}, so the program moves on to cycle ${next.position.cycle}. Save anyway?`)) return;
+    await actions.saveProgram(next);
     if (toTemplate && template) await actions.saveTemplate({ ...template, days: structuredClone(days) });
     onDone();
   };
-  return html`<div class="screen">
+  return html`<div class="screen" ref=${backRef}>
     <${Header} title="Edit program">
       <button class="btn link" onClick=${onDone}>‹ Today</button>
     <//>

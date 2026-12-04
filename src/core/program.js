@@ -124,21 +124,43 @@ export function swap(program, template, targetDayId, scope) {
 
 // "Edit this program" (from Today): the program gets new days from the next workout on.
 // This cycle, the days already done or skipped keep their places (even if removed now), so the
-// log still lines up; the rest of the cycle follows the new order. Later cycles use the new days.
-// If nothing is left this cycle, the program moves on to the next cycle (or finishes).
+// log still lines up. The rest of the cycle follows the new order, or, if the days weren't
+// reordered, keeps this cycle's order (a "this cycle only" swap survives); added days go last.
+// Later cycles use the new days. If nothing is left this cycle, the program moves on to the next
+// cycle (or finishes). Removed days are kept in removedDays so logged workouts keep their names.
 export function editProgramDays(program, days, now) {
   if (program.status === 'finished') return program;
   const { cycle, dayIndex } = program.position;
-  const past = cycleOrder(program, cycle).slice(0, dayIndex);
+  const current = cycleOrder(program, cycle);
+  const past = current.slice(0, dayIndex);
   const pastSet = new Set(past);
   const ids = days.map(d => d.id);
-  const order = [...past, ...ids.filter(id => !pastSet.has(id))];
+  const idSet = new Set(ids);
+  const oldIds = program.days.map(d => d.id);
+  const kept = oldIds.filter(id => idSet.has(id));
+  const reordered = ids.filter(id => oldIds.includes(id)).some((id, i) => id !== kept[i]);
+  const rest = reordered
+    ? ids.filter(id => !pastSet.has(id))
+    : [...current.slice(dayIndex).filter(id => idSet.has(id)), ...ids.filter(id => !oldIds.includes(id))];
+  const order = [...past, ...rest];
   const overrides = Object.fromEntries(Object.entries(program.cycleOrderOverrides).filter(([c]) => Number(c) < cycle));
   if (order.length !== ids.length || order.some((id, i) => id !== ids[i])) overrides[cycle] = order;
+  const gone = program.days.filter(d => !idSet.has(d.id));
+  const removedDays = [...(program.removedDays ?? []).filter(d => !idSet.has(d.id) && !gone.some(g => g.id === d.id)), ...gone];
   const next = { ...program, days, cycleOrderOverrides: overrides };
+  if (removedDays.length) next.removedDays = removedDays; else delete next.removedDays;
   if (dayIndex < order.length) return next;
-  if (cycle < program.cycleCount) {
-    return { ...next, position: { cycle: cycle + 1, dayIndex: 0 } };
-  }
+  if (cycle < program.cycleCount) return { ...next, position: { cycle: cycle + 1, dayIndex: 0 } };
   return { ...next, status: 'finished', finishedAt: now };
+}
+
+// A day's name in a program, including days removed with "Edit this program".
+export const dayNameOf = (program, dayId) =>
+  (program?.days.find(d => d.id === dayId) ?? program?.removedDays?.find(d => d.id === dayId))?.name;
+
+// Every position in the program: each cycle's own length (an edit can change it mid-program).
+export function totalPositions(program) {
+  let n = 0;
+  for (let c = 1; c <= program.cycleCount; c++) n += cycleOrder(program, c).length;
+  return n;
 }

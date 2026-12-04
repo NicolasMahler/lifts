@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createProgram, cycleOrder, nextUp, advance, skip, swap, completeSession, endProgram, isDeloadCycle, programDay, dayHasExercise, replaceInProgram, replaceInTemplate, editProgramDays } from '../src/core/program.js';
+import { createProgram, cycleOrder, nextUp, advance, skip, swap, completeSession, endProgram, isDeloadCycle, programDay, dayHasExercise, replaceInProgram, replaceInTemplate, editProgramDays, dayNameOf, totalPositions } from '../src/core/program.js';
 
 const NOW = '2026-11-29T10:00:00.000Z';
 const day = (id) => ({ id, name: `Day ${id}`, isRest: false, exercises: [{ exerciseId: 'bench-press', defaultSets: 3 }] });
@@ -265,7 +265,29 @@ test('editProgramDays: a cycle-only swap made earlier is kept for the days alrea
   let p = advanceN(createProgram(makeTemplate(), NOW), 0);
   p = swap(p, makeTemplate(), 'C', 'cycle').program; // C, B, A this cycle
   p = advance(p, 'done', NOW); // C done
-  const q = editProgramDays(p, ['A', 'B', 'C'].map(day), NOW);
-  assert.deepEqual(cycleOrder(q, 1), ['C', 'A', 'B']);
-  assert.equal(nextUp(q).day.id, 'A');
+  const q = editProgramDays(p, ['A', 'B', 'C'].map(day), NOW); // exercises only, no reorder
+  assert.deepEqual(cycleOrder(q, 1), ['C', 'B', 'A']);
+  assert.equal(nextUp(q).day.id, 'B');
+  assert.deepEqual(cycleOrder(q, 2), ['A', 'B', 'C']);
+  const r = editProgramDays(p, ['B', 'A', 'C'].map(day), NOW); // reordered: the new order wins
+  assert.deepEqual(cycleOrder(r, 1), ['C', 'B', 'A']);
+  const r2 = editProgramDays(p, ['C', 'A', 'B'].map(day), NOW);
+  assert.deepEqual(cycleOrder(r2, 1), ['C', 'A', 'B']);
+});
+
+test('editProgramDays: removed days keep their names for logged workouts; added days go last this cycle', () => {
+  const p = advanceN(createProgram(makeTemplate(), NOW), 1);
+  const q = editProgramDays(p, ['B', 'C', 'E'].map(day), NOW);
+  assert.equal(dayNameOf(q, 'A'), 'Day A');
+  assert.equal(dayNameOf(q, 'E'), 'Day E');
+  assert.equal(dayNameOf(q, 'Z'), undefined);
+  const back = editProgramDays(q, ['A', 'B', 'C', 'E'].map(day), NOW); // A added back: no longer removed
+  assert.equal(back.removedDays, undefined);
+});
+
+test('totalPositions: each cycle counts its own days', () => {
+  const p = advanceN(createProgram(makeTemplate(6), NOW), 1);
+  assert.equal(totalPositions(p), 18);
+  const q = editProgramDays(p, ['B', 'C'].map(day), NOW); // cycle 1 keeps A: 3 + 5 × 2
+  assert.equal(totalPositions(q), 13);
 });

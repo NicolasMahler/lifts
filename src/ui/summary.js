@@ -4,6 +4,7 @@ import { html, useMemo } from '../../vendor/preact-htm.js';
 import { useData } from '../data/store.js';
 import { workoutSummary } from '../core/summary.js';
 import { fmtLength } from '../core/session.js';
+import { dayNameOf } from '../core/program.js';
 import { Button, Header, fmt, ExName, fmtDay } from './components.js';
 
 const shortDate = (iso) => new Date(iso).toLocaleDateString('en-US', { day: 'numeric', month: 'short' });
@@ -35,7 +36,7 @@ export function WorkoutSummary({ sessionId, onDone, history = false, onEdit }) {
   if (!session) return html`<div class="screen"><p class="muted">Workout not found.</p><${Button} onClick=${onDone}>${history ? 'Back to History' : 'Back to Today'}<//></div>`;
 
   const program = programs.find(p => p.id === session.programId);
-  const dayName = program?.days.find(d => d.id === session.dayId)?.name ?? 'Workout';
+  const dayName = dayNameOf(program, session.dayId) ?? 'Workout';
   const n = sum.records.length;
 
   return html`<div class="screen summary">

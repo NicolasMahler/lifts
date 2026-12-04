@@ -7,7 +7,7 @@ import { displayName } from '../core/equipment.js';
 import { SessionEditor } from './workout.js';
 import { WorkoutSummary } from './summary.js';
 import { useEdgeSwipeBack } from './edgeBack.js';
-import { isDeloadCycle } from '../core/program.js';
+import { isDeloadCycle, dayNameOf } from '../core/program.js';
 import { workoutLength, fmtLength } from '../core/session.js';
 import { monthGrid, dayKey, addMonths } from '../core/calendar.js';
 
@@ -50,7 +50,7 @@ function HistoryList({ onOpen: setOpenId }) {
   if (!done.length) return html`<div class="screen"><${Header} title="History" /><div class="empty">No workouts logged yet.</div></div>`;
 
   const progById = Object.fromEntries(programs.map(p => [p.id, p]));
-  const nameOf = (s) => progById[s.programId]?.days.find(d => d.id === s.dayId)?.name ?? 'Workout';
+  const nameOf = (s) => dayNameOf(progById[s.programId], s.dayId) ?? 'Workout';
   const groups = [...new Set(done.map(s => s.programId))]
     .map(id => ({ program: progById[id], sessions: done.filter(s => s.programId === id).sort(byDateDesc) }))
     .sort((a, b) => byDateDesc(a.sessions[0], b.sessions[0]));
@@ -60,7 +60,7 @@ function HistoryList({ onOpen: setOpenId }) {
     <${MonthCalendar} sessions=${done} nameOf=${nameOf} onPick=${(id) => setFlash({ id, n: Date.now() })} />
     ${groups.map(({ program, sessions: list }) => {
       const cycles = [...new Set(list.map(s => s.cycle))].sort((a, b) => b - a);
-      const dayName = (s) => program?.days.find(d => d.id === s.dayId)?.name ?? 'Workout';
+      const dayName = (s) => dayNameOf(program, s.dayId) ?? 'Workout';
       return html`<div>
         <h2>${program?.name ?? 'Deleted program'} <span class="muted" style="font-weight:400">· started ${program ? fmtDay(program.startedAt) : ''}</span></h2>
         ${cycles.map(c => html`<div class="card">
