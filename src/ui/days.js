@@ -71,8 +71,8 @@ export function DaysLibrary({ onOpen }) {
 // them; a template day made from this one then shows "changed" and can take the update.
 export function SavedDayEditor({ dayId, onDone }) {
   const { days, templates, exercisesById, actions } = useData();
-  const existing = dayId === 'new' ? null : days.find(d => d.id === dayId);
-  const [draft, setDraft] = useState(() => structuredClone(existing ?? { id: uid(), name: '', exercises: [] }));
+  const [draft, setDraft] = useState(() => structuredClone(days.find(d => d.id === dayId) ?? { id: uid(), name: '', exercises: [] }));
+  const existing = days.find(d => d.id === draft.id); // a new day counts as existing once saved
   const [saved, setSaved] = useState(!!existing);
   const [picking, setPicking] = useState(false);
   const set = (patch) => { setDraft(d => ({ ...d, ...patch })); setSaved(false); };

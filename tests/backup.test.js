@@ -68,3 +68,8 @@ test('saved days: a damaged saved day is rejected', () => {
   file.days = [{ name: 'no id' }];
   assert.throws(() => parseImport(JSON.stringify(file)), { message: 'This backup is damaged' });
 });
+
+test('import rejects a saved day without a name or exercises list', () => {
+  const file = JSON.parse(JSON.stringify(buildExport({ exercises: [], templates: [], programs: [], sessions: [], days: [{ id: 'x' }], settings: {} }, 't')));
+  assert.throws(() => parseImport(JSON.stringify(file)), /damaged/);
+});

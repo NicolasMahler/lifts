@@ -49,7 +49,7 @@ async function shareOrDownload(text, filename) {
 }
 
 export function SettingsScreen() {
-  const { exercises, templates, programs, sessions, settings, actions } = useData();
+  const { exercises, templates, programs, sessions, days, settings, actions } = useData();
   const [msg, setMsg] = useState(null);
   const [err, setErr] = useState(null);
   const save = (patch) => actions.saveSettings({ ...settings, ...patch });
@@ -59,7 +59,7 @@ export function SettingsScreen() {
     setErr(null); setMsg(null);
     const now = new Date().toISOString();
     // The file records its own export time, so restoring it doesn't bring back the backup reminder.
-    const text = JSON.stringify(buildExport({ exercises, templates, programs, sessions, settings: { ...settings, lastBackupAt: now } }, now), null, 1);
+    const text = JSON.stringify(buildExport({ exercises, templates, programs, sessions, days, settings: { ...settings, lastBackupAt: now } }, now), null, 1);
     if (await shareOrDownload(text, `strength-tracker-${now.slice(0, 10)}.json`)) {
       await save({ lastBackupAt: now });
       setMsg('Backup exported.');
