@@ -28,7 +28,6 @@ export const addedHere = (day, saved) => {
 export const linkedSource = (day, savedDays) => (day.sourceDayId && savedDays.find(s => s.id === day.sourceDayId)) || null;
 
 // How many templates have at least one day made from this saved day.
-export const templatesUsing = (templates, savedId) => templates.filter(t => t.days.some(d => d.sourceDayId === savedId)).length;
 
 // "Push A" → "Push A 2" (or 3, …) when that name is taken.
 export function copyName(name, savedDays) {

@@ -4,7 +4,6 @@ import { html, useState, useMemo } from '../../vendor/preact-htm.js';
 import { useData } from '../data/store.js';
 import { uid } from '../core/ids.js';
 import { displayName } from '../core/equipment.js';
-import { templatesUsing } from '../core/days.js';
 import { Button, Header, Stepper, ExName } from './components.js';
 import { ExercisePicker } from './exercises.js';
 import { moveItem } from './reorder.js';
@@ -43,7 +42,7 @@ const exerciseLine = (day, exercisesById) => day.exercises
 
 // The list of saved days. onOpen(id | 'new').
 export function DaysLibrary({ onOpen }) {
-  const { days, templates, exercisesById } = useData();
+  const { days, exercisesById } = useData();
   const [q, setQ] = useState('');
   const list = useMemo(() => {
     const k = q.trim().toLowerCase();
@@ -51,7 +50,6 @@ export function DaysLibrary({ onOpen }) {
       .filter(d => !k || d.name.toLowerCase().includes(k) || exerciseLine(d, exercisesById).toLowerCase().includes(k))
       .sort((a, b) => a.name.localeCompare(b.name));
   }, [days, q, exercisesById]);
-  const used = (id) => { const n = templatesUsing(templates, id); return n === 0 ? 'Not used yet' : `In ${n} template${n === 1 ? '' : 's'}`; };
   return html`<div>
     <input class="text" aria-label="Search days" placeholder="Search days or exercises" value=${q} onInput=${e => setQ(e.currentTarget.value)} />
     <${Button} class="block" onClick=${() => onOpen('new')}>+ New day<//>
@@ -59,7 +57,7 @@ export function DaysLibrary({ onOpen }) {
       ${list.map(d => html`<div class="list-row tap" onClick=${() => onOpen(d.id)}>
         <div class="grow"><div>${d.name || 'Untitled'}</div>
           <div class="muted">${exerciseLine(d, exercisesById) || 'No exercises yet'}</div>
-          <div class="label-sm" style="margin-top:2px">${used(d.id)}</div></div>
+        </div>
         <span class="muted">›</span>
       </div>`)}
       ${list.length === 0 && html`<p class="muted">${q.trim() ? `No days match “${q.trim()}”.` : 'No saved days yet. Make one here, or use “Save as day” on a day in a template.'}</p>`}
@@ -70,16 +68,15 @@ export function DaysLibrary({ onOpen }) {
 // Edit one saved day (or a new one). Templates keep their own copies: saving here doesn't change
 // them; a template day made from this one then shows "changed" and can take the update.
 export function SavedDayEditor({ dayId, onDone }) {
-  const { days, templates, exercisesById, actions } = useData();
+  const { days, exercisesById, actions } = useData();
   const [draft, setDraft] = useState(() => structuredClone(days.find(d => d.id === dayId) ?? { id: uid(), name: '', exercises: [] }));
   const existing = days.find(d => d.id === draft.id); // a new day counts as existing once saved
   const [saved, setSaved] = useState(!!existing);
   const [picking, setPicking] = useState(false);
   const set = (patch) => { setDraft(d => ({ ...d, ...patch })); setSaved(false); };
-  const n = existing ? templatesUsing(templates, existing.id) : 0;
   const save = async () => { await actions.saveDay({ ...draft, name: draft.name.trim() }); setSaved(true); };
   const remove = async () => {
-    if (!confirm(`Delete saved day "${draft.name || 'Untitled'}"?${n ? ' Templates that used it keep their own copy.' : ''}`)) return;
+    if (!confirm(`Delete saved day "${draft.name || 'Untitled'}"? Templates keep their own copy.`)) return;
     await actions.deleteDay(draft.id);
     onDone();
   };
@@ -93,7 +90,6 @@ export function SavedDayEditor({ dayId, onDone }) {
     ${draft.exercises.length === 0 && html`<div class="muted" style="padding:6px 0 12px">No exercises yet.</div>`}
     <${ExerciseList} exercises=${draft.exercises} exercisesById=${exercisesById} onChange=${exs => set({ exercises: exs })} />
     <button class="btn link" onClick=${() => setPicking(true)}>+ Exercise</button>
-    ${n > 0 && html`<p class="muted">Used in ${n} template${n === 1 ? '' : 's'}. They keep their own copy; after saving, each one can take this update from its day.</p>`}
     <${Button} class="block" disabled=${!draft.name.trim() || saved} onClick=${save}>${saved ? 'Saved' : 'Save day'}<//>
     ${existing && html`<${Button} kind="danger" class="block" onClick=${remove}>Delete day<//>`}
     <${ExercisePicker} open=${picking} onClose=${() => setPicking(false)} exclude=${draft.exercises.map(x => x.exerciseId)}

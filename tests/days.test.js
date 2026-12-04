@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { savedDayFrom, pasteDay, dayDiffers, addedHere, templatesUsing, linkedSource, copyName } from '../src/core/days.js';
+import { savedDayFrom, pasteDay, dayDiffers, addedHere, linkedSource, copyName } from '../src/core/days.js';
 
 const ex = (exerciseId, defaultSets = 3) => ({ exerciseId, defaultSets });
 const pushA = { id: 'sd1', name: 'Push A', exercises: [ex('bench', 4), ex('ohp')] };
@@ -41,12 +41,6 @@ test('linkedSource: the saved day a template day came from, if it still exists',
   assert.equal(linkedSource({ sourceDayId: 'sd1' }, [pushA]), pushA);
   assert.equal(linkedSource({ sourceDayId: 'gone' }, [pushA]), null);
   assert.equal(linkedSource({}, [pushA]), null);
-});
-
-test('templatesUsing: how many templates have a day from it', () => {
-  const ts = [{ days: [{ sourceDayId: 'sd1' }, { sourceDayId: 'sd1' }] }, { days: [{}] }, { days: [{ sourceDayId: 'sd1' }] }];
-  assert.equal(templatesUsing(ts, 'sd1'), 2);
-  assert.equal(templatesUsing(ts, 'sd2'), 0);
 });
 
 test('copyName: a free name for "Save as new day"', () => {

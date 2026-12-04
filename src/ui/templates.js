@@ -8,7 +8,7 @@ import { swipeAxis, swipeStep, holdPage } from './swipe.js';
 import { moveItem } from './reorder.js';
 import { useDragReorder } from './dragList.js';
 import { ExerciseList, DaysLibrary, SavedDayEditor, HANDLE_ICON } from './days.js';
-import { linkedSource, dayDiffers, pasteDay, savedDayFrom, copyName, addedHere, templatesUsing } from '../core/days.js';
+import { linkedSource, dayDiffers, pasteDay, savedDayFrom, copyName, addedHere } from '../core/days.js';
 
 const MIN_CYCLES = 6, MAX_CYCLES = 12;
 // The halves of the tab's title switch (owner: "Programs | Days | Exercises").
@@ -25,8 +25,8 @@ const move = (list, i, d) => {
   return next;
 };
 
-function DayEditor({ day, templateId, index, onChange, onMove, onDelete, onAddExercise, exercisesById, first, last }) {
-  const { days: savedDays, templates: allTemplates, actions } = useData();
+function DayEditor({ day, index, onChange, onMove, onDelete, onAddExercise, exercisesById, first, last }) {
+  const { days: savedDays, actions } = useData();
   // The day as it was before a paste; "Undo paste" is offered while the day is still exactly as pasted.
   const [beforePaste, setBeforePaste] = useState(null);
   const setEx = (exercises) => onChange({ ...day, exercises });
@@ -42,10 +42,7 @@ function DayEditor({ day, templateId, index, onChange, onMove, onDelete, onAddEx
     onChange({ ...day, sourceDayId: sd.id }); // link now, from this render's day, before the save's await
     await actions.saveDay(sd);
   };
-  // Other templates using the saved day keep their copies; they'll show "changed here" after this.
   const updateSaved = () => {
-    const others = templatesUsing(allTemplates.filter(t => t.id !== templateId), source.id);
-    if (others && !confirm(`Update the saved “${source.name}”? ${others} other template${others === 1 ? ' uses' : 's use'} it and will keep their own copy, marked as changed.`)) return;
     setBeforePaste(null);
     actions.saveDay({ ...source, exercises: day.exercises.map(x => ({ ...x })) });
   };
@@ -91,7 +88,7 @@ function DayEditor({ day, templateId, index, onChange, onMove, onDelete, onAddEx
 // Swipes are handled here (not native scroll-snap) so one swipe moves exactly one day,
 // and only a clearly horizontal drag counts; anything else scrolls the page.
 // The track's height follows the visible day so short days don't leave a gap.
-function DayCarousel({ templateId, days, setDays, exercisesById, focusId, onFocused }) {
+function DayCarousel({ days, setDays, exercisesById, focusId, onFocused }) {
   const railRef = useRef(null);
   const stripRef = useRef(null);
   const touch = useRef(null);
@@ -188,7 +185,7 @@ function DayCarousel({ templateId, days, setDays, exercisesById, focusId, onFocu
       onTouchStart=${onTouchStart} onTouchMove=${onTouchMove} onTouchEnd=${onTouchEnd} onTouchCancel=${onTouchEnd}>
       <div class="day-rail" ref=${railRef} style=${railStyle}>
         ${days.map((d, i) => html`<div class="day-slide" key=${d.id} aria-hidden=${i !== idx} inert=${i !== idx}>
-          <${DayEditor} day=${d} templateId=${templateId} index=${i} exercisesById=${exercisesById}
+          <${DayEditor} day=${d} index=${i} exercisesById=${exercisesById}
             first=${i === 0} last=${i === last}
             onChange=${update} onAddExercise=${() => setPickingFor(d.id)}
             onMove=${dir => setDays(move(days, i, dir))}
@@ -285,7 +282,7 @@ function TemplateEditor({ template, onDone, onStartProgram }) {
       <${Button} kind="ghost" class="grow" onClick=${() => addDay(false)}>+ Training day<//>
       <${Button} kind="ghost" class="grow" onClick=${() => addDay(true)}>+ Rest day<//>
     </div>
-    <${DayCarousel} templateId=${draft.id} days=${draft.days} setDays=${setDays} exercisesById=${exercisesById}
+    <${DayCarousel} days=${draft.days} setDays=${setDays} exercisesById=${exercisesById}
       focusId=${focusId} onFocused=${() => setFocusId(null)} />
     <${ReorderSheet} key=${reorderKey} open=${reordering} days=${draft.days} onClose=${() => setReordering(false)}
       onDone=${order => {
