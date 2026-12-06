@@ -43,6 +43,7 @@ export function advance(program, outcome, now, sessionId) {
   const { cycle, dayIndex } = program.position;
   const order = cycleOrder(program, cycle);
   const entry = { cycle, dayIndex, dayId: order[dayIndex], outcome };
+  if (now) entry.at = now; // when it happened (History's calendar shows rest days by it)
   if (sessionId !== undefined) entry.sessionId = sessionId;
 
   const next = { ...program, dayLog: [...program.dayLog, entry] };

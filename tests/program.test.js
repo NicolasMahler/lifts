@@ -122,7 +122,7 @@ test('skip records a skipped outcome and changes nothing else', () => {
 
 test('day log records the session id for done days', () => {
   const p = advance(createProgram(makeTemplate(), NOW), 'done', NOW, 's1');
-  assert.deepEqual(p.dayLog[0], { cycle: 1, dayIndex: 0, dayId: 'A', outcome: 'done', sessionId: 's1' });
+  assert.deepEqual(p.dayLog[0], { cycle: 1, dayIndex: 0, dayId: 'A', outcome: 'done', at: NOW, sessionId: 's1' });
 });
 
 test('advancing a finished program changes nothing', () => {
@@ -290,4 +290,10 @@ test('totalPositions: each cycle counts its own days', () => {
   assert.equal(totalPositions(p), 18);
   const q = editProgramDays(p, ['B', 'C'].map(day), NOW); // cycle 1 keeps A: 3 + 5 × 2
   assert.equal(totalPositions(q), 13);
+});
+
+test('advance records when each day happened (History shows rest days by it)', () => {
+  const p = advance(createProgram(makeTemplate(), NOW), 'rest', NOW);
+  assert.equal(p.dayLog[0].at, NOW);
+  assert.equal(p.dayLog[0].outcome, 'rest');
 });

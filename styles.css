@@ -416,12 +416,13 @@ label.setting-row { cursor: pointer; }
 .cal-nav:disabled { color: var(--dim); cursor: default; }
 .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
 .cal-dow { font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: .14em; text-align: center; padding: 6px 0; }
-.cal-day { height: 44px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+.cal-day { height: 44px; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
   font-size: 15px; font-weight: 500; color: var(--muted); }
 button.cal-day { padding: 0; background: none; border: 0; color: var(--fg); cursor: pointer; }
-.cal-day i { width: 6px; height: 6px; border-radius: 50%; background: var(--fg); }
+.cal-day i { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--fg); }
 .cal-day.today { color: var(--accent); font-weight: 700; }
 .cal-day.today i { background: var(--accent); }
+.cal-day.rest i, .cal-day.today.rest i { background: var(--muted); }
 .list-row .len { color: var(--fg); font-weight: 600; }
 /* The workout a calendar day points at lights up, then fades. */
 .list-row.flash { position: relative; isolation: isolate; }

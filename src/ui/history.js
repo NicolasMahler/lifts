@@ -57,7 +57,7 @@ function HistoryList({ onOpen: setOpenId }) {
 
   return html`<div class="screen">
     <${Header} title="History" />
-    <${MonthCalendar} sessions=${done} nameOf=${nameOf} onPick=${(id) => setFlash({ id, n: Date.now() })} />
+    <${MonthCalendar} sessions=${done} restDays=${restDates(programs)} nameOf=${nameOf} onPick=${(id) => setFlash({ id, n: Date.now() })} />
     ${groups.map(({ program, sessions: list }) => {
       const cycles = [...new Set(list.map(s => s.cycle))].sort((a, b) => b - a);
       const dayName = (s) => dayNameOf(program, s.dayId) ?? 'Workout';
@@ -81,14 +81,18 @@ const lengthOf = (s) => {
   return min == null ? '' : html`<b class="len">${fmtLength(min)}</b> · `;
 };
 
+// Rest days marked done on Today (logged with a date since st-v52).
+const restDates = (programs) => programs.flatMap(p => p.dayLog.filter(l => l.outcome === 'rest' && l.at).map(l => l.at));
+
 const monthName = ({ year, month }) => new Date(year, month, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
 const monthIndex = ({ year, month }) => year * 12 + month;
 const DOW = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
 // Month grid above the list: a dot on each day with a workout; tapping one jumps to it in the list.
+// Rest days get a grey dot (nothing to open).
 // Opens on the month of the latest workout (never on an empty month); goes from the first
 // workout's month to this one.
-function MonthCalendar({ sessions, nameOf, onPick }) {
+function MonthCalendar({ sessions, restDays = [], nameOf, onPick }) {
   const today = new Date();
   const thisMonth = { year: today.getFullYear(), month: today.getMonth() };
   const sorted = [...sessions].sort(byDateDesc);
@@ -100,6 +104,7 @@ function MonthCalendar({ sessions, nameOf, onPick }) {
   const canBack = monthIndex(shown) > first.getFullYear() * 12 + first.getMonth();
   const canFwd = monthIndex(shown) < monthIndex(thisMonth);
   const todayKey = dayKey(today);
+  const rest = new Set(restDays.map(dayKey));
 
   return html`<div class="cal">
     <div class="cal-head">
@@ -116,6 +121,7 @@ function MonthCalendar({ sessions, nameOf, onPick }) {
         const cls = `cal-day ${key === todayKey ? 'today' : ''}`;
         return list
           ? html`<button class=${cls} aria-label=${`${list.map(nameOf).join(' and ')}, ${fmtDay(list[0].date)}`} onClick=${() => onPick(list[0].id)}>${d}<i></i></button>`
+          : rest.has(key) ? html`<span class="${cls} rest" aria-label=${`Rest day, ${fmtDay(new Date(shown.year, shown.month, d).toISOString())}`}>${d}<i></i></span>`
           : html`<span class=${cls}>${d}</span>`;
       })}
     </div>
