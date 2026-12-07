@@ -310,8 +310,9 @@ export function SessionEditor({ sessionId, mode, onFinish, onBack, backLabel = '
   const restore = () => { setEntries(restored); setUndo(null); };
   // Live workout: spotlight the set after the last one ticked (core/session.js spotlight).
   const now = mode === 'live' ? spotlight(session.entries) : null;
-  // The Plates sheet starts at the Now set's weight (typed, else the grey one) when it is a
-  // barbell lift; otherwise it starts empty, since a dumbbell or added weight isn't a bar total.
+  // The Plates sheet starts at the Now set's weight (typed, else the grey one) and offers "Use …
+  // for set N" only when it is a barbell lift; otherwise it starts at the bar with no Use button,
+  // since a dumbbell or added weight isn't a bar total.
   const nowEntry = now ? session.entries[now.entry] : null;
   const nowEx = nowEntry ? exercisesById[nowEntry.exerciseId] : null;
   const barbellNow = nowEx && normalizeExercise(nowEx).equipment === 'Barbell';
@@ -403,8 +404,8 @@ export function SessionEditor({ sessionId, mode, onFinish, onBack, backLabel = '
     <//>
     ${mode === 'live' && html`<${PlatesSheet} open=${platesOpen} onClose=${() => setPlatesOpen(false)}
       start=${plateStart} name=${barbellNow ? displayName(nowEx, exercisesById) : null}
-      useFor=${nowEntry ? (nowEntry.sets[now.set].isWarmup ? 'the warm-up' : `set ${nowEntry.sets.slice(0, now.set + 1).filter(x => !x.isWarmup).length}`) : null}
-      onUse=${nowEntry ? (w) => setEntries(session.entries.map((e, i) => (i !== now.entry ? e
+      useFor=${barbellNow ? (nowEntry.sets[now.set].isWarmup ? 'the warm-up' : `set ${nowEntry.sets.slice(0, now.set + 1).filter(x => !x.isWarmup).length}`) : null}
+      onUse=${barbellNow ? (w) => setEntries(session.entries.map((e, i) => (i !== now.entry ? e
         : { ...e, sets: e.sets.map((s, k) => (k === now.set ? { ...s, weight: w } : s)) }))) : null} />`}
     ${restored && html`<div class="undo-bar" role="status" key=${undo.id}>
       <span>${undo.name} deleted</span><button class="btn link" onClick=${restore}>Undo</button>
