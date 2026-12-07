@@ -15,6 +15,9 @@
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; background: var(--bg); color: var(--fg); }
 body { font: 16px/1.35 var(--font); font-variant-numeric: tabular-nums; overscroll-behavior-y: none; -webkit-font-smoothing: antialiased; }
+/* Quick repeated taps (Plates +, −5 / +5, steppers) must not double-tap-zoom on iPhone; pinch zoom still works.
+   touch-action combines down the tree, so this covers every element. */
+html, body, button { touch-action: manipulation; }
 button, input, select { font: inherit; color: inherit; font-variant-numeric: tabular-nums; }
 
 .app { min-height: max(100dvh, var(--screen-h, 0px)); } /* --screen-h: iOS launch fix, see src/ui/viewport.js */
