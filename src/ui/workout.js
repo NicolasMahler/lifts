@@ -402,7 +402,10 @@ export function SessionEditor({ sessionId, mode, onFinish, onBack, backLabel = '
         <${Button} kind="ghost" class="block" onClick=${() => setScopeAsk(null)}>Cancel<//>`}
     <//>
     ${mode === 'live' && html`<${PlatesSheet} open=${platesOpen} onClose=${() => setPlatesOpen(false)}
-      start=${plateStart} name=${barbellNow ? displayName(nowEx, exercisesById) : null} />`}
+      start=${plateStart} name=${barbellNow ? displayName(nowEx, exercisesById) : null}
+      useFor=${nowEntry ? (nowEntry.sets[now.set].isWarmup ? 'the warm-up' : `set ${nowEntry.sets.slice(0, now.set + 1).filter(x => !x.isWarmup).length}`) : null}
+      onUse=${nowEntry ? (w) => setEntries(session.entries.map((e, i) => (i !== now.entry ? e
+        : { ...e, sets: e.sets.map((s, k) => (k === now.set ? { ...s, weight: w } : s)) }))) : null} />`}
     ${restored && html`<div class="undo-bar" role="status" key=${undo.id}>
       <span>${undo.name} deleted</span><button class="btn link" onClick=${restore}>Undo</button>
     </div>`}

@@ -20,7 +20,7 @@ const parse = (s) => {
   return Number.isFinite(n) && n > 0 ? n : null;
 };
 
-function PlatesBody({ start, name, onClose }) {
+function PlatesBody({ start, name, useFor, onUse, onClose }) {
   const { settings, actions } = useData();
   const bar = settings.barWeight ?? DEFAULT_BAR;
   const [text, setText] = useState(start == null ? '' : lb(start));
@@ -61,8 +61,8 @@ function PlatesBody({ start, name, onClose }) {
 
   return html`
     <div class="title">Plates</div>
-    <div class="muted">${name ? `Starts at the Now set’s weight (${name}). Change it to anything; nothing is filled in for you.`
-      : 'Type a total to see the plates for each side. Nothing is filled in for you.'}</div>
+    <div class="muted">${name ? `Starts at the Now set’s weight (${name}). Change it to anything.`
+      : 'Type a total to see the plates for each side.'}</div>
     <div class="pl-weight">
       <button class="pl-step" aria-label="5 lb less" disabled=${!(total > 0)} onClick=${() => step(-5)}>−5</button>
       <label class="pl-total">
@@ -87,17 +87,21 @@ function PlatesBody({ start, name, onClose }) {
     <div class="pl-status ${copied === 'ok' ? 'acc' : ''}">
       <span role="status">${result}</span><span id="pl-hint" hidden=${!!result}>${hint}</span>
     </div>
-    <${Button} class="block" onClick=${onClose}>Done<//>`;
+    ${onUse && html`<${Button} class="block" disabled=${total == null} onClick=${() => { onUse(total); onClose(); }}>
+      ${total == null ? `Use for ${useFor}` : `Use ${lb(total)} lb for ${useFor}`}<//>`}
+    <${Button} kind=${onUse ? 'ghost' : undefined} class="block" onClick=${onClose}>Done<//>`;
 }
 
 // start: the Now set's weight (typed or grey), or null. name: that set's exercise, or null.
-export function PlatesSheet({ open, start, name, onClose }) {
+// onUse(total): put the total into the Now set's weight (useFor names it, e.g. "Set 2"); omitted
+// when there's no Now set.
+export function PlatesSheet({ open, start, name, useFor, onUse, onClose }) {
   // A fresh body on every open, so it starts from the Now set's weight again.
   const opens = useRef(0);
   const was = useRef(false);
   if (open && !was.current) opens.current++;
   was.current = open;
   return html`<${Sheet} open=${open} onClose=${onClose}>
-    <${PlatesBody} key=${opens.current} start=${start} name=${name} onClose=${onClose} />
+    <${PlatesBody} key=${opens.current} start=${start} name=${name} useFor=${useFor} onUse=${onUse} onClose=${onClose} />
   <//>`;
 }
