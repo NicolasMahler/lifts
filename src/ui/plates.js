@@ -23,7 +23,8 @@ const parse = (s) => {
 function PlatesBody({ start, name, useFor, onUse, onClose }) {
   const { settings, actions } = useData();
   const bar = settings.barWeight ?? DEFAULT_BAR;
-  const [text, setText] = useState(start == null ? '' : lb(start));
+  // Never below the bar: an empty (or lighter) start shows the bar, so the first +5 adds plates.
+  const [text, setText] = useState(lb(start == null ? bar : Math.max(start, bar)));
   const [copied, setCopied] = useState(null); // 'ok' | 'failed' | null
   const timer = useRef(null);
   const alive = useRef(true);
@@ -31,7 +32,7 @@ function PlatesBody({ start, name, useFor, onUse, onClose }) {
 
   const total = parse(text);
   const res = platesFor(total, bar);
-  const step = (d) => { setText(lb(Math.max(0, (total ?? 0) + d))); setCopied(null); };
+  const step = (d) => { setText(lb(Math.max(bar, Math.max(total ?? 0, bar) + d))); setCopied(null); };
   const pickBar = (b) => { if (b !== bar) actions.saveSettings({ ...settings, barWeight: b }); };
 
   let headline = 'Plates', plates = '—', note = 'Type a weight';
@@ -64,7 +65,7 @@ function PlatesBody({ start, name, useFor, onUse, onClose }) {
     <div class="muted">${name ? `Starts at the Now set’s weight (${name}). Change it to anything.`
       : 'Type a total to see the plates for each side.'}</div>
     <div class="pl-weight">
-      <button class="pl-step" aria-label="5 lb less" disabled=${!(total > 0)} onClick=${() => step(-5)}>−5</button>
+      <button class="pl-step" aria-label="5 lb less" disabled=${!(total > bar)} onClick=${() => step(-5)}>−5</button>
       <label class="pl-total">
         <input class="pl-input" type="text" inputmode="decimal" autocomplete="off" aria-label="Total weight in lb"
           value=${text} onInput=${e => { setText(e.currentTarget.value); setCopied(null); }} />
