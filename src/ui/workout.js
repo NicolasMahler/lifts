@@ -293,6 +293,13 @@ export function SessionEditor({ sessionId, mode, onFinish, onBack, backLabel = '
   const [undo, setUndo] = useState(null);
   useEffect(() => { if (!undo) return; const t = setTimeout(() => setUndo(null), UNDO_MS); return () => clearTimeout(t); }, [undo]);
   const program = programs.find(p => p.id === session?.programId);
+  // Reopening a live workout: jump (no animation) to the current set, so it isn't below the fold.
+  // A fresh workout (nothing ticked yet) stays at the top.
+  useEffect(() => {
+    if (mode !== 'live' || !session?.entries.some(e => e.sets.some(x => x.done))) return;
+    const raf = requestAnimationFrame(() => document.querySelector('.set-swipe.now')?.scrollIntoView({ block: 'center' }));
+    return () => cancelAnimationFrame(raf);
+  }, [sessionId]);
 
   const priorSessions = useMemo(() => sessions.filter(s =>
     s.id !== sessionId && (mode === 'live' || s.date < session?.date)), [sessions, sessionId, mode, session?.date]);
