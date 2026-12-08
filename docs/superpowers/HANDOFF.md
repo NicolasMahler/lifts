@@ -23,11 +23,11 @@ Owner builds a personal iPhone strength-tracking PWA ("Lifts"). Live: https://ni
 
 ## To do (owner asked, not started)
 - Deload source (owner asked 2026-12-04, no answer yet): suggested basing deload on the last time the exercise was done (like the grey numbers) instead of the same day last cycle. Don't change without a yes.
-- Opening the current workout should scroll to the current set (the "Now" row), not the top. (2026-12-04)
 - Template day card actions (+ Exercise / Save as day / Delete day stacked as separate underlined links): owner hates it — "a lot of dead space and links", wants it spiced up. Redesign with mockups first. (2026-12-04)
 - Hold-to-spin wheel for weight/reps — parked ("leave the wheels for now"), see st-v51.
 
 ## Published so far (latest first)
+- **st-v55** (2026-12-08) — Reopening a live workout jumps (instantly, centred) to the Now set; only when something is ticked, so a fresh workout stays at the top (`SessionEditor` effect on `sessionId`).
 - **st-v54** (2026-12-07) — Plates sheet (owner): **"Use 155 lb for set 2"** fills the Now set's weight and closes (barbell lifts only; `PlatesSheet` `onUse`/`useFor`); Done is the quieter button. Weight never goes below the bar: opens at the bar when there's no weight, −5 stops at the bar, first +5 adds plates.
 - **st-v53** (2026-12-07) — Quick repeated taps (Plates +, −5 / +5, steppers) no longer double-tap-zoom on iPhone: `html, body, button { touch-action: manipulation; }` (pinch zoom kept; per-element pan-y / none values still apply). Owner to confirm on the phone.
 - **st-v52** (2026-12-06) — **Edit this program** on Today (board 4 of the saved-days design; off while a workout is in progress): `ProgramEditor` (templates.js) reuses the days editor (`DaysEditor`, shared with templates) on the running program's days; banner says changes apply from the next workout, logged workouts unchanged; optional "Also update the template". `editProgramDays` (core/program.js, tested): past days this cycle keep their places; no reorder → this cycle's order kept (swaps survive); empties cycle → confirm, then moves on/finishes; removed days kept in `program.removedDays` (`dayNameOf` for History/workout/summary). `totalPositions` for Today's %. Day log entries now record `at`; **rest days show on History's calendar as grey dots** (only ones marked from now on). Fixed today's calendar date sitting 11px low (Today screen's `.today` padding leaked). Reviewed with `/code-review`, fixed.
