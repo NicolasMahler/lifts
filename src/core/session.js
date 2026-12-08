@@ -61,7 +61,7 @@ export function buildSession({ program, next, sessions, settings, now }) {
     entries: next.day.exercises.map(({ exerciseId, defaultSets }) => {
       const rows = next.isDeload
         ? (targets[exerciseId]?.length ?? defaultSets)
-        : Math.max(defaultSets, lastTime(sessions, exerciseId).length);
+        : Math.max(defaultSets, lastTime(sessions, exerciseId, { dayId: next.day.id }).length);
       return { exerciseId, sets: Array.from({ length: rows }, blankSet) };
     }),
   };

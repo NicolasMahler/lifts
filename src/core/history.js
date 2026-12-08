@@ -6,14 +6,22 @@ const counts = (s) => !s.isDeload && !s.inProgress;
 const workingSetsOf = (session, exerciseId) =>
   session.entries.filter(e => e.exerciseId === exerciseId).flatMap(e => e.sets.filter(isWorking));
 
-export function lastTime(sessions, exerciseId, { excludeSessionId } = {}) {
-  let best = null;
-  for (const s of sessions) {
-    if (!counts(s) || s.id === excludeSessionId) continue;
-    const sets = workingSetsOf(s, exerciseId);
-    if (sets.length && (!best || s.date > best.date)) best = { date: s.date, sets };
-  }
-  return best ? best.sets : [];
+// The working sets from the last time the exercise was done. With dayId, the last time it was
+// done on that day comes first (heavy bench on Day 1 and light bench on Day 3 each follow their
+// own), then the last time anywhere. Program days share their ids with the template's days, so
+// a new run of the same template still finds them.
+export function lastTime(sessions, exerciseId, { excludeSessionId, dayId } = {}) {
+  const latest = (sameDay) => {
+    let best = null;
+    for (const s of sessions) {
+      if (!counts(s) || s.id === excludeSessionId || (sameDay && s.dayId !== dayId)) continue;
+      const sets = workingSetsOf(s, exerciseId);
+      if (sets.length && (!best || s.date > best.date)) best = { date: s.date, sets };
+    }
+    return best ? best.sets : [];
+  };
+  const onDay = dayId ? latest(true) : [];
+  return onDay.length ? onDay : latest(false);
 }
 
 // earlierSets: working sets logged earlier in the current workout, so a repeat of the

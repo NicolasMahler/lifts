@@ -14,7 +14,7 @@ export function deloadTargets(program, sessions, dayId, settings) {
     let source = prevSession
       ? prevSession.entries.filter(e => e.exerciseId === exerciseId).flatMap(e => e.sets.filter(isWorking))
       : [];
-    if (!source.length) source = lastTime(sessions, exerciseId);
+    if (!source.length) source = lastTime(sessions, exerciseId, { dayId });
     if (!source.length) continue;
 
     const count = Math.max(1, Math.ceil(source.length * settings.deloadSetFraction - 1e-9));

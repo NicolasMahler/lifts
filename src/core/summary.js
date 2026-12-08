@@ -53,7 +53,7 @@ export function workoutSummary({ session, sessions, exercisesById }) {
     const working = entry.sets.filter(isWorking);
     if (!ex || !working.length) continue;
     const best = bestOf(working, ex);
-    bests.push({ exerciseId: entry.exerciseId, set: best, change: setChange(best, bestOf(lastTime(prior, ex.id), ex), ex) });
+    bests.push({ exerciseId: entry.exerciseId, set: best, change: setChange(best, bestOf(lastTime(prior, ex.id, { dayId: session.dayId }), ex), ex) });
     if (session.isDeload) continue;
     const flagged = working.filter((s, i) => {
       const f = prFlags(s, ex, prior, { earlierSets: working.slice(0, i) });

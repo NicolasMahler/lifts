@@ -38,10 +38,10 @@ test('summary compares with the last time this day was done', () => {
 test('summary lists new records and each exercise best set against last time', () => {
   const s = workoutSummary({ session: today, sessions: [earlier, otherDay, today], exercisesById });
   assert.deepEqual(s.records.map(r => [r.exerciseId, r.set.weight, r.set.reps]), [['bench', 235, 5], ['row', 165, 8]]);
-  // Last time for each exercise is its latest earlier workout, any day: row's is the other day's 160 × 8.
+  // Last time is the same day first: row's is this day's 165 × 7, not the other day's later 160 × 8.
   assert.deepEqual(s.bests.map(b => [b.exerciseId, b.set.weight, b.set.reps, b.change]), [
     ['bench', 235, 5, '+10 lb'],
-    ['row', 165, 8, '+5 lb'],
+    ['row', 165, 8, '+1 rep'],
   ]);
 });
 

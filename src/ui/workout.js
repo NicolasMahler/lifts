@@ -159,7 +159,7 @@ function rowGhosts(entry, ghosts, ex) {
     return ghost;
   });
 }
-const entryGhosts = (entry, session, ctx) => (session.isDeload ? (ctx.targets[entry.exerciseId] ?? []) : lastTime(ctx.priorSessions, entry.exerciseId));
+const entryGhosts = (entry, session, ctx) => (session.isDeload ? (ctx.targets[entry.exerciseId] ?? []) : lastTime(ctx.priorSessions, entry.exerciseId, { dayId: session.dayId }));
 
 function ExerciseCard({ entry, index, session, ctx, onEntry, onRemove, onReplace, enter, nowSet = -1 }) {
   const current = nowSet >= 0;

@@ -110,3 +110,14 @@ test('last note: a note removed with × stops older notes carrying on', async ()
   // the removal only hides notes older than it
   assert.equal(lastNote([sessions[1], sess('e', '2026-11-20T10:00:00Z', [{ exerciseId: 'row', sets: [], note: 'Seat at 3' }])], 'row'), 'Seat at 3');
 });
+
+test('last time on a day: that day comes first, then anywhere', () => {
+  const s = [
+    session('d1', '2026-11-01', [set(5, 225)], { dayId: 'heavy' }),
+    session('d3', '2026-11-03', [set(10, 155)], { dayId: 'light' }),
+  ];
+  assert.deepEqual(lastTime(s, 'bench', { dayId: 'heavy' }), [set(5, 225)]);
+  assert.deepEqual(lastTime(s, 'bench', { dayId: 'light' }), [set(10, 155)]);
+  assert.deepEqual(lastTime(s, 'bench', { dayId: 'new-day' }), [set(10, 155)]); // not done on it yet
+  assert.deepEqual(lastTime(s, 'bench'), [set(10, 155)]);
+});
