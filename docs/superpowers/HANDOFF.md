@@ -23,7 +23,6 @@ Owner builds a personal iPhone strength-tracking PWA ("Lifts"). Live: https://ni
 
 ## To do (owner asked, not started)
 - Template day card actions (+ Exercise / Save as day / Delete day stacked as separate underlined links): owner hates it — "a lot of dead space and links", wants it spiced up. Redesign with mockups first. (2026-12-04)
-- Workout set colours: completed sets and upcoming sets look exactly the same (both grey) — owner wants them clearly different. Redesign, mock first. (2026-12-08)
 - Hold-to-spin wheel for weight/reps — parked ("leave the wheels for now"), see st-v51.
 
 ## Published so far (latest first)

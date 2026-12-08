@@ -83,7 +83,7 @@ h2 { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacin
 /* Inputs: underline only */
 input.num, input.text, select { background: none; border: 0; border-bottom: 1px solid var(--rule); border-radius: 0; padding: 0 2px; height: 44px; width: 100%; }
 input.num { text-align: left; font-size: 20px; font-weight: 500; letter-spacing: -.02em; }
-input.num::placeholder { color: var(--dim); }
+input.num::placeholder { color: color-mix(in srgb, var(--fg) 24%, var(--bg)); } /* suggestions: fainter than logged ink */
 input.text::placeholder { color: var(--dim); }
 input:focus, select:focus { outline: none; border-bottom-color: var(--accent); }
 /* Checkboxes drawn like the set ticks (.chk): outlined square, solid with a ✓ when on.
@@ -235,7 +235,12 @@ label.field > span { display: block; font-size: 10px; color: var(--muted); margi
 .set.now .chk { height: 48px; font-size: 20px; border-color: var(--accent); }
 .set.now .chk:not(:disabled) { border-width: 2px; }
 .set.now .chk:disabled { border-style: dashed; color: transparent; }
-.set.done > input.num, .set.done .set-wrap:not(.is-pr) input.num { color: var(--muted); }
+/* Done sets (owner picked D on https://claude.ai/artifact/BTqufk4FtJr11u7HRkej78): ink numbers, an
+   ochre edge and set number, so they read as logged; suggestions to come stay faint grey. The edge
+   sits in the set-number column, so the numbers keep lining up with their headings. */
+.set.done > input.num, .set.done .set-wrap:not(.is-pr) input.num { color: var(--fg); }
+.set.done { box-shadow: inset 3px 0 0 var(--accent); }
+.set.done > .label { padding-left: 11px; color: var(--accent); font-weight: 700; }
 .set.done input.num { font-size: 17px; }
 .set.done .chk.on { background: none; border-color: transparent; color: var(--accent); }
 
