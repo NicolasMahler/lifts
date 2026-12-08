@@ -27,6 +27,7 @@ Owner builds a personal iPhone strength-tracking PWA ("Lifts"). Live: https://ni
 - Hold-to-spin wheel for weight/reps — parked ("leave the wheels for now"), see st-v51.
 
 ## Published so far (latest first)
+- **st-v56** (2026-12-08) — Grey "last time" numbers follow the **same day first** (owner, after the heavy/light bench example): `lastTime(sessions, id, { dayId })` prefers the last time the exercise was done on that day, then anywhere. Used for the grey numbers, starting set count (`buildSession`), the deload fallback, and the summary's per-exercise "+10 lb / +1 rep". Deload itself unchanged (same day, last cycle).
 - **st-v55** (2026-12-08) — Reopening a live workout jumps (instantly, centred) to the Now set; only when something is ticked, so a fresh workout stays at the top (`SessionEditor` effect on `sessionId`).
 - **st-v54** (2026-12-07) — Plates sheet (owner): **"Use 155 lb for set 2"** fills the Now set's weight and closes (barbell lifts only; `PlatesSheet` `onUse`/`useFor`); Done is the quieter button. Weight never goes below the bar: opens at the bar when there's no weight, −5 stops at the bar, first +5 adds plates.
 - **st-v53** (2026-12-07) — Quick repeated taps (Plates +, −5 / +5, steppers) no longer double-tap-zoom on iPhone: `html, body, button { touch-action: manipulation; }` (pinch zoom kept; per-element pan-y / none values still apply). Owner to confirm on the phone.
