@@ -50,13 +50,28 @@ function DayEditor({ day, index, onChange, onMove, onDelete, onAddExercise, exer
   };
   const keepHere = () => { const { sourceDayId, ...rest } = day; setBeforePaste(null); onChange(rest); };
   const empty = !day.isRest && day.exercises.length === 0;
+  // Rare actions (save as a day, delete) live behind ⋯; the card ends with the add row.
+  const [menu, setMenu] = useState(false);
+  useEffect(() => {
+    if (!menu) return;
+    const close = (e) => { if (!e.target.closest?.('.day-more, .day-menu')) setMenu(false); };
+    document.addEventListener('touchstart', close, true);
+    document.addEventListener('mousedown', close, true);
+    return () => { document.removeEventListener('touchstart', close, true); document.removeEventListener('mousedown', close, true); };
+  }, [menu]);
+  const canSave = !empty && !day.isRest && !source;
   return html`<div class="day-card">
     <div class="day-card-head">
       <span class="label-sm">Day ${index + 1}${day.isRest ? ' · Rest' : ''}${source && html`<span class="acc"> · Saved day${differs ? ' · changed here' : ''}</span>`}</span>
       <span class="spacer"></span>
       <button class="btn ghost sm pointer-only" disabled=${first} onClick=${() => onMove(-1)} aria-label="Move day earlier">←</button>
       <button class="btn ghost sm pointer-only" disabled=${last} onClick=${() => onMove(1)} aria-label="Move day later">→</button>
+      <button class="btn ghost sm day-more" aria-label="More for this day" aria-expanded=${menu} onClick=${() => setMenu(!menu)}>⋯</button>
     </div>
+    ${menu && html`<div class="day-menu">
+      ${canSave && html`<button onClick=${() => { setMenu(false); saveAsNew(); }}>Save as day</button>`}
+      <button class="danger" onClick=${() => { setMenu(false); onDelete(); }}>Delete day</button>
+    </div>`}
     <input class="text day-name" value=${day.name} onInput=${e => onChange({ ...day, name: e.currentTarget.value })} aria-label="Day name" />
     ${day.isRest
       ? html`<div class="muted" style="margin-top:12px">Rest day — nothing to log.</div>`
@@ -64,15 +79,12 @@ function DayEditor({ day, index, onChange, onMove, onDelete, onAddExercise, exer
           ${empty && html`<div class="muted" style="padding:12px 0">No exercises yet.</div>`}
           <${ExerciseList} exercises=${day.exercises} exercisesById=${exercisesById} onChange=${setEx}
             tagged=${differs ? addedHere(day, source) : null} />
-          <div class="row">
-            <button class="btn link" onClick=${onAddExercise}>+ Exercise</button>
-            ${beforePaste && source?.id === beforePaste.pastedId && !differs && html`<button class="btn link ex-remove" onClick=${undoPaste}>Undo paste</button>`}
-          </div>
+          <button class="add-row" onClick=${onAddExercise}><span class="acc">+</span>Add exercise</button>
+          ${beforePaste && source?.id === beforePaste.pastedId && !differs && html`<div class="row"><button class="btn link ex-remove" onClick=${undoPaste}>Undo paste</button></div>`}
           ${empty && savedDays.length > 0 && html`<div class="paste-days">
             <div class="label-sm">Or paste a saved day</div>
             <div class="paste-chips">${[...savedDays].sort((a, b) => a.name.localeCompare(b.name)).map(sd => html`<button class="chip" onClick=${() => paste(sd)}>${sd.name || 'Untitled'}</button>`)}</div>
           </div>`}
-          ${!empty && !source && html`<div class="row"><button class="btn link" onClick=${saveAsNew}>Save as day</button></div>`}
           ${differs && html`<div class="day-diff">
             <div class="muted">This day differs from the saved “${source.name}”.</div>
             <div class="row">
@@ -82,7 +94,6 @@ function DayEditor({ day, index, onChange, onMove, onDelete, onAddExercise, exer
             </div>
           </div>`}
         </div>`}
-    <div><button class="btn link" style="color:var(--danger)" onClick=${onDelete}>Delete day</button></div>
   </div>`;
 }
 
