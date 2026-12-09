@@ -1,9 +1,9 @@
 // Plates sheet: opened from Plates in a live workout. Type any total, pick the bar, see the plates
-// for each side. Tapping the drawing copies the total, to paste into a set's weight. Nothing is
-// filled in for you.
+// for each side, or load pairs with the tiles. Tapping the drawing copies the total; on a barbell
+// lift, "Use … for set N" fills the Now set.
 import { html, useState, useEffect, useRef } from '../../vendor/preact-htm.js';
 import { useData } from '../data/store.js';
-import { platesFor, DEFAULT_BAR } from '../core/plates.js';
+import { platesFor, DEFAULT_BAR, PLATES, addPair, removePair, loadedTotal } from '../core/plates.js';
 import { Sheet, Button } from './components.js';
 
 export const BARS = [45, 35, 25, 15];
@@ -26,24 +26,35 @@ function PlatesBody({ start, name, useFor, onUse, onClose }) {
   // Never below the bar: an empty (or lighter) start shows the bar, so the first +5 adds plates.
   const [text, setText] = useState(lb(start == null ? bar : Math.max(start, bar)));
   const [copied, setCopied] = useState(null); // 'ok' | 'failed' | null
+  // Plates loaded with the tiles, per side (owner picked C on https://claude.ai/artifact/DExy3FQkqQgQzbbfMMXFuw).
+  // Null while the total was typed or stepped: then the plates are worked out from the total.
+  const [loaded, setLoaded] = useState(null);
   const timer = useRef(null);
   const alive = useRef(true);
   useEffect(() => () => { alive.current = false; clearTimeout(timer.current); }, []);
 
   const total = parse(text);
   const res = platesFor(total, bar);
-  const step = (d) => { setText(lb(Math.max(bar, Math.max(total ?? 0, bar) + d))); setCopied(null); };
-  const pickBar = (b) => { if (b !== bar) actions.saveSettings({ ...settings, barWeight: b }); };
+  const step = (d) => { setLoaded(null); setText(lb(Math.max(bar, Math.max(total ?? 0, bar) + d))); setCopied(null); };
+  const pickBar = (b) => { if (b !== bar) { setLoaded(null); actions.saveSettings({ ...settings, barWeight: b }); } };
+  // The plates on the bar now: as loaded, or worked out from the total (empty below the bar).
+  const onBar = loaded ?? (res && !res.belowBar ? res.perSide : []);
+  const load = (next) => { setLoaded(next); setText(lb(loadedTotal(next, bar))); setCopied(null); };
 
   let headline = 'Plates', plates = '—', note = 'Type a weight';
-  if (res?.belowBar) { plates = 'Lighter than the bar'; note = ''; }
+  if (loaded) {
+    headline = loaded.length ? 'Each side' : 'Plates';
+    plates = loaded.length ? loaded.map(lb).join(' + ') : 'Just the bar';
+    note = loaded.length ? `${loaded.length * 2} plates on the bar` : '';
+  } else if (res?.belowBar) { plates = 'Lighter than the bar'; note = ''; }
   else if (res) {
     if (res.perSide.length) { headline = 'Each side'; plates = res.perSide.map(lb).join(' + '); }
     else plates = 'Just the bar';
     note = res.short > 0 ? `${lb(res.short)} lb short: the plates make ${lb(total - res.short)}`
       : res.perSide.length ? `${res.perSide.length * 2} plates on the bar` : '';
   }
-  const per = res?.perSide ?? [];
+  const per = onBar;
+  const count = (p) => onBar.filter(x => x === p).length;
   const plate = (p, i) => html`<i class="plate" key=${i} style=${`height:${PLATE_H[p] ?? 40}px`}></i>`;
 
   const copy = async () => {
@@ -68,7 +79,7 @@ function PlatesBody({ start, name, useFor, onUse, onClose }) {
       <button class="pl-step" aria-label="5 lb less" disabled=${!(total > bar)} onClick=${() => step(-5)}>−5</button>
       <label class="pl-total">
         <input class="pl-input" type="text" inputmode="decimal" autocomplete="off" aria-label="Total weight in lb"
-          value=${text} onInput=${e => { setText(e.currentTarget.value); setCopied(null); }} />
+          value=${text} onInput=${e => { setLoaded(null); setText(e.currentTarget.value); setCopied(null); }} />
         <span class="label-sm">Total lb</span>
       </label>
       <button class="pl-step" aria-label="5 lb more" onClick=${() => step(5)}>+5</button>
@@ -77,6 +88,15 @@ function PlatesBody({ start, name, useFor, onUse, onClose }) {
     <div class="pl-bars" role="group" aria-label="Bar weight">
       ${BARS.map(b => html`<button key=${b} class="pl-seg ${b === bar ? 'on' : ''}" aria-pressed=${b === bar} onClick=${() => pickBar(b)}>${b} lb</button>`)}
     </div>
+    <div class="label-sm pl-bar-lbl">Pairs on the bar</div>
+    <div class="pl-tiles">${PLATES.map(p => {
+      const n = count(p);
+      return html`<div class="pl-tile" key=${p}>
+        <button class="pl-add" aria-label=${`Add a pair of ${lb(p)}s${n ? `, ${n} on now` : ''}`} onClick=${() => load(addPair(onBar, p))}>
+          ${lb(p)}${n > 0 && html`<span class="pl-n" aria-hidden="true">×${n}</span>`}</button>
+        <button class="pl-rm" aria-label=${`Take off a pair of ${lb(p)}s`} disabled=${n === 0} onClick=${() => load(removePair(onBar, p))}>−</button>
+      </div>`;
+    })}</div>
     <button class="pl-copy" disabled=${total == null} onClick=${copy} aria-describedby="pl-hint">
       <span class="pl-draw" aria-hidden="true">
         <i class="sleeve"></i>${per.slice().reverse().map(plate)}<i class="collar"></i><i class="shaft"></i><i class="collar"></i>${per.map(plate)}<i class="sleeve"></i>

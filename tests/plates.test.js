@@ -30,3 +30,17 @@ test('no weight, nothing to show', () => {
   assert.equal(platesFor(Number.NaN), null);
   assert.equal(platesFor(0), null);
 });
+
+test('loading by hand: pairs stay as loaded, heaviest inside', async () => {
+  const { addPair, removePair, loadedTotal } = await import('../src/core/plates.js');
+  let s = addPair([], 25);
+  s = addPair(s, 45);
+  assert.deepEqual(s, [45, 25]);
+  assert.equal(loadedTotal(s, 45), 185);
+  s = addPair(s, 25);
+  assert.deepEqual(s, [45, 25, 25]); // not 45 + 45 + 5
+  assert.equal(loadedTotal(s, 45), 235);
+  assert.deepEqual(removePair(s, 25), [45, 25]);
+  assert.deepEqual(removePair(s, 10), s);
+  assert.equal(loadedTotal(addPair([], 2.5), 45), 50);
+});

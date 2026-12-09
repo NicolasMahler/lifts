@@ -17,3 +17,12 @@ export function platesFor(total, bar = DEFAULT_BAR, plates = PLATES) {
   }
   return { perSide, short: (left * 2) / 100, belowBar: false };
 }
+
+// Loading the bar by hand (the Plates sheet's tiles): plates per side, heaviest first (inside).
+// Kept as loaded, so two 25s stay two 25s instead of becoming 45 + 5.
+export const addPair = (perSide, p) => [...perSide, p].sort((a, b) => b - a);
+export function removePair(perSide, p) {
+  const i = perSide.lastIndexOf(p);
+  return i < 0 ? perSide : [...perSide.slice(0, i), ...perSide.slice(i + 1)];
+}
+export const loadedTotal = (perSide, bar) => Math.round((bar + 2 * perSide.reduce((a, p) => a + p, 0)) * 100) / 100;
