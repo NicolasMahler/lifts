@@ -26,6 +26,7 @@ Owner builds a personal iPhone strength-tracking PWA ("Lifts"). Live: https://ni
 - Hold-to-spin wheel for weight/reps — parked ("leave the wheels for now"), see st-v51.
 
 ## Published so far (latest first)
+- **st-v58** (2026-12-09) — Plates: **pairs-on-the-bar tiles** (owner picked C on https://claude.ai/artifact/DExy3FQkqQgQzbbfMMXFuw): 45/35/25/10/5/2.5, tap adds a pair, − takes one off, ×N badge. Loaded plates kept as loaded (`loaded` state; two 25s stay 25s); typing / ±5 / bar change fall back to `platesFor` from the total. `addPair`/`removePair`/`loadedTotal` in core/plates.js (tested).
 - **st-v57** (2026-12-09) — Done sets look logged (owner picked D on https://claude.ai/artifact/BTqufk4FtJr11u7HRkej78): live workout `.set.done` gets ink numbers, an accent inset edge and accent set number (edge in the set-number column, so columns stay aligned); number placeholders (suggestions) fainter: fg 24% on bg.
 - **st-v56** (2026-12-08) — Grey "last time" numbers follow the **same day first** (owner, after the heavy/light bench example): `lastTime(sessions, id, { dayId })` prefers the last time the exercise was done on that day, then anywhere. Used for the grey numbers, starting set count (`buildSession`), the deload fallback, and the summary's per-exercise "+10 lb / +1 rep". Deload itself unchanged (same day, last cycle).
 - **st-v55** (2026-12-08) — Reopening a live workout jumps (instantly, centred) to the Now set; only when something is ticked, so a fresh workout stays at the top (`SessionEditor` effect on `sessionId`).
