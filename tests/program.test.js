@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createProgram, cycleOrder, nextUp, advance, skip, swap, completeSession, endProgram, isDeloadCycle, programDay, dayHasExercise, replaceInProgram, replaceInTemplate, editProgramDays, dayNameOf, totalPositions } from '../src/core/program.js';
+import { createProgram, cycleOrder, nextUp, advance, skip, swap, completeSession, endProgram, isDeloadCycle, programDay, dayHasExercise, replaceInProgram, replaceInTemplate, removeFromProgram, removeFromTemplate, editProgramDays, dayNameOf, totalPositions } from '../src/core/program.js';
 
 const NOW = '2026-11-29T10:00:00.000Z';
 const day = (id) => ({ id, name: `Day ${id}`, isRest: false, exercises: [{ exerciseId: 'bench-press', defaultSets: 3 }] });
@@ -206,6 +206,21 @@ test('replaceInTemplate: the same day of the template (future programs)', () => 
 test('replace: a day that already has the new exercise drops the old one (no duplicates)', () => {
   const p = createProgram({ id: 't3', name: 'X', cycleCount: 4, days: [exDay('A', [['bench'], ['db-bench']])] }, NOW);
   assert.deepEqual(exIds(replaceInProgram(p, { dayId: 'A', from: 'bench', to: 'db-bench' }).days[0]), ['db-bench']);
+});
+
+test('removeFromProgram: off that day for every remaining cycle, other days keep it', () => {
+  const p = removeFromProgram(createProgram(uuTemplate(), NOW), { dayId: 'U1', exerciseId: 'bench' });
+  for (const c of [1, 2, 4]) {
+    assert.deepEqual(exIds(programDay(p, c, 'U1')), ['row']);
+    assert.deepEqual(exIds(programDay(p, c, 'U2')), ['incline', 'bench']);
+  }
+});
+
+test('removeFromTemplate: off the same day of the template, so future programs lack it', () => {
+  const t = removeFromTemplate(uuTemplate(), { dayId: 'U1', exerciseId: 'bench' });
+  assert.deepEqual(exIds(t.days[0]), ['row']);
+  assert.deepEqual(exIds(t.days[1]), ['incline', 'bench']);
+  assert.deepEqual(exIds(createProgram(t, NOW).days[0]), ['row']);
 });
 
 test('dayHasExercise: whether that day (as it is this cycle) has it', () => {

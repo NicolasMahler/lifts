@@ -5,7 +5,7 @@ import { lastTime, prFlags, lastNote } from '../core/history.js';
 import { deloadTargets } from '../core/deload.js';
 import { warmupAllowed } from '../core/warmup.js';
 import { sessionVolume, isWorking } from '../core/calc.js';
-import { completeSession, dayNameOf, dayHasExercise, replaceInProgram, replaceInTemplate } from '../core/program.js';
+import { completeSession, dayNameOf, programDay, dayHasExercise, replaceInProgram, replaceInTemplate, removeFromProgram, removeFromTemplate } from '../core/program.js';
 import { blankSet, cleanEntries, carriedWeight, spotlight, replaceEntry, restoreSet, workoutLength, fmtLength } from '../core/session.js';
 import { Button, Header, NumberInput, fmt, ExName, Sheet } from './components.js';
 import { displayName, normalizeExercise } from '../core/equipment.js';
@@ -29,6 +29,12 @@ const REPLACE_SCOPES = [
   { scope: 'workout', label: 'This workout', sub: 'Just today' },
   { scope: 'program', label: 'This program', sub: 'This day, for every remaining cycle' },
   { scope: 'template', label: 'The program fully', sub: 'This day in the template too, so future programs get it' },
+];
+// The same reach for Remove. Without asking, a removed exercise would quietly come back next cycle.
+const REMOVE_SCOPES = [
+  { scope: 'workout', label: 'This workout', sub: 'Just today; it’s back next time' },
+  { scope: 'program', label: 'This program', sub: 'Off this day for every remaining cycle' },
+  { scope: 'template', label: 'The program fully', sub: 'Off this day in the template too, so future programs don’t have it' },
 ];
 const WEIGHT_STEP = 5; // lb per tap of −5 / +5
 const TAP_SLACK_PX = 16; // movement allowed in a tap that starts on a number box
@@ -286,6 +292,7 @@ export function SessionEditor({ sessionId, mode, onFinish, onBack, backLabel = '
   // The exercise picker: null = closed, 'add' = + Exercise, { replace: i } = swap exercise i.
   const [picker, setPicker] = useState(null);
   const [scopeAsk, setScopeAsk] = useState(null); // Replace: { i, from, ex } while asking how far it goes
+  const [removeAsk, setRemoveAsk] = useState(null); // Remove: { i, exerciseId, kept } while asking how far it goes
   const [platesOpen, setPlatesOpen] = useState(false);
   const [enteredId, setEnteredId] = useState(null); // exercise card just added
   useEffect(() => { if (!enteredId) return; const t = setTimeout(() => setEnteredId(null), 300); return () => clearTimeout(t); }, [enteredId]);
@@ -371,6 +378,28 @@ export function SessionEditor({ sessionId, mode, onFinish, onBack, backLabel = '
     const template = templates.find(t => t.id === program.templateId);
     if (scope === 'template' && template) await actions.saveTemplate(replaceInTemplate(template, change)).catch(() => {});
   };
+  // Remove: in a live workout whose program day has the exercise (and something else, so the day
+  // isn't left empty), ask how far it goes; otherwise it's just this workout, after a confirm.
+  const keptSets = (e) => e.sets.filter(x => x.done || hasValue(x.reps) || hasValue(x.weight)).length;
+  const removeHere = (i) => setEntries(session.entries.filter((_, k) => k !== i));
+  const askRemove = (i) => {
+    const e = session.entries[i];
+    const day = mode === 'live' && program ? programDay(program, session.cycle, session.dayId) : null;
+    if (day && day.exercises.length > 1 && day.exercises.some(x => x.exerciseId === e.exerciseId)) {
+      setRemoveAsk({ i, exerciseId: e.exerciseId, kept: keptSets(e) });
+    } else if (confirm(`Remove ${nameOf(e.exerciseId)} from this workout?`)) removeHere(i);
+  };
+  const applyRemove = async (scope) => {
+    const { i, exerciseId } = removeAsk;
+    setRemoveAsk(null);
+    if (session.entries[i]?.exerciseId !== exerciseId) return; // the list changed while asking
+    removeHere(i);
+    if (scope === 'workout') return;
+    const change = { dayId: session.dayId, exerciseId };
+    await actions.saveProgram(removeFromProgram(program, change)).catch(() => {});
+    const template = templates.find(t => t.id === program.templateId);
+    if (scope === 'template' && template) await actions.saveTemplate(removeFromTemplate(template, change)).catch(() => {});
+  };
   const pick = (ex) => {
     if (replacing) {
       const from = replacing.exerciseId;
@@ -395,7 +424,7 @@ export function SessionEditor({ sessionId, mode, onFinish, onBack, backLabel = '
     <//>
     ${session.entries.map((entry, i) => html`<${ExerciseCard} key=${entry.exerciseId} entry=${entry} index=${i} session=${session} ctx=${ctx} enter=${entry.exerciseId === enteredId} nowSet=${now?.entry === i ? now.set : -1}
       onEntry=${ne => setEntries(session.entries.map((e, k) => (k === i ? ne : e)))}
-      onRemove=${() => confirm(`Remove ${nameOf(entry.exerciseId)} from this workout?`) && setEntries(session.entries.filter((_, k) => k !== i))}
+      onRemove=${() => askRemove(i)}
       onReplace=${() => askReplace(i)} />`)}
     <${Button} kind="ghost" class="block" onClick=${() => setPicker('add')}>+ Exercise<//>
     ${mode === 'live'
@@ -408,6 +437,12 @@ export function SessionEditor({ sessionId, mode, onFinish, onBack, backLabel = '
         <div class="muted">with ${displayName(scopeAsk.ex, exercisesById)}</div>
         ${REPLACE_SCOPES.filter(o => o.scope !== 'template' || templates.some(t => t.id === program?.templateId)).map(o => html`<button class="opt" onClick=${() => applyScope(o.scope)}><b>${o.label}</b><span class="muted">${o.sub}</span></button>`)}
         <${Button} kind="ghost" class="block" onClick=${() => setScopeAsk(null)}>Cancel<//>`}
+    <//>
+    <${Sheet} open=${!!removeAsk} onClose=${() => setRemoveAsk(null)}>
+      ${removeAsk && html`<div class="title">Remove ${nameOf(removeAsk.exerciseId)}</div>
+        ${removeAsk.kept > 0 && html`<div class="muted">Its ${removeAsk.kept} ${removeAsk.kept === 1 ? 'set' : 'sets'} with numbers will be removed from today.</div>`}
+        ${REMOVE_SCOPES.filter(o => o.scope !== 'template' || templates.some(t => t.id === program?.templateId)).map(o => html`<button class="opt" onClick=${() => applyRemove(o.scope)}><b>${o.label}</b><span class="muted">${o.sub}</span></button>`)}
+        <${Button} kind="ghost" class="block" onClick=${() => setRemoveAsk(null)}>Cancel<//>`}
     <//>
     ${mode === 'live' && html`<${PlatesSheet} open=${platesOpen} onClose=${() => setPlatesOpen(false)}
       start=${plateStart} name=${barbellNow ? displayName(nowEx, exercisesById) : null}
