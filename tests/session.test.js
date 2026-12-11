@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildSession, carriedWeight, spotlight, replaceEntry } from '../src/core/session.js';
+import { buildSession, carriedWeight, spotlight, replaceEntry, repsAt, followGhosts } from '../src/core/session.js';
 
 const NOW = '2026-11-29T10:00:00.000Z';
 const SETTINGS = { deloadWeightPct: 80, deloadSetFraction: 2 / 3, bodyweight: null };
@@ -161,4 +161,50 @@ test('replaceEntry: new exercise, same number of working sets, all empty', () =>
 test('replaceEntry: at least one set', () => {
   assert.equal(replaceEntry({ exerciseId: 'a', sets: [] }, 'b').sets.length, 1);
   assert.equal(replaceEntry({ exerciseId: 'a', sets: [W(false, true)] }, 'b').sets.length, 1);
+});
+
+// --- followGhosts / repsAt: grey numbers follow a changed weight ---
+const g = (weight, reps) => ({ weight, reps });
+const r = (weight, extra = {}) => ({ reps: null, weight, isWarmup: false, done: false, ...extra });
+
+test('repsAt: Epley, same estimated max, rounded down', () => {
+  assert.equal(repsAt(g(185, 8), 195), 6);
+  assert.equal(repsAt(g(185, 8), 175), 10);
+  assert.equal(repsAt(g(185, 8), 185), 8);
+});
+
+test('repsAt: at most 3 reps either way, never below 1', () => {
+  assert.equal(repsAt(g(7.5, 12), 10), 9);   // the formula says 1
+  assert.equal(repsAt(g(100, 5), 50), 8);    // the formula says 20
+  assert.equal(repsAt(g(100, 2), 200), 1);
+});
+
+test('repsAt: leaves reps alone outside 1–12 reps or with no weight', () => {
+  assert.equal(repsAt(g(7.5, 14), 10), 14);
+  assert.equal(repsAt(g(0, 8), 10), 8);
+  assert.equal(repsAt(g(185, null), 195), null);
+});
+
+test('followGhosts: straight sets follow a changed weight, reps too', () => {
+  const base = [g(185, 8), g(185, 8), g(185, 8)];
+  assert.deepEqual(followGhosts([r(195), r(null), r(null)], base), [g(195, 6), g(195, 6), g(195, 6)]);
+});
+
+test('followGhosts: a ramp shifts by the same amount', () => {
+  const base = [g(135, 10), g(155, 8), g(175, 6)];
+  assert.deepEqual(followGhosts([r(145), r(null), r(null)], base).map(x => x.weight), [145, 165, 185]);
+});
+
+test('followGhosts: unchanged weight, no typed weight, or a later typed set back on plan', () => {
+  const base = [g(185, 8), g(185, 8), g(185, 8)];
+  assert.deepEqual(followGhosts([r(185), r(null), r(null)], base), base);
+  assert.deepEqual(followGhosts([r(null), r(null), r(null)], base), base);
+  assert.deepEqual(followGhosts([r(195), r(185), r(null)], base), [g(195, 6), g(185, 8), g(185, 8)]);
+});
+
+test('followGhosts: warm-ups and rows without last time are left alone; reps can stay put', () => {
+  const sets = [r(45, { isWarmup: true }), r(195), r(null), r(null)];
+  const base = [null, g(185, 8), g(185, 8), null];
+  assert.deepEqual(followGhosts(sets, base), [null, g(195, 6), g(195, 6), null]);
+  assert.deepEqual(followGhosts(sets, base, { adjustReps: false }), [null, g(195, 8), g(195, 8), null]);
 });

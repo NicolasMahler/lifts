@@ -6,7 +6,7 @@ import { deloadTargets } from '../core/deload.js';
 import { warmupAllowed } from '../core/warmup.js';
 import { sessionVolume, isWorking } from '../core/calc.js';
 import { completeSession, dayNameOf, programDay, dayHasExercise, replaceInProgram, replaceInTemplate, removeFromProgram, removeFromTemplate } from '../core/program.js';
-import { blankSet, cleanEntries, carriedWeight, spotlight, replaceEntry, restoreSet, workoutLength, fmtLength } from '../core/session.js';
+import { blankSet, cleanEntries, carriedWeight, followGhosts, spotlight, replaceEntry, restoreSet, workoutLength, fmtLength } from '../core/session.js';
 import { Button, Header, NumberInput, fmt, ExName, Sheet } from './components.js';
 import { displayName, normalizeExercise } from '../core/equipment.js';
 import { ExercisePicker } from './exercises.js';
@@ -153,9 +153,12 @@ function SetRow({ set, label, ghost, pr, rpeEnabled, onChange, onToggle, onDelet
 // only needs reps). Warm-ups get none.
 function rowGhosts(entry, ghosts, ex) {
   let working = 0;
+  const base = entry.sets.map(s => (s.isWarmup ? null : (ghosts[working++] ?? null)));
+  // A typed weight that differs from last time moves the grey numbers with it (core/session.js).
+  const followed = followGhosts(entry.sets, base, { adjustReps: !ex?.isBodyweight });
   const shownWeights = []; // grey weight shown on each row so far, for carriedWeight
   return entry.sets.map((s, i) => {
-    let ghost = s.isWarmup ? null : (ghosts[working++] ?? null);
+    let ghost = followed[i];
     if (!s.isWarmup && ghost?.weight == null) {
       const carried = carriedWeight(entry.sets, i, shownWeights);
       const weight = carried ?? (ex?.isBodyweight ? 0 : null);

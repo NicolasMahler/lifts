@@ -24,6 +24,36 @@ export function carriedWeight(sets, i, shown = []) {
   return null;
 }
 
+// Reps at a new weight from a set done before, by the Epley estimate (the one PRs use): same
+// estimated max, rounded down. Only for 1–12 reps (the estimate's range) and loaded weights, and
+// never more than MAX_REP_SHIFT away — on a big jump on a light lift the formula overshoots.
+const MAX_REP_SHIFT = 3;
+export function repsAt(from, weight) {
+  const { reps, weight: w } = from;
+  if (reps == null || reps < 1 || reps > 12 || !(w > 0) || !(weight > 0) || weight === w) return reps;
+  const est = w * (1 + reps / 30);
+  const r = Math.floor(30 * (est / weight - 1) + 1e-9);
+  return Math.max(1, reps - MAX_REP_SHIFT, Math.min(reps + MAX_REP_SHIFT, r));
+}
+
+// Grey numbers that follow a weight you change. base[i] is row i's grey from last time ({ reps,
+// weight }, null for warm-ups or rows past last time's count). When a working set's typed weight
+// differs from its grey one, that set's grey reps follow the new weight, and later working sets
+// with no typed weight shift by the same amount (a ramp keeps its shape), their reps following too.
+// The nearest earlier typed set decides; warm-ups neither pass on nor receive. adjustReps: false
+// keeps reps as they were (bodyweight lifts, where the typed number is only the added weight).
+export function followGhosts(sets, base, { adjustReps = true } = {}) {
+  let delta = 0;
+  return sets.map((s, i) => {
+    const g = base[i];
+    if (s.isWarmup || !g || g.weight == null) return g;
+    if (filled(s.weight)) delta = s.weight - g.weight;
+    if (!delta) return g;
+    const weight = Math.max(0, g.weight + delta);
+    return { ...g, weight, reps: adjustReps ? repsAt(g, weight) : g.reps };
+  });
+}
+
 // The set to spotlight in a live workout: the first unticked set after the last ticked one (across
 // exercises, in order), so it follows where you're logging — a skipped set or a warm-up added above
 // logged sets doesn't pull it back. When nothing after is left, the earliest unticked set gets it.
