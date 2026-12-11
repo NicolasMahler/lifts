@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lastTime, prFlags } from '../src/core/history.js';
+import { lastTime, prFlags, lastDayVolume } from '../src/core/history.js';
 
 const bench = { id: 'bench', primaryMuscle: 'Chest', secondaryMuscles: [], isBodyweight: false };
 const set = (reps, weight, extra = {}) => ({ reps, weight, done: true, isWarmup: false, ...extra });
@@ -120,4 +120,16 @@ test('last time on a day: that day comes first, then anywhere', () => {
   assert.deepEqual(lastTime(s, 'bench', { dayId: 'light' }), [set(10, 155)]);
   assert.deepEqual(lastTime(s, 'bench', { dayId: 'new-day' }), [set(10, 155)]); // not done on it yet
   assert.deepEqual(lastTime(s, 'bench'), [set(10, 155)]);
+});
+
+test('lastDayVolume: the latest finished workout of that day, any program, deload included', () => {
+  const byId = { bench };
+  const s = [
+    session('a', '2026-11-01', [set(8, 100)], { dayId: 'D1', programId: 'p1' }),
+    session('b', '2026-11-08', [set(5, 100)], { dayId: 'D1', programId: 'p2', isDeload: true }),
+    session('c', '2026-11-10', [set(10, 100)], { dayId: 'D1', inProgress: true }),
+    session('d', '2026-11-09', [set(1, 100)], { dayId: 'D2' }),
+  ];
+  assert.equal(lastDayVolume(s, 'D1', byId), 500);
+  assert.equal(lastDayVolume(s, 'D3', byId), null);
 });

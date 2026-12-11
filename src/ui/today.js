@@ -3,11 +3,14 @@ import { html, useState } from '../../vendor/preact-htm.js';
 import { useData } from '../data/store.js';
 import { createProgram, nextUp, advance, skip, swap, cycleOrder, endProgram, totalPositions, dayNameOf } from '../core/program.js';
 import { buildSession } from '../core/session.js';
-import { Card, Button, Header, Sheet, ScreenSwap } from './components.js';
+import { lastDayVolume } from '../core/history.js';
+import { Card, Button, Header, Sheet, ScreenSwap, fmt } from './components.js';
 import { ProgramEditor } from './templates.js';
 
 const DAY_MS = 86400000;
 const nowIso = () => new Date().toISOString();
+// Volume in a third-width stat: in full up to 9,999, then 12.5k / 122k.
+const shortVol = (n) => (n < 10000 ? fmt(n) : n < 100000 ? `${(Math.round(n / 100) / 10).toFixed(1).replace(/\.0$/, '')}k` : `${Math.round(n / 1000)}k`);
 
 const SWAP_SCOPES = [
   { scope: 'cycle', label: 'This cycle only', sub: 'Order goes back to normal next cycle' },
@@ -27,16 +30,9 @@ function BackupReminder({ onGoSettings }) {
   </div>`;
 }
 
-// Days since this day was last finished in this program, or null.
-function daysSinceDay(program, sessions, dayId) {
-  const last = sessions
-    .filter(s => s.programId === program.id && s.dayId === dayId && !s.inProgress)
-    .reduce((a, s) => (!a || s.date > a ? s.date : a), null);
-  return last ? Math.floor((Date.now() - new Date(last)) / DAY_MS) : null;
-}
 
 function ProgramToday({ program, onStartWorkout, onEnd, onEdit }) {
-  const { actions, templates, sessions, settings, inProgressSession } = useData();
+  const { actions, templates, sessions, settings, exercisesById, inProgressSession } = useData();
   const [swapOpen, setSwapOpen] = useState(false);
   const [target, setTarget] = useState(null);
   const next = nextUp(program);
@@ -46,7 +42,7 @@ function ProgramToday({ program, onStartWorkout, onEnd, onEdit }) {
   const resumable = inProgressSession?.programId === program.id ? inProgressSession : null;
   const log = program.dayLog.filter(l => l.cycle === next.cycle);
   const pct = Math.min(100, Math.round((program.dayLog.length / totalPositions(program)) * 100));
-  const since = next.day.isRest ? null : daysSinceDay(program, sessions, next.day.id);
+  const lastVol = next.day.isRest ? null : lastDayVolume(sessions, next.day.id, exercisesById);
 
   const start = async () => {
     if (resumable) return onStartWorkout(resumable.id);
@@ -70,7 +66,7 @@ function ProgramToday({ program, onStartWorkout, onEnd, onEdit }) {
     <div class="today-day">${next.day.name}<span class="acc">.</span></div>
     ${!next.day.isRest && html`<div class="today-stats">
       <div><span class="label-sm">Lifts</span><b>${next.day.exercises.length}</b></div>
-      <div><span class="label-sm">Last</span><b>${since === null ? '—' : `${since}d`}</b></div>
+      <div><span class="label-sm">Last</span><b>${lastVol === null ? '—' : html`${shortVol(lastVol)}<small class="vol-unit"> lb</small>`}</b></div>
       <div><span class="label-sm">Program</span><b>${pct}%</b></div>
     </div>`}
     <ol class="today-seq">${order.map((id, i) => {

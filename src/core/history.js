@@ -1,5 +1,5 @@
 // "Last time" and PR detection. Spec §9, §12.
-import { isWorking, effectiveWeight, e1rm } from './calc.js';
+import { isWorking, effectiveWeight, e1rm, sessionVolume } from './calc.js';
 
 const counts = (s) => !s.isDeload && !s.inProgress;
 
@@ -55,4 +55,12 @@ export function lastNote(sessions, exerciseId, { excludeSessionId } = {}) {
     if (!best || s.date > best.date) best = { date: s.date, note: note.trim() };
   }
   return best?.note || null;
+}
+
+// Volume (lb) of the last finished workout of a day, or null if it hasn't been done. Any program
+// counts (a new run of the same template shares its day ids), and so does a deload: it was the last time.
+export function lastDayVolume(sessions, dayId, exercisesById) {
+  let last = null;
+  for (const s of sessions) if (s.dayId === dayId && !s.inProgress && (!last || s.date > last.date)) last = s;
+  return last ? sessionVolume(last, exercisesById) : null;
 }
