@@ -26,20 +26,27 @@ export function lastTime(sessions, exerciseId, { excludeSessionId, dayId } = {})
 
 // earlierSets: working sets logged earlier in the current workout, so a repeat of the
 // same weight isn't badged twice. With no earlier *sessions* there is never a PR.
+// Three kinds: heaviest weight, best estimated 1RM (1-12 reps), and reps — more reps than ever
+// at this weight or heavier. A set some earlier set matched or beat on both weight and reps is
+// never a PR (an e1rm alone can't say so: sets past 12 reps have none).
+export const isPr = (f) => f.e1rm || f.weight || f.reps;
+
 export function prFlags(set, exercise, priorSessions, { earlierSets = [] } = {}) {
-  const none = { e1rm: false, weight: false };
+  const none = { e1rm: false, weight: false, reps: false };
   if (!isWorking(set)) return none;
   const fromSessions = priorSessions.filter(counts).flatMap(s => workingSetsOf(s, exercise.id));
   if (!fromSessions.length) return none;
   const prior = [...fromSessions, ...earlierSets.filter(isWorking)];
 
+  const weight = effectiveWeight(set, exercise);
+  const reps = set.reps ?? 0;
+  if (reps < 1) return none;
+  const matched = prior.some(p => effectiveWeight(p, exercise) >= weight && (p.reps ?? 0) >= reps);
+  if (matched) return none;
   const bestWeight = Math.max(...prior.map(p => effectiveWeight(p, exercise)));
   const bestE1rm = Math.max(...prior.map(p => e1rm(p, exercise) ?? -Infinity));
   const mine = e1rm(set, exercise);
-  return {
-    e1rm: mine !== null && mine > bestE1rm,
-    weight: effectiveWeight(set, exercise) > bestWeight,
-  };
+  return { e1rm: mine !== null && mine > bestE1rm, weight: weight > bestWeight, reps: true };
 }
 
 // The note shown in grey on an exercise: the most recent note left on it in a finished workout,

@@ -1,7 +1,7 @@
 // Workout logging (live) and session editing (History). Spec §10–13, mockup layout B.
 import { html, useState, useMemo, useRef, useEffect } from '../../vendor/preact-htm.js';
 import { useData } from '../data/store.js';
-import { lastTime, prFlags, lastNote } from '../core/history.js';
+import { lastTime, prFlags, isPr, lastNote } from '../core/history.js';
 import { deloadTargets } from '../core/deload.js';
 import { warmupAllowed } from '../core/warmup.js';
 import { sessionVolume, isWorking } from '../core/calc.js';
@@ -243,8 +243,7 @@ function ExerciseCard({ entry, index, session, ctx, onEntry, onRemove, onReplace
     const label = s.isWarmup ? 'W' : String(++working);
     const earlierSets = entry.sets.slice(0, i).filter(isWorking);
     const pr = !session.isDeload && s.done && ex && (() => {
-      const f = prFlags(s, ex, ctx.priorSessions, { earlierSets });
-      return f.e1rm || f.weight;
+      return isPr(prFlags(s, ex, ctx.priorSessions, { earlierSets }));
     })();
     return html`<${SetRow} key=${rowKey(i)} set=${s} label=${label} ghost=${ghost} pr=${pr} rpeEnabled=${settings.rpeEnabled}
       onChange=${p => patchSet(i, p)} onToggle=${() => { if (!s.done) setTicked(i); toggle(i, ghost); }} popPr=${i === ticked}

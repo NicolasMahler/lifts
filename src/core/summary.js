@@ -3,7 +3,7 @@
 // (prior = sessions dated earlier, so old workouts compare correctly), new records, and each
 // exercise's best set against last time.
 import { isWorking, effectiveWeight, e1rm, sessionVolume } from './calc.js';
-import { lastTime, prFlags } from './history.js';
+import { lastTime, prFlags, isPr } from './history.js';
 import { workoutLength } from './session.js';
 
 // Best set: highest estimated 1RM; sets it can't estimate (over 12 reps) by weight, then reps.
@@ -56,8 +56,7 @@ export function workoutSummary({ session, sessions, exercisesById }) {
     bests.push({ exerciseId: entry.exerciseId, set: best, change: setChange(best, bestOf(lastTime(prior, ex.id, { dayId: session.dayId }), ex), ex) });
     if (session.isDeload) continue;
     const flagged = working.filter((s, i) => {
-      const f = prFlags(s, ex, prior, { earlierSets: working.slice(0, i) });
-      return f.e1rm || f.weight;
+      return isPr(prFlags(s, ex, prior, { earlierSets: working.slice(0, i) }));
     });
     if (flagged.length) records.push({ exerciseId: entry.exerciseId, set: bestOf(flagged, ex) });
   }

@@ -43,41 +43,57 @@ test('last time is empty with no history', () => {
 });
 
 test('heavier set at same reps is a PR on both measures', () => {
-  assert.deepEqual(prFlags(set(8, 195), bench, [session('a', '2026-11-01', [set(8, 190)])]), { e1rm: true, weight: true });
+  assert.deepEqual(prFlags(set(8, 195), bench, [session('a', '2026-11-01', [set(8, 190)])]), { e1rm: true, weight: true, reps: true });
 });
 
 test('a tie is not a PR', () => {
-  assert.deepEqual(prFlags(set(8, 190), bench, [session('a', '2026-11-01', [set(8, 190)])]), { e1rm: false, weight: false });
+  assert.deepEqual(prFlags(set(8, 190), bench, [session('a', '2026-11-01', [set(8, 190)])]), { e1rm: false, weight: false, reps: false });
 });
 
-test('lighter higher-rep set with lower e1rm is not a PR', () => {
-  assert.deepEqual(prFlags(set(12, 150), bench, [session('a', '2026-11-01', [set(8, 190)])]), { e1rm: false, weight: false });
+test('more reps than ever at this weight or heavier is a rep PR, even with a lower e1rm', () => {
+  assert.deepEqual(prFlags(set(12, 150), bench, [session('a', '2026-11-01', [set(8, 190)])]), { e1rm: false, weight: false, reps: true });
+});
+
+test('fewer reps at a weight already done for more is not a PR', () => {
+  assert.deepEqual(prFlags(set(10, 150), bench, [session('a', '2026-11-01', [set(12, 150)])]), { e1rm: false, weight: false, reps: false });
+  assert.deepEqual(prFlags(set(10, 150), bench, [session('a', '2026-11-01', [set(10, 160)])]), { e1rm: false, weight: false, reps: false });
+});
+
+test('rep PRs count past 12 reps, where e1rm is not estimated', () => {
+  const prior = [session('a', '2026-11-01', [set(12, 7.5), set(8, 7.5)])];
+  assert.deepEqual(prFlags(set(14, 7.5), bench, prior), { e1rm: false, weight: false, reps: true });
+});
+
+test('a set beaten by an earlier one today (as heavy, as many reps) is not a PR, even past the e1rm range', () => {
+  // the owner's cable raise: 7.5 x 14 then 7.5 x 10; the 10 out-estimates past sets but not the 14 before it
+  const prior = [session('a', '2026-11-01', [set(8, 7.5)])];
+  assert.deepEqual(prFlags(set(10, 7.5), bench, prior, { earlierSets: [set(14, 7.5)] }), { e1rm: false, weight: false, reps: false });
 });
 
 test('no prior history means no PR', () => {
-  assert.deepEqual(prFlags(set(8, 190), bench, []), { e1rm: false, weight: false });
+  assert.deepEqual(prFlags(set(8, 190), bench, []), { e1rm: false, weight: false, reps: false });
 });
 
 test('warm-up or unticked sets are never PRs', () => {
   const prior = [session('a', '2026-11-01', [set(8, 100)])];
-  assert.deepEqual(prFlags(set(8, 200, { isWarmup: true }), bench, prior), { e1rm: false, weight: false });
-  assert.deepEqual(prFlags(set(8, 200, { done: false }), bench, prior), { e1rm: false, weight: false });
+  assert.deepEqual(prFlags(set(8, 200, { isWarmup: true }), bench, prior), { e1rm: false, weight: false, reps: false });
+  assert.deepEqual(prFlags(set(8, 200, { done: false }), bench, prior), { e1rm: false, weight: false, reps: false });
 });
 
 test('deload sessions do not count as prior bests', () => {
   const prior = [session('a', '2026-11-01', [set(8, 185)]), session('b', '2026-11-08', [set(8, 300)], { isDeload: true })];
-  assert.deepEqual(prFlags(set(8, 190), bench, prior), { e1rm: true, weight: true });
+  assert.deepEqual(prFlags(set(8, 190), bench, prior), { e1rm: true, weight: true, reps: true });
 });
 
 test('earlier sets in the same workout count as prior bests', () => {
   const prior = [session('a', '2026-11-01', [set(8, 190)])];
-  assert.deepEqual(prFlags(set(8, 195), bench, prior, { earlierSets: [set(8, 195)] }), { e1rm: false, weight: false });
-  assert.deepEqual(prFlags(set(8, 195), bench, prior, { earlierSets: [set(8, 200)] }), { e1rm: false, weight: false });
-  assert.deepEqual(prFlags(set(8, 200), bench, prior, { earlierSets: [set(8, 195)] }), { e1rm: true, weight: true });
+  assert.deepEqual(prFlags(set(8, 195), bench, prior, { earlierSets: [set(8, 195)] }), { e1rm: false, weight: false, reps: false });
+  assert.deepEqual(prFlags(set(8, 195), bench, prior, { earlierSets: [set(8, 200)] }), { e1rm: false, weight: false, reps: false });
+  assert.deepEqual(prFlags(set(8, 200), bench, prior, { earlierSets: [set(8, 195)] }), { e1rm: true, weight: true, reps: true });
 });
 
 test('first ever session never shows PRs, even beating its own earlier sets', () => {
-  assert.deepEqual(prFlags(set(8, 200), bench, [], { earlierSets: [set(8, 195)] }), { e1rm: false, weight: false });
+  assert.deepEqual(prFlags(set(8, 200), bench, [], { earlierSets: [set(8, 195)] }), { e1rm: false, weight: false, reps: false });
 });
 
 test('last note: the most recent note left on that exercise', async () => {
