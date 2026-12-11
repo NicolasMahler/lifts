@@ -16,7 +16,6 @@ Owner builds a personal iPhone strength-tracking PWA ("Lifts"). Live: https://ni
 ## Waiting on the owner
 - Test on the iPhone (said they'd do it later): **st-v10** — scroll down a long template day and swipe; the page must stay put. **st-v11/12** — Cycles row and Deload checkbox (should now look like the set ticks); a no-deload program's last cycle shows no "Deload".
 - Animations (st-v18–21): owner tried each step ("it works") and is keeping this open while using the app day to day — they'll come back with feedback on anything that feels too slow/fast/much. Don't chase it; wait for them.
-- st-v29: set swipe — does the gap next to Delete look right, and does a full swipe (past 60%) delete at the right point with a finger? Undo bar OK?
 - st-v26: does swiping between template days still nudge the page up or down? Does scrolling the page with a finger on the day card still work?
 - st-v32: on the iPhone — does + Note open the keyboard? Do workout lengths in History look right? (Plates copy/paste confirmed working 2026-12-07; dragging exercises and the st-v53 double-tap fix confirmed too.)
 - `main` is all published. (An unpublished `feat/empty-fields` idea — italic ghost numbers, underlined empty fields — was dropped by the owner on 2026-11-30 as superseded by st-v22–24.)
