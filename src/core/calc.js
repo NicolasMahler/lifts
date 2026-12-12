@@ -9,8 +9,14 @@ export function effectiveWeight(set, exercise) {
   return exercise?.isBodyweight ? (set.bodyweightAtTime ?? 0) + w : w;
 }
 
+// Dumbbell lifts log the weight of one dumbbell, so their volume counts it twice: two dumbbells,
+// or one arm at a time with reps per side. `bothSides: false` turns that off for one dumbbell held
+// in both hands (goblet squat). Volume is worked out from the sets each time, so past workouts follow.
+export const countsBothSides = (exercise) => exercise?.equipment === 'Dumbbell' && !exercise.isBodyweight && exercise.bothSides !== false;
+
 export function setVolume(set, exercise) {
-  return isWorking(set) ? (set.reps ?? 0) * effectiveWeight(set, exercise) : 0;
+  if (!isWorking(set)) return 0;
+  return (set.reps ?? 0) * effectiveWeight(set, exercise) * (countsBothSides(exercise) ? 2 : 1);
 }
 
 export function sessionVolume(session, exercisesById) {

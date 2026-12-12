@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { roundTo, setVolume, muscleVolume, e1rm } from '../src/core/calc.js';
+import { roundTo, setVolume, sessionVolume, muscleVolume, e1rm, countsBothSides } from '../src/core/calc.js';
 import { uid } from '../src/core/ids.js';
 
 const bench = { id: 'bench-press', primaryMuscle: 'Chest', secondaryMuscles: ['Triceps', 'Front Delts'], isBodyweight: false };
@@ -55,4 +55,15 @@ test('roundTo rounds to nearest 5 by default', () => {
 
 test('uid returns distinct strings', () => {
   assert.notEqual(uid(), uid());
+});
+
+test('dumbbell volume counts the weight on both sides, unless turned off', () => {
+  const db = { id: 'db', equipment: 'Dumbbell', primaryMuscle: 'Chest', secondaryMuscles: [] };
+  assert.equal(setVolume(working(10, 80), db), 1600);
+  assert.equal(setVolume(working(10, 80), { ...db, bothSides: false }), 800);
+  assert.equal(setVolume(working(10, 80), { ...db, equipment: 'Barbell' }), 800);
+  assert.equal(countsBothSides(undefined), false);
+  const s = { entries: [{ exerciseId: 'db', sets: [working(10, 80)] }] };
+  assert.equal(sessionVolume(s, { db }), 1600);
+  assert.equal(muscleVolume([s], { db }).Chest, 1600);
 });

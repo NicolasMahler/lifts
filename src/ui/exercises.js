@@ -56,6 +56,13 @@ export function ExerciseEditor({ exercise, isCopy = false, onDone }) {
       </div>`}
     </div>
     ${draft.equipment === 'Bodyweight' && html`<div class="muted">Weight you log = added lb on top of your bodyweight.</div>`}
+    ${draft.equipment === 'Dumbbell' && html`<label class="row setting-row">
+      <span class="grow">Counts both sides</span>
+      <input type="checkbox" checked=${draft.bothSides !== false} onChange=${e => set({ bothSides: e.currentTarget.checked })} />
+    </label>
+    <div class="muted" style="margin-bottom:8px">${draft.bothSides !== false
+      ? 'Log the weight of one dumbbell; volume counts it twice (two dumbbells, or each arm in turn with reps per side).'
+      : 'Volume counts the weight once — for one dumbbell held in both hands, like a goblet squat.'}</div>`}
     <div class="field" style="margin-top:10px"><span class="label-sm" style="display:block;margin-bottom:2px">Primary muscle (100% credit)</span>
       <${Dropdown} label="Primary muscle" value=${draft.primaryMuscle} options=${MUSCLES} onChange=${v => set({
         primaryMuscle: v,
