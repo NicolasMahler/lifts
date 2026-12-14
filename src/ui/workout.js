@@ -259,10 +259,13 @@ function ExerciseCard({ entry, index, session, ctx, onEntry, onRemove, onReplace
       <span class="label-sm">${current && html`<span class="acc">In progress</span> · `}${ex?.primaryMuscle ?? ''}</span></div>
     <div class="note-field ${showNote ? '' : 'collapsed'}" aria-hidden=${showNote ? null : 'true'}><span class="label-sm">Note</span>
       <div class="note-line">
-        <input class="note" type="text" maxlength="200" enterkeyhint="done" ref=${noteRef} tabindex=${showNote ? null : '-1'}
-          aria-label=${`Note for ${ex ? displayName(ex, exercisesById) : 'this exercise'}`}
-          value=${entry.note ?? ''} placeholder=${ghost ?? 'Seat height, grip, how it felt…'}
-          onInput=${e => setNote(e.currentTarget.value)} onKeyDown=${e => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
+        <div class="note-grow" data-v=${entry.note || ghost || 'Seat height, grip, how it felt…'}>
+          <textarea class="note" rows="1" maxlength="200" enterkeyhint="done" ref=${noteRef} tabindex=${showNote ? null : '-1'}
+            aria-label=${`Note for ${ex ? displayName(ex, exercisesById) : 'this exercise'}`}
+            value=${entry.note ?? ''} placeholder=${ghost ?? 'Seat height, grip, how it felt…'}
+            onInput=${e => setNote(e.currentTarget.value.replace(/\s*\n\s*/g, ' '))}
+            onKeyDown=${e => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }}></textarea>
+        </div>
         ${showNote && html`<button class="note-x" aria-label="Remove note" onClick=${removeNote}>×</button>`}
       </div></div>
     ${ex?.isBodyweight && html`<div class="muted">Weight = added lb${settings.bodyweight == null ? '' : ` · bodyweight ${settings.bodyweight} lb`}</div>`}
